@@ -101,6 +101,8 @@ def test_project_workflow_prunes_incompatible_configs(tmp_path: Path) -> None:
     assert "not presented as a final answer" in memo_text
     assert "Lead Package Rationale" in memo_text
     assert "Recommended Concepts" in memo_text
+    assert "Stakeholder Perspective Evidence" in memo_text
+    assert "fixed scope > subscription > success fee" in memo_text
     assert "Validation Plan" in memo_text
     assert "Open Questions" in memo_text
     assert "Concept 1:" in memo_text
@@ -200,6 +202,8 @@ def test_guide_and_status_report_next_steps(tmp_path: Path) -> None:
     assert empty_guide["method"]["references"]
     assert empty_guide["interaction"]["default_mode"] == "Iterative approval"
     assert "internal tool name" in empty_guide["report_writing"]["rules"][0]
+    assert any("stakeholder ranking evidence" in rule for rule in empty_guide["report_writing"]["rules"])
+    assert empty_guide["report_writing"]["stakeholder_ranking_sections"]
     assert empty_guide["guidance"]["agent_instructions"]
     assert empty_guide["guidance"]["clarifying_questions"]
 

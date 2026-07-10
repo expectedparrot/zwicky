@@ -51,6 +51,9 @@ REPORT_WRITING_GUIDANCE = {
         "Name promoted configurations as concepts, not as raw IDs; include IDs only in an appendix or audit trail.",
         "Preserve reasons for eliminated combinations so readers can challenge or revise assumptions.",
         "Call out tensions as design risks with mitigations, not as failures.",
+        "When stakeholder ranking evidence exists, summarize it as perspective evidence: report the overall ranking by dimension, where stakeholders agree or disagree, and the reasons behind the rankings.",
+        "Describe simulated stakeholders or digital-twin agents as modeled perspectives, not as real customer research. Make clear what information was used to define them and what detail may be missing.",
+        "Use stakeholder rankings to inform recommendations, but do not let aggregate rank order override compatibility constraints, strategic judgment, or validation needs.",
         "End with validation steps, evidence needed, and unresolved choices.",
     ],
     "suggested_sections": [
@@ -58,9 +61,37 @@ REPORT_WRITING_GUIDANCE = {
         "Approach",
         "Key dimensions considered",
         "Eliminations and tensions",
+        "Stakeholder perspectives",
+        "Ranking evidence",
         "Recommended configurations",
         "Validation plan",
         "Open questions",
+    ],
+    "stakeholder_ranking_sections": [
+        {
+            "title": "Stakeholder model setup",
+            "purpose": "Explain which stakeholders or stakeholder groups were modeled, why they matter, and what descriptions were used to define their perspective.",
+        },
+        {
+            "title": "Dimension-level preferences",
+            "purpose": "Show the overall ranking for each dimension using `A > B > C` notation and note the aggregate scoring rule if used.",
+        },
+        {
+            "title": "Areas of agreement and disagreement",
+            "purpose": "Highlight where stakeholders converge, where they conflict, and what those conflicts imply for product or feature design.",
+        },
+        {
+            "title": "Reasons behind rankings",
+            "purpose": "Quote or summarize the substantive rationale for the rankings; reasons are usually more important than the order alone.",
+        },
+        {
+            "title": "Implications for recommendation",
+            "purpose": "Explain how rankings changed or supported the recommended concepts, and where judgment overrode rank order.",
+        },
+        {
+            "title": "Validation caveats",
+            "purpose": "State that simulated stakeholder rankings are hypotheses to validate with real users, internal experts, or market evidence.",
+        },
     ],
 }
 
@@ -256,16 +287,26 @@ PHASE_GUIDES: dict[str, dict[str, Any]] = {
         "agent_instructions": [
             "Summarize each promoted configuration as a product or feature concept.",
             "Carry forward CCA reasons and tensions as assumptions and risks.",
+            "If stakeholder ranking results exist, include them as a stakeholder perspectives section before final recommendations.",
+            "Use `zwicky edsl report` to produce the stakeholder ranking visualization, then summarize the overall rankings, disagreements, and rationale in prose.",
+            "Describe stakeholder agents or twins as modeled perspectives and state that they are not a substitute for direct validation with real stakeholders.",
             "If new information changes compatibility, update CCA judgments and regenerate.",
-            "Compile the report to HTML using the report command.",
+            "Compile the narrative memo with `zwicky report memo`; use the HTML reports as supporting exhibits or appendices.",
             "Write client-facing prose using the shared report-writing guidance.",
         ],
         "quality_checks": [
             "Can each promoted configuration be explained as a coherent concept?",
             "Are unresolved tensions visible to the next workflow?",
             "Is evaluation clearly separated from the morphology-building record?",
+            "Does the report distinguish compatibility pruning, stakeholder preference ranking, and final recommendation logic?",
+            "Are stakeholder rankings explained with reasons rather than presented as unexplained scores?",
+            "Are simulated stakeholder/twin limitations and validation steps explicit?",
         ],
-        "example_commands": ["zwicky report memo --path memo.md", "zwicky report html --path report.html"],
+        "example_commands": [
+            "zwicky edsl report --path stakeholder-rankings.html",
+            "zwicky report memo --path memo.md",
+            "zwicky report html --path report.html",
+        ],
     },
 }
 

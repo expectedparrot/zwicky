@@ -1036,6 +1036,16 @@ def render_memo_report(store: Store, path: str | Path) -> dict[str, Any]:
     configs = store.configs()
     stats = config_stats(store)
     labels = value_name_map(dimensions)
+    stakeholders = store.stakeholders()
+    stakeholder_lines = "\n".join(
+        f"- **{stakeholder['name']}** ({stakeholder.get('kind', 'stakeholder')}): {stakeholder['description']}"
+        for stakeholder in stakeholders
+    ) or "- No stakeholder perspectives registered."
+    stakeholder_results_note = (
+        "A stakeholder ranking report is available if `stakeholder-results.html` or a custom `zwicky edsl report` output has been generated."
+        if (store.edsl_path / "results.ep").exists()
+        else "No stakeholder ranking results are recorded yet. Run `zwicky edsl build`, `zwicky edsl run`, and `zwicky edsl report` to add this evidence."
+    )
     promising = [cfg for cfg in configs if cfg.get("promising")]
     output_path = report_output_path(store, path)
 
@@ -1168,6 +1178,30 @@ The dimensions below describe the range of choices considered. Each promoted
 concept selects one value from each dimension.
 
 {dimension_lines}
+
+## Stakeholder Perspective Evidence
+
+The analysis can be extended with modeled stakeholder perspectives: customers,
+internal teams, market-facing teams, or other relevant groups. These stakeholder
+agents should be treated as structured hypotheses about how different audiences
+would rank the levels inside each dimension. They are not a substitute for real
+customer research or internal expert review.
+
+Modeled stakeholders:
+
+{stakeholder_lines}
+
+When ranking results are available, summarize them in the memo using plain
+preference notation such as `fixed scope > subscription > success fee`. Include:
+
+- the overall aggregate ranking for each dimension
+- where stakeholders agree
+- where stakeholders disagree
+- the reasons behind the rankings
+- how the rankings affected the recommendation
+- what real-world validation is needed
+
+{stakeholder_results_note}
 
 ## Eliminated Combinations
 
