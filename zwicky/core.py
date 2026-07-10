@@ -1,0 +1,1245 @@
+from __future__ import annotations
+
+import hashlib
+import html
+import itertools
+import json
+import os
+import re
+import subprocess
+from contextlib import redirect_stdout
+from dataclasses import dataclass
+from io import StringIO
+from pathlib import Path
+from typing import Any
+
+from .methodology import guide_for_phase, interaction_guidance, method_brief, report_writing_guidance
+
+
+VERDICTS = {"incompatible", "tension", "ok"}
+
+
+class ZwickyError(Exception):
+    pass
+
+
+def slugify(text: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", text.strip().lower()).strip("-")
+    if not slug:
+        raise ZwickyError(f"Cannot create a slug from {text!r}")
+    return slug
+
+
+def project_dir(start: Path | None = None) -> Path:
+    current = (start or Path.cwd()).resolve()
+    if (current / ".zwicky").is_dir():
+        return current / ".zwicky"
+    raise ZwickyError("No .zwicky project found; run `zwicky init <name> --problem \"...\"` first")
+
+
+def read_json(path: Path, default: Any) -> Any:
+    if not path.exists():
+        return default
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_json(path: Path, data: Any) -> None:
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    rows: list[dict[str, Any]] = []
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if line.strip():
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError as exc:
+                raise ZwickyError(f"Invalid JSON in {path.name}:{line_no}: {exc.msg}") from exc
+    return rows
+
+
+def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.write_text("".join(json.dumps(row, sort_keys=True) + "\n" for row in rows), encoding="utf-8")
+
+
+def append_jsonl(path: Path, row: dict[str, Any]) -> None:
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(row, sort_keys=True) + "\n")
+
+
+@dataclass
+class Store:
+    root: Path
+
+    @classmethod
+    def create(cls, name: str, problem: str) -> "Store":
+        workspace = Path(slugify(name))
+        root = workspace / ".zwicky"
+        if workspace.exists():
+            raise ZwickyError(f"Project already exists: {workspace}")
+        root.mkdir(parents=True)
+        store = cls(root)
+        write_json(store.project_path, {"name": name, "problem": problem, "status": "draft"})
+        write_json(store.dimensions_path, {"dimensions": []})
+        store.cca_path.touch()
+        store.configs_path.touch()
+        return store
+
+    @classmethod
+    def open(cls, start: Path | None = None) -> "Store":
+        return cls(project_dir(start))
+
+    @property
+    def project_path(self) -> Path:
+        return self.root / "project.json"
+
+    @property
+    def dimensions_path(self) -> Path:
+        return self.root / "dimensions.json"
+
+    @property
+    def cca_path(self) -> Path:
+        return self.root / "cca.jsonl"
+
+    @property
+    def configs_path(self) -> Path:
+        return self.root / "configs.jsonl"
+
+    @property
+    def stakeholders_path(self) -> Path:
+        return self.root / "stakeholders.json"
+
+    @property
+    def edsl_path(self) -> Path:
+        return self.root / "edsl"
+
+    @property
+    def workspace_path(self) -> Path:
+        return self.root.parent
+
+    def project(self) -> dict[str, Any]:
+        return read_json(self.project_path, {})
+
+    def dimensions(self) -> list[dict[str, Any]]:
+        return read_json(self.dimensions_path, {"dimensions": []})["dimensions"]
+
+    def save_dimensions(self, dimensions: list[dict[str, Any]]) -> None:
+        write_json(self.dimensions_path, {"dimensions": dimensions})
+
+    def cca(self) -> list[dict[str, Any]]:
+        return read_jsonl(self.cca_path)
+
+    def configs(self) -> list[dict[str, Any]]:
+        return read_jsonl(self.configs_path)
+
+    def save_configs(self, configs: list[dict[str, Any]]) -> None:
+        write_jsonl(self.configs_path, configs)
+
+    def stakeholders(self) -> list[dict[str, Any]]:
+        return read_json(self.stakeholders_path, {"stakeholders": []})["stakeholders"]
+
+    def save_stakeholders(self, stakeholders: list[dict[str, Any]]) -> None:
+        write_json(self.stakeholders_path, {"stakeholders": stakeholders})
+
+
+def value_id(dim_id: str, value_name: str) -> str:
+    return f"{dim_id}.{slugify(value_name)}"
+
+
+def find_dimension(dimensions: list[dict[str, Any]], ref: str) -> dict[str, Any]:
+    dim_slug = slugify(ref)
+    matches = [dim for dim in dimensions if dim["id"] == dim_slug or dim["name"] == ref]
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        raise ZwickyError(f"Ambiguous dimension reference: {ref}")
+    raise ZwickyError(f"Unknown dimension: {ref}")
+
+
+def find_value(dimensions: list[dict[str, Any]], ref: str) -> dict[str, Any]:
+    ref_slug = slugify(ref)
+    matches = []
+    for dim in dimensions:
+        for value in dim["values"]:
+            if ref in {value["id"], f"{dim['id']}.{value['id'].split('.', 1)[1]}", value["name"]}:
+                matches.append(value)
+            elif "." not in ref and value["id"].split(".", 1)[1] == ref_slug:
+                matches.append(value)
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        raise ZwickyError(f"Ambiguous value reference: {ref}")
+    raise ZwickyError(f"Unknown value: {ref}")
+
+
+def add_dimension(store: Store, name: str, values: list[str]) -> dict[str, Any]:
+    dimensions = store.dimensions()
+    dim_id = slugify(name)
+    if any(dim["id"] == dim_id for dim in dimensions):
+        raise ZwickyError(f"Dimension already exists: {dim_id}")
+    dim = {"id": dim_id, "name": name, "values": []}
+    for value in values:
+        add_value_to_dim(dim, value)
+    dimensions.append(dim)
+    store.save_dimensions(dimensions)
+    return dim
+
+
+def add_value_to_dim(dim: dict[str, Any], value_name: str) -> dict[str, Any]:
+    vid = value_id(dim["id"], value_name)
+    if any(value["id"] == vid for value in dim["values"]):
+        raise ZwickyError(f"Value already exists: {vid}")
+    value = {"id": vid, "name": value_name, "dim_id": dim["id"]}
+    dim["values"].append(value)
+    return value
+
+
+def add_value(store: Store, dim_ref: str, value_name: str) -> dict[str, Any]:
+    dimensions = store.dimensions()
+    dim = find_dimension(dimensions, dim_ref)
+    value = add_value_to_dim(dim, value_name)
+    store.save_dimensions(dimensions)
+    return value
+
+
+def remove_dimension(store: Store, dim_ref: str) -> dict[str, Any]:
+    dimensions = store.dimensions()
+    dim = find_dimension(dimensions, dim_ref)
+    store.save_dimensions([candidate for candidate in dimensions if candidate["id"] != dim["id"]])
+    return dim
+
+
+def remove_value(store: Store, dim_ref: str, value_ref: str) -> dict[str, Any]:
+    dimensions = store.dimensions()
+    dim = find_dimension(dimensions, dim_ref)
+    value = find_value([dim], value_ref)
+    dim["values"] = [candidate for candidate in dim["values"] if candidate["id"] != value["id"]]
+    store.save_dimensions(dimensions)
+    return value
+
+
+def pair_key(a: str, b: str) -> str:
+    return "|".join(sorted([a, b]))
+
+
+def latest_cca(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    latest: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        latest[pair_key(row["a"], row["b"])] = row
+    return latest
+
+
+def set_cca(store: Store, ref_a: str, ref_b: str, verdict: str, reason: str = "") -> dict[str, Any]:
+    if verdict not in VERDICTS:
+        raise ZwickyError(f"Unknown verdict {verdict!r}; expected one of {sorted(VERDICTS)}")
+    dimensions = store.dimensions()
+    a = find_value(dimensions, ref_a)
+    b = find_value(dimensions, ref_b)
+    if a["dim_id"] == b["dim_id"]:
+        raise ZwickyError("CCA judgments must be between values from different dimensions")
+    row = {"a": a["id"], "b": b["id"], "verdict": verdict, "reason": reason}
+    append_jsonl(store.cca_path, row)
+    return row
+
+
+def add_stakeholder(store: Store, name: str, description: str, kind: str = "stakeholder") -> dict[str, Any]:
+    stakeholders = store.stakeholders()
+    stakeholder_id = slugify(name)
+    if any(stakeholder["id"] == stakeholder_id for stakeholder in stakeholders):
+        raise ZwickyError(f"Stakeholder already exists: {stakeholder_id}")
+    stakeholder = {
+        "id": stakeholder_id,
+        "name": name,
+        "description": description,
+        "kind": kind,
+    }
+    stakeholders.append(stakeholder)
+    store.save_stakeholders(stakeholders)
+    return stakeholder
+
+
+def remove_stakeholder(store: Store, ref: str) -> dict[str, Any]:
+    stakeholders = store.stakeholders()
+    ref_slug = slugify(ref)
+    matches = [stakeholder for stakeholder in stakeholders if stakeholder["id"] == ref_slug or stakeholder["name"] == ref]
+    if len(matches) != 1:
+        raise ZwickyError(f"Unknown stakeholder: {ref}")
+    store.save_stakeholders([stakeholder for stakeholder in stakeholders if stakeholder["id"] != matches[0]["id"]])
+    return matches[0]
+
+
+def cca_gaps(store: Store) -> list[dict[str, str]]:
+    dimensions = store.dimensions()
+    judged = set(latest_cca(store.cca()).keys())
+    gaps: list[dict[str, str]] = []
+    for dim_a, dim_b in itertools.combinations(dimensions, 2):
+        for value_a in dim_a["values"]:
+            for value_b in dim_b["values"]:
+                if pair_key(value_a["id"], value_b["id"]) not in judged:
+                    gaps.append({"a": value_a["id"], "b": value_b["id"]})
+    return gaps
+
+
+def config_id(value_ids: list[str]) -> str:
+    digest = hashlib.sha1(json.dumps(sorted(value_ids), separators=(",", ":")).encode("utf-8")).hexdigest()
+    return digest[:12]
+
+
+def generate_configs(store: Store) -> list[dict[str, Any]]:
+    dimensions = store.dimensions()
+    if not dimensions:
+        raise ZwickyError("Add at least one dimension before generating configurations")
+    empty = [dim["id"] for dim in dimensions if not dim["values"]]
+    if empty:
+        raise ZwickyError(f"Dimensions without values: {', '.join(empty)}")
+
+    old_promising = {cfg["id"]: cfg.get("promising", False) for cfg in store.configs()}
+    judgments = latest_cca(store.cca())
+    incompatible = {key for key, row in judgments.items() if row["verdict"] == "incompatible"}
+    tensions = {key: row for key, row in judgments.items() if row["verdict"] == "tension"}
+
+    configs: list[dict[str, Any]] = []
+    for combo in itertools.product(*(dim["values"] for dim in dimensions)):
+        ids = [value["id"] for value in combo]
+        pair_keys = {pair_key(a, b) for a, b in itertools.combinations(ids, 2)}
+        if pair_keys & incompatible:
+            continue
+        cid = config_id(ids)
+        configs.append(
+            {
+                "id": cid,
+                "values": ids,
+                "tensions": [tensions[key] for key in sorted(pair_keys & set(tensions))],
+                "promising": old_promising.get(cid, False),
+            }
+        )
+    store.save_configs(configs)
+    return configs
+
+
+def promote_config(store: Store, cfg_id: str, promising: bool) -> dict[str, Any]:
+    configs = store.configs()
+    for cfg in configs:
+        if cfg["id"] == cfg_id:
+            cfg["promising"] = promising
+            store.save_configs(configs)
+            return cfg
+    raise ZwickyError(f"Unknown configuration: {cfg_id}")
+
+
+def config_stats(store: Store) -> dict[str, Any]:
+    dimensions = store.dimensions()
+    total_possible = 1
+    for dim in dimensions:
+        total_possible *= max(len(dim["values"]), 1)
+    configs = store.configs()
+    return {
+        "dimensions": len(dimensions),
+        "values": sum(len(dim["values"]) for dim in dimensions),
+        "cca_judgments": len(latest_cca(store.cca())),
+        "cca_gaps": len(cca_gaps(store)),
+        "total_possible": total_possible if dimensions else 0,
+        "surviving": len(configs),
+        "promising": sum(1 for cfg in configs if cfg.get("promising")),
+    }
+
+
+def build_edsl_flow(store: Store) -> dict[str, Any]:
+    try:
+        from edsl import Agent, AgentList, Jobs, QuestionFreeText, QuestionRank, Scenario, ScenarioList, Survey
+    except ImportError as exc:
+        raise ZwickyError("EDSL is not installed; install edsl to build stakeholder evaluation artifacts") from exc
+
+    stakeholders = store.stakeholders()
+    dimensions = store.dimensions()
+    if not stakeholders:
+        raise ZwickyError("Add at least one stakeholder before building EDSL artifacts")
+    if not dimensions:
+        raise ZwickyError("Add dimensions before building EDSL artifacts")
+    empty = [dim["id"] for dim in dimensions if not dim["values"]]
+    if empty:
+        raise ZwickyError(f"Dimensions without values: {', '.join(empty)}")
+
+    edsl_dir = store.edsl_path
+    edsl_dir.mkdir(parents=True, exist_ok=True)
+    agents = AgentList(
+        [
+            Agent(
+                name=stakeholder["id"],
+                traits={
+                    "stakeholder_name": stakeholder["name"],
+                    "stakeholder_description": stakeholder["description"],
+                    "stakeholder_kind": stakeholder.get("kind", "stakeholder"),
+                },
+                instruction=(
+                    "You are evaluating product or feature design options from the perspective "
+                    "of the stakeholder described in your traits. Rank options by what would "
+                    "best serve that stakeholder's goals, constraints, and concerns. Explain "
+                    "tradeoffs plainly."
+                ),
+            )
+            for stakeholder in stakeholders
+        ]
+    )
+    scenarios = ScenarioList(
+        [
+            Scenario(
+                {
+                    "dimension_id": dim["id"],
+                    "dimension_name": dim["name"],
+                    "dimension_context": (
+                        "Rank the levels for this dimension from the perspective of the stakeholder. "
+                        "Higher-ranked levels should be more useful, acceptable, strategically important, "
+                        "or otherwise preferred for that stakeholder."
+                    ),
+                    "levels": [value["name"] for value in dim["values"]],
+                    "level_ids": [value["id"] for value in dim["values"]],
+                }
+            )
+            for dim in dimensions
+        ]
+    )
+    questions = []
+    for dim in dimensions:
+        options = [value["name"] for value in dim["values"]]
+        questions.append(
+            QuestionRank(
+                question_name=f"rank_{dim['id']}",
+                question_text=(
+                    f"You are evaluating the `{dim['name']}` dimension for this project. "
+                    "Rank these levels from most preferred to least preferred from your stakeholder perspective."
+                ),
+                question_options=options,
+                num_selections=len(options),
+            )
+        )
+        questions.append(
+            QuestionFreeText(
+                question_name=f"reason_{dim['id']}",
+                question_text=(
+                    f"Explain your ranking for the `{dim['name']}` dimension. "
+                    "Mention the most important tradeoffs, objections, or missing details."
+                ),
+            )
+        )
+    survey = Survey(questions, name="zwicky_dimension_level_evaluation")
+    jobs = Jobs(survey=survey, agents=agents)
+
+    agent_base = edsl_dir / "agent_list.ep"
+    scenario_base = edsl_dir / "scenario_list.ep"
+    survey_base = edsl_dir / "survey.ep"
+    jobs_base = edsl_dir / "jobs.ep"
+    with redirect_stdout(StringIO()):
+        agent_save = agents.git.save(str(agent_base), message="Create stakeholder agent list")
+        scenario_save = scenarios.git.save(str(scenario_base), message="Create dimension scenario list")
+        survey_save = survey.git.save(str(survey_base), message="Create stakeholder ranking survey")
+        jobs_save = jobs.git.save(str(jobs_base), message="Create stakeholder ranking jobs")
+
+    manifest = {
+        "agent_list": agent_save["path"],
+        "scenario_list": scenario_save["path"],
+        "survey": survey_save["path"],
+        "jobs": jobs_save["path"],
+        "stakeholders": len(stakeholders),
+        "dimensions": len(dimensions),
+        "questions": len(questions),
+        "next_steps": [
+            "Review stakeholders with `zwicky stakeholders list --human`.",
+            "If a stakeholder misses important detail, remove and re-add it with a better description.",
+            "Run the saved EDSL jobs package in your EDSL workflow.",
+            "Use the reasons to revise levels, add missing stakeholders, or inform downstream recommendations.",
+        ],
+        "save_format": "edsl_git_ep",
+    }
+    write_json(edsl_dir / "manifest.json", manifest)
+    visualization = render_stakeholder_perspectives(store, "stakeholder-perspectives.html")
+    return {**manifest, "manifest": str(edsl_dir / "manifest.json"), "visualization": visualization["path"]}
+
+
+def run_edsl_flow(store: Store, model: str | None = None) -> dict[str, Any]:
+    try:
+        from edsl import Results
+    except ImportError as exc:
+        raise ZwickyError("EDSL is not installed; install edsl to run stakeholder evaluation") from exc
+
+    load_dotenv(store.workspace_path / ".env")
+    edsl_dir = store.edsl_path
+    jobs_path = edsl_dir / "jobs.ep"
+    if not jobs_path.exists():
+        raise ZwickyError("Build EDSL artifacts first with `zwicky edsl build`")
+
+    results_path = edsl_dir / "results.ep"
+    if results_path.exists():
+        results_path.unlink()
+    cmd = [
+        "edsl",
+        "run",
+        str(jobs_path),
+        "--output",
+        str(results_path),
+        "--no_progress",
+        "--remote_inference_description",
+        f"zwicky stakeholder evaluation: {store.project().get('name', store.workspace_path.name)}",
+        "--results_description",
+        f"zwicky stakeholder results: {store.project().get('name', store.workspace_path.name)}",
+    ]
+    if model:
+        cmd.extend(["--model", model])
+    completed = subprocess.run(
+        cmd,
+        cwd=store.workspace_path,
+        env=os.environ.copy(),
+        text=True,
+        capture_output=True,
+    )
+    if completed.returncode != 0:
+        message = completed.stderr.strip() or completed.stdout.strip() or "EDSL CLI run failed"
+        raise ZwickyError(message)
+    try:
+        results = Results.git.load(results_path)
+    except Exception as exc:
+        raise ZwickyError(
+            f"EDSL CLI completed but results could not be loaded from {results_path}: {exc}"
+        ) from exc
+
+    summary = render_edsl_results_summary(store, results, "stakeholder-results.html")
+    manifest = read_json(edsl_dir / "manifest.json", {})
+    manifest.update(
+        {
+            "results": str(results_path),
+            "results_summary": summary["path"],
+            "result_rows": len(results),
+            "run_model": model or "edsl default",
+            "run_command": " ".join(cmd),
+        }
+    )
+    write_json(edsl_dir / "manifest.json", manifest)
+    return {
+        "results": str(results_path),
+        "results_summary": summary["path"],
+        "result_rows": len(results),
+        "run_model": model or "edsl default",
+    }
+
+
+def report_edsl_results(store: Store, path: str | Path = "stakeholder-results.html") -> dict[str, Any]:
+    try:
+        from edsl import Results
+    except ImportError as exc:
+        raise ZwickyError("EDSL is not installed; install edsl to report stakeholder evaluation") from exc
+
+    results_path = store.edsl_path / "results.ep"
+    if not results_path.exists():
+        raise ZwickyError("No EDSL results found; run `zwicky edsl run` first")
+    results = Results.git.load(results_path)
+    return render_edsl_results_summary(store, results, path)
+
+
+def load_dotenv(path: Path) -> None:
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+        key, value = stripped.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip("'\""))
+
+
+def render_edsl_results_summary(store: Store, results: Any, path: str | Path) -> dict[str, Any]:
+    output_path = report_output_path(store, path)
+    rows = results.to_dicts()
+    project = store.project()
+    dimensions = store.dimensions()
+
+    def ordered_levels(row: dict[str, Any], dim: dict[str, Any]) -> list[str]:
+        options = row.get(f"rank_{dim['id']}_question_options") or [value["name"] for value in dim["values"]]
+        ranking = row.get(f"rank_{dim['id']}") or []
+        labels: list[str] = []
+        for item in ranking:
+            try:
+                labels.append(str(options[int(item)]))
+            except (IndexError, TypeError, ValueError):
+                labels.append(str(item))
+        return labels
+
+    def ranking_html(row: dict[str, Any], dim: dict[str, Any]) -> str:
+        labels = ordered_levels(row, dim)
+        if not labels:
+            return '<p class="empty">No ranking returned.</p>'
+        return '<p class="preference-line">' + ' <span>&gt;</span> '.join(esc(label) for label in labels) + "</p>"
+
+    def aggregate_ranking(dim: dict[str, Any]) -> list[tuple[str, int]]:
+        levels = [value["name"] for value in dim["values"]]
+        scores = {level: 0 for level in levels}
+        n = len(levels)
+        for row in rows:
+            labels = ordered_levels(row, dim)
+            for rank, label in enumerate(labels):
+                scores[label] = scores.get(label, 0) + max(n - rank, 0)
+        return sorted(scores.items(), key=lambda item: (-item[1], item[0]))
+
+    matrix_header = "".join(f"<th>{esc(dim['name'])}</th>" for dim in dimensions)
+    matrix_rows = "\n".join(
+        "<tr>"
+        f"<th>{esc(row.get('stakeholder_name') or row.get('agent_name') or 'Stakeholder')}</th>"
+        + "".join(
+            "<td>"
+            + " <span class=\"pref-symbol\">&gt;</span> ".join(esc(label) for label in ordered_levels(row, dim))
+            + "</td>"
+            for dim in dimensions
+        )
+        + "</tr>"
+        for row in rows
+    ) or f'<tr><td colspan="{len(dimensions) + 1}">No result rows.</td></tr>'
+
+    overall_sections = []
+    for dim in dimensions:
+        aggregate = aggregate_ranking(dim)
+        max_score = max((score for _, score in aggregate), default=0)
+        overall_line = " <span class=\"pref-symbol\">&gt;</span> ".join(esc(label) for label, _ in aggregate)
+        score_rows = ""
+        for label, score in aggregate:
+            pct = int((score / max_score) * 100) if max_score else 0
+            first_count = sum(1 for row in rows if (ordered_levels(row, dim) or [None])[0] == label)
+            score_rows += (
+                "<div class=\"score-row\">"
+                f"<div class=\"score-label\"><strong>{esc(label)}</strong><span>{score} pts; {first_count} first-choice</span></div>"
+                f"<div class=\"score-track\"><div class=\"score-fill\" style=\"width:{pct}%\"></div></div>"
+                "</div>"
+            )
+        score_content = score_rows or '<p class="empty">No rankings.</p>'
+        overall_sections.append(
+            "<section class=\"card\">"
+            f"<h3>{esc(dim['name'])}</h3>"
+            f"<p class=\"overall-line\">{overall_line}</p>"
+            f"{score_content}"
+            "</section>"
+        )
+
+    first_choice_sections = []
+    for dim in dimensions:
+        counts: dict[str, int] = {}
+        for row in rows:
+            labels = ordered_levels(row, dim)
+            if labels:
+                counts[labels[0]] = counts.get(labels[0], 0) + 1
+        bars = "".join(
+            "<div class=\"bar-row\">"
+            f"<span>{esc(label)}</span>"
+            f"<strong>{count}</strong>"
+            "</div>"
+            for label, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+        ) or '<p class="empty">No first choices.</p>'
+        first_choice_sections.append(f"<section class=\"card\"><h3>{esc(dim['name'])}</h3>{bars}</section>")
+
+    stakeholder_sections = []
+    for row in rows:
+        stakeholder_name = row.get("stakeholder_name") or row.get("agent_name") or "Stakeholder"
+        dimension_sections = []
+        for dim in dimensions:
+            comment = row.get(f"rank_{dim['id']}_comment")
+            reason = row.get(f"reason_{dim['id']}")
+            dimension_sections.append(
+                "<section class=\"dimension-card\">"
+                f"<h3>{esc(dim['name'])}</h3>"
+                f"{ranking_html(row, dim)}"
+                + (f"<p class=\"comment\"><strong>Short rationale:</strong> {esc(comment)}</p>" if comment else "")
+                + (f"<details><summary>Full reasoning</summary><p>{esc(reason).replace(chr(10), '<br>')}</p></details>" if reason else "")
+                + "</section>"
+            )
+        stakeholder_sections.append(
+            "<section class=\"stakeholder-card\">"
+            f"<h2>{esc(stakeholder_name)}</h2>"
+            f"<p class=\"meta\">{esc(row.get('stakeholder_kind', 'stakeholder'))}</p>"
+            f"<p>{esc(row.get('stakeholder_description', ''))}</p>"
+            "<div class=\"dimension-grid\">"
+            + "\n".join(dimension_sections)
+            + "</div></section>"
+        )
+
+    document = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{esc(project.get('name', 'Stakeholder Results'))}</title>
+  <style>
+    body {{ margin: 0; background: #f6f7f9; color: #17202a; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }}
+    main {{ max-width: 1200px; margin: 0 auto; padding: 40px 24px 56px; }}
+    header {{ border-bottom: 3px solid #145a7a; margin-bottom: 28px; padding-bottom: 20px; }}
+    h1 {{ margin: 0 0 8px; font-size: 32px; }}
+    h2 {{ margin: 28px 0 10px; font-size: 22px; }}
+    h3 {{ margin: 0 0 8px; font-size: 16px; }}
+    table {{ width: 100%; border-collapse: collapse; background: white; border: 1px solid #d7dbdd; }}
+    th, td {{ border-top: 1px solid #d7dbdd; padding: 8px 10px; text-align: left; vertical-align: top; }}
+    th {{ background: #eef3f5; }}
+    td {{ overflow-wrap: anywhere; }}
+    details {{ margin-top: 10px; }}
+    summary {{ cursor: pointer; font-weight: 650; }}
+    .grid, .dimension-grid {{ display: grid; gap: 14px; }}
+    .grid {{ grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }}
+    .dimension-grid {{ grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }}
+    .card, .stakeholder-card, .dimension-card {{ background: white; border: 1px solid #d7dbdd; border-radius: 6px; padding: 16px; }}
+    .stakeholder-card {{ margin-top: 18px; }}
+    .dimension-card {{ background: #fbfcfd; }}
+    .meta {{ color: #5d6d7e; }}
+    .empty {{ color: #5d6d7e; }}
+    .comment {{ border-left: 3px solid #145a7a; margin: 12px 0 0; padding-left: 10px; }}
+    .preference-line, .overall-line {{ font-weight: 650; margin: 0; }}
+    .pref-symbol {{ color: #7b8794; font-weight: 750; padding: 0 4px; }}
+    .bar-row {{ align-items: center; border-top: 1px solid #e5e8eb; display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; }}
+    .score-row {{ border-top: 1px solid #e5e8eb; padding: 10px 0 2px; }}
+    .score-label {{ align-items: baseline; display: flex; justify-content: space-between; gap: 12px; }}
+    .score-label span {{ color: #5d6d7e; font-size: 12px; white-space: nowrap; }}
+    .score-track {{ background: #e8edf1; border-radius: 999px; height: 8px; margin-top: 6px; overflow: hidden; }}
+    .score-fill {{ background: #145a7a; height: 100%; }}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Stakeholder Ranking Results</h1>
+    <p class="meta">{esc(project.get('problem', 'No decision question recorded.'))}</p>
+  </header>
+  <p>This report summarizes how each registered stakeholder ranked the levels inside each design dimension. Rankings are perspective evidence, not automatic decisions. The rationales are useful for finding missing detail, conflicts between stakeholders, and places where the stakeholder agent should be redesigned.</p>
+
+  <section>
+    <h2>Overall Ranking</h2>
+    <p class="meta">Aggregate rankings use a simple Borda-style score within each dimension: first place receives more points than second place, and so on. Treat this as a directional summary of stakeholder perspectives.</p>
+    <div class="grid">{''.join(overall_sections)}</div>
+  </section>
+
+  <section>
+    <h2>Ranking Matrix</h2>
+    <table>
+      <thead><tr><th>Stakeholder</th>{matrix_header}</tr></thead>
+      <tbody>{matrix_rows}</tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>First-Choice Summary</h2>
+    <div class="grid">{''.join(first_choice_sections)}</div>
+  </section>
+
+  <section>
+    <h2>Stakeholder Detail</h2>
+    {''.join(stakeholder_sections) or '<p class="empty">No stakeholder results available.</p>'}
+  </section>
+</main>
+</body>
+</html>
+"""
+    output_path.write_text(document, encoding="utf-8")
+    return {"path": str(output_path), "format": "stakeholder-results", "rows": len(rows)}
+
+
+def value_name_map(dimensions: list[dict[str, Any]]) -> dict[str, str]:
+    return {
+        value["id"]: f"{dim['name']}: {value['name']}"
+        for dim in dimensions
+        for value in dim["values"]
+    }
+
+
+def report_output_path(store: Store, path: str | Path) -> Path:
+    output_path = Path(path)
+    if not output_path.is_absolute():
+        output_path = store.workspace_path / output_path
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    return output_path
+
+
+def esc(value: Any) -> str:
+    return html.escape(str(value), quote=True)
+
+
+def concept_name(index: int, cfg: dict[str, Any], labels: dict[str, str]) -> str:
+    values = [labels.get(value_id, value_id).split(": ", 1)[-1] for value_id in cfg["values"]]
+    if len(values) >= 2:
+        return f"Concept {index}: {values[0].title()} + {values[1].title()}"
+    if values:
+        return f"Concept {index}: {values[0].title()}"
+    return f"Concept {index}"
+
+
+def render_html_report(store: Store, path: str | Path) -> dict[str, Any]:
+    project = store.project()
+    dimensions = store.dimensions()
+    cca_rows = store.cca()
+    configs = store.configs()
+    stats = config_stats(store)
+    labels = value_name_map(dimensions)
+    promising = [cfg for cfg in configs if cfg.get("promising")]
+    output_path = report_output_path(store, path)
+
+    def value_list(items: list[str]) -> str:
+        return "\n".join(f"<li>{esc(labels.get(item, item))}</li>" for item in items)
+
+    stats_items = "\n".join(
+        f"<li><strong>{esc(key.replace('_', ' ').title())}:</strong> {esc(value)}</li>"
+        for key, value in stats.items()
+    )
+    dimension_sections = "\n".join(
+        "<section class=\"card\">"
+        f"<h3>{esc(dim['name'])}</h3>"
+        "<ul>"
+        + "\n".join(f"<li>{esc(value['name'])}</li>" for value in dim["values"])
+        + "</ul></section>"
+        for dim in dimensions
+    )
+    cca_sections = "\n".join(
+        "<tr>"
+        f"<td>{esc(labels.get(row['a'], row['a']))}</td>"
+        f"<td>{esc(labels.get(row['b'], row['b']))}</td>"
+        f"<td><span class=\"pill {esc(row['verdict'])}\">{esc(row['verdict'])}</span></td>"
+        f"<td>{esc(row.get('reason', ''))}</td>"
+        "</tr>"
+        for row in cca_rows
+    )
+    config_sections = "\n".join(
+        "<section class=\"card\">"
+        f"<h3>Configuration {esc(index)}</h3>"
+        f"<p class=\"meta\">Audit ID: <code>{esc(cfg['id'])}</code></p>"
+        f"<ul>{value_list(cfg['values'])}</ul>"
+        + (
+            "<details><summary>Tensions</summary><ul>"
+            + "\n".join(
+                f"<li>{esc(labels.get(row['a'], row['a']))} + {esc(labels.get(row['b'], row['b']))}: {esc(row.get('reason', ''))}</li>"
+                for row in cfg.get("tensions", [])
+            )
+            + "</ul></details>"
+            if cfg.get("tensions")
+            else "<p class=\"meta\">No recorded tensions.</p>"
+        )
+        + "</section>"
+        for index, cfg in enumerate(promising, start=1)
+    )
+    report_rules = "\n".join(f"<li>{esc(rule)}</li>" for rule in report_writing_guidance()["rules"])
+    if not cca_sections:
+        cca_sections = '<tr><td colspan="4">No compatibility judgments recorded yet.</td></tr>'
+    if not config_sections:
+        config_sections = '<p class="empty">No promoted configurations yet.</p>'
+
+    document = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{esc(project.get('name', 'Analysis Report'))}</title>
+  <style>
+    :root {{
+      color-scheme: light;
+      --ink: #17202a;
+      --muted: #5d6d7e;
+      --line: #d7dbdd;
+      --paper: #ffffff;
+      --soft: #f4f6f7;
+      --accent: #145a7a;
+      --bad: #922b21;
+      --warn: #9a6700;
+      --ok: #196f3d;
+    }}
+    body {{
+      margin: 0;
+      background: var(--soft);
+      color: var(--ink);
+      font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }}
+    main {{
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 40px 24px 56px;
+    }}
+    header {{
+      border-bottom: 3px solid var(--accent);
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+    }}
+    h1, h2, h3 {{ line-height: 1.2; }}
+    h1 {{ margin: 0 0 8px; font-size: 34px; }}
+    h2 {{ margin-top: 34px; font-size: 22px; }}
+    h3 {{ margin: 0 0 8px; font-size: 17px; }}
+    table {{
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--paper);
+      border: 1px solid var(--line);
+    }}
+    th, td {{
+      border-top: 1px solid var(--line);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }}
+    th {{ background: #eef3f5; }}
+    code {{ background: #eef3f5; padding: 2px 4px; border-radius: 3px; }}
+    .grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }}
+    .card {{
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 16px;
+    }}
+    .meta {{ color: var(--muted); margin: 0 0 12px; }}
+    .empty {{ color: var(--muted); }}
+    .pill {{
+      border-radius: 999px;
+      color: white;
+      display: inline-block;
+      font-size: 12px;
+      padding: 2px 8px;
+    }}
+    .incompatible {{ background: var(--bad); }}
+    .tension {{ background: var(--warn); }}
+    .ok {{ background: var(--ok); }}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>{esc(project.get('name', 'Analysis Report'))}</h1>
+    <p class="meta">{esc(project.get('problem', 'No decision question recorded.'))}</p>
+  </header>
+
+  <section>
+    <h2>Approach</h2>
+    <p>This report summarizes a structured design-space exploration: dimensions were defined, cross-consistency judgments were recorded, internally coherent configurations were generated, and selected configurations were promoted for downstream evaluation.</p>
+  </section>
+
+  <section>
+    <h2>Project Stats</h2>
+    <ul>{stats_items}</ul>
+  </section>
+
+  <section>
+    <h2>Dimensions Considered</h2>
+    <div class="grid">{dimension_sections}</div>
+  </section>
+
+  <section>
+    <h2>Eliminations And Tensions</h2>
+    <table>
+      <thead><tr><th>Value A</th><th>Value B</th><th>Judgment</th><th>Reason</th></tr></thead>
+      <tbody>{cca_sections}</tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Promoted Configurations</h2>
+    <div class="grid">{config_sections}</div>
+  </section>
+
+  <section>
+    <h2>Validation Plan</h2>
+    <p>Use the promoted configurations as candidates for research, prototyping, scoring, or simulation. Treat compatibility judgments as auditable assumptions, and revise them when new evidence changes what can coherently coexist.</p>
+  </section>
+
+  <section>
+    <h2>Report-Writing Notes</h2>
+    <ul>{report_rules}</ul>
+  </section>
+</main>
+</body>
+</html>
+"""
+    output_path.write_text(document, encoding="utf-8")
+    return {"path": str(output_path), "format": "html", "promising": len(promising), "stats": stats}
+
+
+def render_stakeholder_perspectives(store: Store, path: str | Path) -> dict[str, Any]:
+    project = store.project()
+    stakeholders = store.stakeholders()
+    dimensions = store.dimensions()
+    output_path = report_output_path(store, path)
+    stakeholder_cards = "\n".join(
+        "<section class=\"card\">"
+        f"<h3>{esc(stakeholder['name'])}</h3>"
+        f"<p class=\"meta\">{esc(stakeholder.get('kind', 'stakeholder'))}</p>"
+        f"<p>{esc(stakeholder['description'])}</p>"
+        "</section>"
+        for stakeholder in stakeholders
+    ) or '<p class="empty">No stakeholders registered yet.</p>'
+    dimension_rows = "\n".join(
+        "<tr>"
+        f"<td>{esc(dim['name'])}</td>"
+        f"<td>{esc(', '.join(value['name'] for value in dim['values']))}</td>"
+        f"<td>Ranking and rationale pending EDSL run.</td>"
+        "</tr>"
+        for dim in dimensions
+    ) or '<tr><td colspan="3">No dimensions registered yet.</td></tr>'
+    document = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{esc(project.get('name', 'Stakeholder Perspectives'))}</title>
+  <style>
+    body {{ margin: 0; background: #f6f7f9; color: #17202a; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }}
+    main {{ max-width: 1040px; margin: 0 auto; padding: 40px 24px 56px; }}
+    header {{ border-bottom: 3px solid #145a7a; margin-bottom: 28px; padding-bottom: 20px; }}
+    h1 {{ margin: 0 0 8px; font-size: 32px; }}
+    h2 {{ margin-top: 34px; font-size: 22px; }}
+    h3 {{ margin: 0 0 8px; font-size: 17px; }}
+    table {{ width: 100%; border-collapse: collapse; background: white; border: 1px solid #d7dbdd; }}
+    th, td {{ border-top: 1px solid #d7dbdd; padding: 10px 12px; text-align: left; vertical-align: top; }}
+    th {{ background: #eef3f5; }}
+    .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }}
+    .card {{ background: white; border: 1px solid #d7dbdd; border-radius: 6px; padding: 16px; }}
+    .meta, .empty {{ color: #5d6d7e; }}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Stakeholder Perspective Evaluation</h1>
+    <p class="meta">{esc(project.get('problem', 'No decision question recorded.'))}</p>
+  </header>
+  <section>
+    <h2>Purpose</h2>
+    <p>This view is a scaffold for evaluating each dimension's levels from the perspective of registered stakeholders. The EDSL artifacts saved under <code>.zwicky/edsl/</code> define the agents, scenarios, and survey needed to collect rank-order preferences and reasons.</p>
+  </section>
+  <section>
+    <h2>Registered Stakeholders</h2>
+    <div class="grid">{stakeholder_cards}</div>
+  </section>
+  <section>
+    <h2>Dimension Ranking Tasks</h2>
+    <table>
+      <thead><tr><th>Dimension</th><th>Levels</th><th>Status</th></tr></thead>
+      <tbody>{dimension_rows}</tbody>
+    </table>
+  </section>
+  <section>
+    <h2>How To Use The Results</h2>
+    <p>Use stakeholder rankings as perspective evidence, not as automatic decisions. Reasons are especially important: they reveal missing detail, conflicting assumptions, and places where the stakeholder agent should be redesigned before conclusions are drawn.</p>
+  </section>
+</main>
+</body>
+</html>
+"""
+    output_path.write_text(document, encoding="utf-8")
+    return {"path": str(output_path), "format": "stakeholder-perspectives", "stakeholders": len(stakeholders)}
+
+
+def render_memo_report(store: Store, path: str | Path) -> dict[str, Any]:
+    project = store.project()
+    dimensions = store.dimensions()
+    cca_rows = store.cca()
+    configs = store.configs()
+    stats = config_stats(store)
+    labels = value_name_map(dimensions)
+    promising = [cfg for cfg in configs if cfg.get("promising")]
+    output_path = report_output_path(store, path)
+
+    lead = promising[0] if promising else None
+    lead_name = concept_name(1, lead, labels) if lead else "[Select a lead concept]"
+    concept_sections: list[str] = []
+    for index, cfg in enumerate(promising, start=1):
+        name = concept_name(index, cfg, labels)
+        values = "\n".join(f"- {labels.get(value_id, value_id)}" for value_id in cfg["values"])
+        tensions = cfg.get("tensions", [])
+        if tensions:
+            tension_lines = "\n".join(
+                f"- {labels.get(row['a'], row['a'])} + {labels.get(row['b'], row['b'])}: {row.get('reason', '')}"
+                for row in tensions
+            )
+        else:
+            tension_lines = "- No recorded tensions."
+        concept_sections.append(
+            f"### {name}\n\n"
+            f"Audit ID: `{cfg['id']}`\n\n"
+            f"Configuration:\n{values}\n\n"
+            "Why it is worth considering:\n"
+            "- [Add decision-maker rationale: user value, strategic fit, speed to test, novelty, or commercial potential.]\n\n"
+            f"Risks and mitigations:\n{tension_lines}\n"
+        )
+
+    if not concept_sections:
+        concept_sections.append(
+            "### [No promoted configurations yet]\n\n"
+            "Run `zwicky config promote <cfg_id>` before using this memo as a recommendation."
+        )
+
+    eliminated = [row for row in cca_rows if row["verdict"] == "incompatible"]
+    tensions = [row for row in cca_rows if row["verdict"] == "tension"]
+    elimination_lines = "\n".join(
+        f"- {labels.get(row['a'], row['a'])} + {labels.get(row['b'], row['b'])}: {row.get('reason', '')}"
+        for row in eliminated
+    ) or "- No hard eliminations recorded."
+    tension_lines = "\n".join(
+        f"- {labels.get(row['a'], row['a'])} + {labels.get(row['b'], row['b'])}: {row.get('reason', '')}"
+        for row in tensions
+    ) or "- No soft tensions recorded."
+    dimension_lines = "\n".join(
+        f"- **{dim['name']}**: " + ", ".join(value["name"] for value in dim["values"])
+        for dim in dimensions
+    ) or "- No dimensions recorded."
+    stats_lines = "\n".join(f"- {key.replace('_', ' ').title()}: {value}" for key, value in stats.items())
+
+    document = f"""# {project.get('name', 'Decision Memo')}
+
+## Recommendation
+
+Recommend **{lead_name}** as the lead package for the next validation cycle.
+
+This recommendation is not presented as a final answer. It is the most promising
+coherent direction produced by a structured exploration of the design space. The
+next step is to validate whether the concept is desirable, feasible, and worth
+prioritizing relative to alternatives.
+
+Rationale:
+- [State the main reason this concept should lead.]
+- [State the strongest tradeoff or risk.]
+- [State what evidence would change the recommendation.]
+
+## Decision Context
+
+The decision question for this work was:
+
+> {project.get('problem', 'No decision question recorded.')}
+
+The purpose of the exercise was to avoid jumping directly to a single favorite
+idea. Instead, the analysis made the major design choices explicit, explored how
+those choices could combine, removed combinations that did not make internal
+sense, and then selected coherent options for further evaluation.
+
+## Methodology In Plain English
+
+This memo uses morphological analysis, a structured method for exploring complex
+design problems. The method starts by breaking the problem into dimensions: the
+main choices that define possible solutions. Each dimension is then populated
+with alternative values. For example, a product concept might vary by user
+segment, interaction model, delivery channel, business model, or technical
+mechanism.
+
+The important step is cross-consistency assessment. Rather than scoring ideas
+too early, the analysis asks whether pairs of choices can coexist in the same
+coherent concept. Some pairs are compatible, some create manageable tensions,
+and some are incompatible enough to remove from consideration. The remaining
+configurations are not automatically good ideas; they are internally coherent
+ideas that are worth discussing, testing, or comparing.
+
+In this memo:
+
+- **Eliminated combinations** are choices that were judged not to work together.
+- **Tensions** are choices that can work together but need mitigation.
+- **Recommended concepts** are coherent configurations selected for downstream evaluation.
+- **Audit IDs** are retained only so the underlying analysis can be traced.
+
+## Executive Interpretation
+
+The analysis considered {stats["dimensions"]} dimensions with {stats["values"]}
+total values. Before consistency pruning, these choices implied
+{stats["total_possible"]} possible configurations. After removing combinations
+with hard incompatibilities, {stats["surviving"]} configurations remained.
+{stats["promising"]} configuration(s) were promoted as candidates for further
+evaluation.
+
+The promoted concepts should be read as structured hypotheses. They make the
+assumptions visible, preserve the reasons certain combinations were ruled out,
+and identify where follow-up validation should focus. The value of the memo is
+not only the recommendation, but also the traceable reasoning behind it.
+
+## Lead Package Rationale
+
+The lead package should be justified in terms a decision-maker can act on:
+
+- User value: [Add the main user benefit.]
+- Strategic fit: [Add fit with company, product, or market direction.]
+- Feasibility: [Add implementation or operational considerations.]
+- Differentiation: [Add what makes the concept distinct.]
+- Risk: [Add the main unresolved concern.]
+
+## Recommended Concepts
+
+{chr(10).join(concept_sections)}
+
+## Design Space Considered
+
+The dimensions below describe the range of choices considered. Each promoted
+concept selects one value from each dimension.
+
+{dimension_lines}
+
+## Eliminated Combinations
+
+These combinations were removed because they were judged internally inconsistent:
+
+{elimination_lines}
+
+## Tensions To Manage
+
+These combinations survived but should be treated as design risks:
+
+{tension_lines}
+
+Tensions should not automatically disqualify a concept. They identify where the
+design needs clearer messaging, stronger operational support, sequencing,
+guardrails, or additional evidence.
+
+## Validation Plan
+
+1. Test desirability with target users using concept descriptions or clickable prototypes.
+2. Test feasibility with engineering, operations, legal, or policy reviewers as appropriate.
+3. Define success metrics before comparing concepts.
+4. Revisit compatibility judgments when new evidence changes what can coherently coexist.
+
+## Open Questions
+
+- Which assumption most affects the recommendation?
+- Which user segment should be validated first?
+- What would make the lead concept unacceptable?
+- Which tension requires mitigation before prototyping?
+
+## Audit Summary
+
+{stats_lines}
+
+Note: Configuration IDs are retained for auditability, but the client-facing narrative should use concept names and rationale rather than raw IDs.
+"""
+    output_path.write_text(document, encoding="utf-8")
+    return {"path": str(output_path), "format": "memo", "promising": len(promising), "stats": stats}
+
+
+def guide(store: Store) -> dict[str, Any]:
+    project = store.project()
+    dimensions = store.dimensions()
+    configs = store.configs()
+    if not project.get("problem"):
+        phase = "define_problem"
+        command = 'zwicky init <name> --problem "..."'
+    elif len(dimensions) < 2:
+        phase = "identify_dimensions"
+        command = "zwicky dim add <name> --values a,b,c"
+    elif any(not dim["values"] for dim in dimensions):
+        phase = "assign_values"
+        command = "zwicky value add <dim> <value>"
+    elif cca_gaps(store):
+        phase = "cross_consistency_assessment"
+        command = 'zwicky cca set <valA> <valB> --verdict incompatible|tension|ok --reason "..."'
+    elif not configs:
+        phase = "generate_configurations"
+        command = "zwicky config generate"
+    elif not any(cfg.get("promising") for cfg in configs):
+        phase = "select_promising"
+        command = "zwicky config promote <cfg_id>"
+    else:
+        phase = "complete"
+        command = "zwicky report memo --path memo.md"
+    return {
+        "phase": phase,
+        "next_command": command,
+        "method": method_brief(),
+        "interaction": interaction_guidance(),
+        "report_writing": report_writing_guidance(),
+        "guidance": guide_for_phase(phase),
+        "stats": config_stats(store),
+    }

@@ -1,0 +1,286 @@
+from __future__ import annotations
+
+from typing import Any
+
+
+METHOD_BRIEF = {
+    "name": "General Morphological Analysis",
+    "purpose": (
+        "Explore a design or strategy space by decomposing a complex, mostly "
+        "non-quantified problem into dimensions, enumerating values for each "
+        "dimension, and pruning internally inconsistent combinations."
+    ),
+    "principles": [
+        "Separate construction from evaluation: first define the possibility space, then prune for consistency, then choose promising configurations.",
+        "Dimensions should be decision axes, not fixed assumptions. A creative result often comes from making a hidden assumption explicit as a dimension.",
+        "Values within a dimension are alternatives and are never combined with each other.",
+        "Cross-consistency assessment asks whether two values can coexist in one coherent solution, not whether the pair is attractive or high priority.",
+        "Use `incompatible` only for hard contradictions. Use `tension` for combinations that are possible but require care.",
+        "Record reasons for CCA judgments so later users can audit or revise the box.",
+    ],
+    "references": [
+        {
+            "title": "Fritz Zwicky, Discovery, Invention, Research through the Morphological Approach",
+            "note": "Foundational book-length treatment of the morphological approach.",
+        },
+        {
+            "title": "Tom Ritchey, General Morphological Analysis",
+            "url": "https://www.swemorph.com/pdf/gma.pdf",
+            "note": "Practical introduction to GMA and cross-consistency assessment.",
+        },
+        {
+            "title": "Tom Ritchey, Problem Structuring Using Computer-Aided Morphological Analysis",
+            "url": "https://doi.org/10.1057/palgrave.jors.2602177",
+            "note": "Journal article on computer-aided morphological analysis for complex problem structuring.",
+        },
+        {
+            "title": "Applications of General Morphological Analysis",
+            "url": "https://www.amg.swemorph.com",
+            "note": "Examples of GMA use across engineering design, policy analysis, and strategy.",
+        },
+    ],
+}
+
+
+REPORT_WRITING_GUIDANCE = {
+    "audience": "Write for a decision-maker who needs the approach, tradeoffs, and recommendation without tool-internal terminology.",
+    "rules": [
+        "Describe the work as structured design-space exploration or morphological analysis; do not use the internal tool name in client-facing reports.",
+        "Start with the decision context and the recommended path, then show the structured approach that produced it.",
+        "Separate facts, assumptions, compatibility judgments, and recommendations.",
+        "Name promoted configurations as concepts, not as raw IDs; include IDs only in an appendix or audit trail.",
+        "Preserve reasons for eliminated combinations so readers can challenge or revise assumptions.",
+        "Call out tensions as design risks with mitigations, not as failures.",
+        "End with validation steps, evidence needed, and unresolved choices.",
+    ],
+    "suggested_sections": [
+        "Decision question",
+        "Approach",
+        "Key dimensions considered",
+        "Eliminations and tensions",
+        "Recommended configurations",
+        "Validation plan",
+        "Open questions",
+    ],
+}
+
+
+INTERACTION_GUIDANCE = {
+    "default_mode": "Iterative approval",
+    "yolo_mode": (
+        "If the user explicitly says yolo mode, make reasonable assumptions, record them, "
+        "and continue without pausing for approval after each proposal."
+    ),
+    "rules": [
+        "Before adding dimensions, present the proposed dimensions and ask for approval or edits.",
+        "Before marking incompatibilities, present proposed eliminations with short reasons and ask for approval.",
+        "Ask at most three clarifying questions at a time.",
+        "Prefer yes/no or multiple-choice questions; include a recommended option when appropriate.",
+        "When proceeding without an answer, state the assumption being made.",
+    ],
+}
+
+
+PHASE_GUIDES: dict[str, dict[str, Any]] = {
+    "define_problem": {
+        "goal": "State the design challenge broadly enough to invite alternatives but narrowly enough that every dimension is relevant.",
+        "agent_instructions": [
+            "Write the problem as a product, feature, service, or strategy design question.",
+            "Avoid embedding a preferred solution in the problem statement.",
+            "Name the project with a short noun phrase that can become a directory name.",
+            "Ask clarifying questions before initialization unless the user has explicitly authorized yolo mode.",
+        ],
+        "clarifying_questions": [
+            {
+                "type": "multiple_choice",
+                "question": "What kind of output should this analysis support?",
+                "options": ["product strategy", "service design", "feature design", "market/package design"],
+                "recommended": "product strategy",
+            },
+            {
+                "type": "yes_no",
+                "question": "Are there any non-negotiable constraints that should be fixed rather than explored as dimensions?",
+            },
+        ],
+        "quality_checks": [
+            "Could several very different concepts satisfy this problem?",
+            "Is the intended user, context, or outcome clear enough to guide dimension choices?",
+            "Have fixed requirements been separated from choices that belong in the box?",
+        ],
+        "example_commands": ['zwicky init smart-bottle --problem "Design a smart hydration product for office workers"'],
+    },
+    "identify_dimensions": {
+        "goal": "Create the main independent axes of variation in the solution space.",
+        "agent_instructions": [
+            "Propose 4 to 8 dimensions for a useful first pass.",
+            "Present the proposed dimension list to the user before adding it, unless yolo mode is active.",
+            "Prefer dimensions that change the nature of the product or feature, such as user segment, interaction mode, delivery channel, pricing model, data source, workflow stage, or trust mechanism.",
+            "Do not use dimensions for evaluation criteria such as feasibility, revenue, or delight; those belong after configuration generation.",
+            "Keep dimensions roughly orthogonal. If two dimensions always move together, merge or reframe them.",
+        ],
+        "proposal_prompt": {
+            "message": "I propose these dimensions for the design space. Should I add them?",
+            "response_options": ["yes", "edit first", "yolo mode: proceed with reasonable guesses"],
+        },
+        "clarifying_questions": [
+            {
+                "type": "multiple_choice",
+                "question": "How broad should the first pass be?",
+                "options": ["focused: 4-5 dimensions", "balanced: 6-8 dimensions", "wide: 9+ dimensions"],
+                "recommended": "balanced: 6-8 dimensions",
+            },
+            {
+                "type": "yes_no",
+                "question": "Should buyer/user segment be a dimension in this analysis?",
+            },
+        ],
+        "quality_checks": [
+            "Does each dimension have at least two plausible values?",
+            "Would changing one dimension produce meaningfully different concepts?",
+            "Are hidden assumptions represented as dimensions rather than silently fixed?",
+        ],
+        "example_commands": [
+            'zwicky dim add user --values "new users,power users,admins"',
+            'zwicky dim add interaction --values "guided wizard,chat,checklist"',
+        ],
+    },
+    "assign_values": {
+        "goal": "Populate each dimension with concrete, mutually exclusive alternatives.",
+        "agent_instructions": [
+            "Use short, specific value names that can be understood inside a configuration.",
+            "Aim for 3 to 7 values per dimension in early work; add more only when the box remains manageable.",
+            "Include at least one conventional value and one non-obvious value for creative range.",
+            "Split a value into a new dimension if it contains multiple independent choices.",
+            "Show proposed values for each dimension and ask for approval before adding many values, unless yolo mode is active.",
+        ],
+        "proposal_prompt": {
+            "message": "I propose these values for each dimension. Should I add them?",
+            "response_options": ["yes", "edit first", "yolo mode: proceed with reasonable guesses"],
+        },
+        "clarifying_questions": [
+            {
+                "type": "multiple_choice",
+                "question": "How many values should each dimension usually have?",
+                "options": ["lean: 2-3", "standard: 3-5", "exploratory: 5-7"],
+                "recommended": "standard: 3-5",
+            }
+        ],
+        "quality_checks": [
+            "Can exactly one value from this dimension be chosen in a configuration?",
+            "Are values at the same level of abstraction?",
+            "Would a domain expert understand the value without a long explanation?",
+        ],
+        "example_commands": ['zwicky value add interaction "ambient prompt"'],
+    },
+    "cross_consistency_assessment": {
+        "goal": "Judge every cross-dimension value pair for internal compatibility.",
+        "agent_instructions": [
+            "Use the CCA gaps command to find unjudged pairs.",
+            "For each pair, ask: can these two choices coexist in a coherent product or feature concept?",
+            "Batch proposed eliminations and tensions for user review before recording them, unless yolo mode is active.",
+            "Mark `incompatible` only when the pair creates a contradiction, violates a hard requirement, or makes implementation incoherent.",
+            "Mark `tension` when the pair could work but needs mitigation, explanation, sequencing, or extra design effort.",
+            "Mark `ok` when the pair is compatible enough to preserve.",
+            "Always include a concise reason; it is part of the audit trail.",
+        ],
+        "proposal_prompt": {
+            "message": "I propose these incompatibilities and tensions. Should I record them?",
+            "response_options": ["yes", "show fewer at a time", "edit reasons", "yolo mode: proceed with reasonable guesses"],
+        },
+        "clarifying_questions": [
+            {
+                "type": "multiple_choice",
+                "question": "How strict should eliminations be?",
+                "options": ["strict: prune contradictions only", "moderate: prune incoherent go-to-market combinations", "loose: mark most concerns as tensions"],
+                "recommended": "strict: prune contradictions only",
+            },
+            {
+                "type": "yes_no",
+                "question": "Should implementation difficulty be treated as a tension rather than an incompatibility?",
+            },
+        ],
+        "quality_checks": [
+            "Are judgments about compatibility rather than preference?",
+            "Are hard constraints distinguished from soft tensions?",
+            "Are reasons specific enough to revise later?",
+        ],
+        "example_commands": [
+            'zwicky cca set interaction.chat user.admins --verdict ok --reason "Admins can use conversational setup for complex workflows"',
+            'zwicky cca set channel.email interaction.gesture --verdict incompatible --reason "Gesture interaction requires an active app surface"',
+        ],
+    },
+    "generate_configurations": {
+        "goal": "Generate the surviving configurations after removing combinations containing incompatible pairs.",
+        "agent_instructions": [
+            "Run generation only after the important CCA gaps have been judged.",
+            "Inspect stats to understand how much of the original design space survived.",
+            "Review tensions in surviving configurations before promotion.",
+            "Summarize proposed eliminations before generation if there are new incompatibilities the user has not reviewed.",
+        ],
+        "quality_checks": [
+            "Were all required hard constraints encoded as `incompatible` CCA judgments?",
+            "Is the surviving count small enough to inspect?",
+            "Do generated configurations include surprising but coherent combinations?",
+        ],
+        "example_commands": ["zwicky config generate", "zwicky config stats"],
+    },
+    "select_promising": {
+        "goal": "Promote coherent configurations that deserve downstream evaluation, prototyping, testing, or scoring.",
+        "agent_instructions": [
+            "Now evaluate attractiveness, novelty, strategic fit, cost, or user value.",
+            "Promote several contrasting configurations rather than only the obvious winner.",
+            "Do not delete coherent configurations just because they are not currently favored.",
+            "Present candidate configurations with short concept names and ask the user which to promote, unless yolo mode is active.",
+        ],
+        "proposal_prompt": {
+            "message": "I propose these configurations for downstream evaluation. Which should I promote?",
+            "response_options": ["promote recommended set", "promote fewer", "promote different set", "yolo mode: choose for me"],
+        },
+        "clarifying_questions": [
+            {
+                "type": "multiple_choice",
+                "question": "What should promotion optimize for?",
+                "options": ["strategic fit", "speed to test", "novelty", "commercial potential"],
+                "recommended": "strategic fit",
+            }
+        ],
+        "quality_checks": [
+            "Are promoted configurations internally consistent?",
+            "Do selected configurations cover meaningfully different product directions?",
+            "Have tensions been considered as design risks rather than ignored?",
+        ],
+        "example_commands": ["zwicky config list", "zwicky config promote <cfg_id>", "zwicky config list --promising"],
+    },
+    "complete": {
+        "goal": "Compile a client-facing report and use the promoted configurations as inputs to downstream design, research, scoring, or simulation.",
+        "agent_instructions": [
+            "Summarize each promoted configuration as a product or feature concept.",
+            "Carry forward CCA reasons and tensions as assumptions and risks.",
+            "If new information changes compatibility, update CCA judgments and regenerate.",
+            "Compile the report to HTML using the report command.",
+            "Write client-facing prose using the shared report-writing guidance.",
+        ],
+        "quality_checks": [
+            "Can each promoted configuration be explained as a coherent concept?",
+            "Are unresolved tensions visible to the next workflow?",
+            "Is evaluation clearly separated from the morphology-building record?",
+        ],
+        "example_commands": ["zwicky report memo --path memo.md", "zwicky report html --path report.html"],
+    },
+}
+
+
+def guide_for_phase(phase: str) -> dict[str, Any]:
+    return PHASE_GUIDES[phase]
+
+
+def method_brief() -> dict[str, Any]:
+    return METHOD_BRIEF
+
+
+def report_writing_guidance() -> dict[str, Any]:
+    return REPORT_WRITING_GUIDANCE
+
+
+def interaction_guidance() -> dict[str, Any]:
+    return INTERACTION_GUIDANCE

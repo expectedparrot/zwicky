@@ -1,0 +1,313 @@
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from typing import Any
+
+from . import __version__
+from .core import (
+    Store,
+    ZwickyError,
+    add_dimension,
+    add_stakeholder,
+    add_value,
+    build_edsl_flow,
+    cca_gaps,
+    config_stats,
+    generate_configs,
+    guide,
+    promote_config,
+    report_edsl_results,
+    remove_dimension,
+    remove_stakeholder,
+    remove_value,
+    render_html_report,
+    render_memo_report,
+    run_edsl_flow,
+    set_cca,
+)
+from .methodology import guide_for_phase, interaction_guidance, method_brief, report_writing_guidance
+
+
+def emit(data: Any, human: bool = False) -> None:
+    if not human:
+        print(json.dumps(data, indent=2, sort_keys=True))
+        return
+    if isinstance(data, list):
+        for item in data:
+            print(format_human(item))
+    else:
+        print(format_human(data))
+
+
+def format_human(data: Any) -> str:
+    if isinstance(data, dict):
+        if "next_command" in data:
+            guidance = data.get("guidance", {})
+            lines = [
+                f"Phase: {data['phase']}",
+                f"Goal: {guidance.get('goal', '')}",
+                f"Next: {data['next_command']}",
+            ]
+            interaction = data.get("interaction", {})
+            if interaction.get("default_mode"):
+                lines.append("")
+                lines.append(f"Interaction mode: {interaction['default_mode']}")
+            if interaction.get("yolo_mode"):
+                lines.append(f"Yolo mode: {interaction['yolo_mode']}")
+            if guidance.get("proposal_prompt"):
+                prompt = guidance["proposal_prompt"]
+                lines.append("")
+                lines.append("Proposal checkpoint:")
+                lines.append(f"- {prompt.get('message', '')}")
+                if prompt.get("response_options"):
+                    lines.append(f"- Options: {', '.join(prompt['response_options'])}")
+            if guidance.get("clarifying_questions"):
+                lines.append("")
+                lines.append("Clarifying questions:")
+                for item in guidance["clarifying_questions"]:
+                    suffix = ""
+                    if item.get("options"):
+                        suffix = f" Options: {', '.join(item['options'])}."
+                    if item.get("recommended"):
+                        suffix += f" Recommended: {item['recommended']}."
+                    lines.append(f"- {item['question']}{suffix}")
+            if guidance.get("agent_instructions"):
+                lines.append("")
+                lines.append("Agent instructions:")
+                lines.extend(f"- {item}" for item in guidance["agent_instructions"])
+            if guidance.get("quality_checks"):
+                lines.append("")
+                lines.append("Quality checks:")
+                lines.extend(f"- {item}" for item in guidance["quality_checks"])
+            report = data.get("report_writing", {})
+            if report.get("rules"):
+                lines.append("")
+                lines.append("Report-writing guidance:")
+                lines.extend(f"- {item}" for item in report["rules"])
+            return "\n".join(line for line in lines if line != "Goal: ")
+        if "id" in data and "values" in data:
+            mark = " *" if data.get("promising") else ""
+            return f"{data['id']}{mark}: {', '.join(data['values'])}"
+        if {"a", "b"}.issubset(data):
+            suffix = f" ({data['verdict']})" if "verdict" in data else ""
+            return f"{data['a']} <-> {data['b']}{suffix}"
+        if data.get("format") in {"html", "memo"} and "path" in data:
+            return f"{data['format'].upper()} report written: {data['path']}"
+        return "\n".join(f"{key}: {value}" for key, value in data.items())
+    return str(data)
+
+
+def values_arg(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    return [part.strip() for part in raw.split(",") if part.strip()]
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="zwicky")
+    parser.add_argument("--version", action="version", version=f"zwicky {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    init = sub.add_parser("init")
+    init.add_argument("name")
+    init.add_argument("--problem", required=True)
+    init.add_argument("--human", action="store_true")
+
+    for name in ("guide", "status"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument("--human", action="store_true")
+
+    stakeholders = sub.add_parser("stakeholders")
+    stakeholders_sub = stakeholders.add_subparsers(dest="stakeholders_command", required=True)
+    stakeholders_add = stakeholders_sub.add_parser("add")
+    stakeholders_add.add_argument("--name", required=True)
+    stakeholders_add.add_argument("--description", required=True)
+    stakeholders_add.add_argument("--kind", default="stakeholder")
+    stakeholders_add.add_argument("--human", action="store_true")
+    stakeholders_list = stakeholders_sub.add_parser("list")
+    stakeholders_list.add_argument("--human", action="store_true")
+    stakeholders_rm = stakeholders_sub.add_parser("rm")
+    stakeholders_rm.add_argument("name")
+    stakeholders_rm.add_argument("--human", action="store_true")
+
+    dim = sub.add_parser("dim")
+    dim_sub = dim.add_subparsers(dest="dim_command", required=True)
+    dim_add = dim_sub.add_parser("add")
+    dim_add.add_argument("name")
+    dim_add.add_argument("--values", default="")
+    dim_add.add_argument("--human", action="store_true")
+    dim_list = dim_sub.add_parser("list")
+    dim_list.add_argument("--human", action="store_true")
+    dim_rm = dim_sub.add_parser("rm")
+    dim_rm.add_argument("name")
+    dim_rm.add_argument("--human", action="store_true")
+
+    value = sub.add_parser("value")
+    value_sub = value.add_subparsers(dest="value_command", required=True)
+    value_add = value_sub.add_parser("add")
+    value_add.add_argument("dim")
+    value_add.add_argument("value")
+    value_add.add_argument("--human", action="store_true")
+    value_rm = value_sub.add_parser("rm")
+    value_rm.add_argument("dim")
+    value_rm.add_argument("value")
+    value_rm.add_argument("--human", action="store_true")
+
+    cca = sub.add_parser("cca")
+    cca_sub = cca.add_subparsers(dest="cca_command", required=True)
+    cca_set = cca_sub.add_parser("set")
+    cca_set.add_argument("a")
+    cca_set.add_argument("b")
+    cca_set.add_argument("--verdict", required=True, choices=["incompatible", "tension", "ok"])
+    cca_set.add_argument("--reason", default="")
+    cca_set.add_argument("--human", action="store_true")
+    cca_list = cca_sub.add_parser("list")
+    cca_list.add_argument("--human", action="store_true")
+    cca_gaps_cmd = cca_sub.add_parser("gaps")
+    cca_gaps_cmd.add_argument("--human", action="store_true")
+
+    config = sub.add_parser("config")
+    config_sub = config.add_subparsers(dest="config_command", required=True)
+    config_generate = config_sub.add_parser("generate")
+    config_generate.add_argument("--human", action="store_true")
+    config_list = config_sub.add_parser("list")
+    config_list.add_argument("--promising", action="store_true")
+    config_list.add_argument("--human", action="store_true")
+    config_show = config_sub.add_parser("show")
+    config_show.add_argument("cfg_id")
+    config_show.add_argument("--human", action="store_true")
+    config_promote = config_sub.add_parser("promote")
+    config_promote.add_argument("cfg_id")
+    config_promote.add_argument("--unpromote", action="store_true")
+    config_promote.add_argument("--human", action="store_true")
+    config_stats_cmd = config_sub.add_parser("stats")
+    config_stats_cmd.add_argument("--human", action="store_true")
+
+    report = sub.add_parser("report")
+    report_sub = report.add_subparsers(dest="report_command", required=True)
+    report_html = report_sub.add_parser("html")
+    report_html.add_argument("--path", default="report.html")
+    report_html.add_argument("--human", action="store_true")
+    report_memo = report_sub.add_parser("memo")
+    report_memo.add_argument("--path", default="memo.md")
+    report_memo.add_argument("--human", action="store_true")
+
+    edsl = sub.add_parser("edsl")
+    edsl_sub = edsl.add_subparsers(dest="edsl_command", required=True)
+    edsl_build = edsl_sub.add_parser("build")
+    edsl_build.add_argument("--human", action="store_true")
+    edsl_run = edsl_sub.add_parser("run")
+    edsl_run.add_argument("--model")
+    edsl_run.add_argument("--human", action="store_true")
+    edsl_report = edsl_sub.add_parser("report")
+    edsl_report.add_argument("--path", default="stakeholder-results.html")
+    edsl_report.add_argument("--human", action="store_true")
+
+    return parser
+
+
+def run(args: argparse.Namespace) -> Any:
+    if args.command == "init":
+        store = Store.create(args.name, args.problem)
+        return {"project": str(store.root), "problem": args.problem}
+
+    if args.command == "guide":
+        try:
+            store = Store.open()
+        except ZwickyError:
+            return {
+                "phase": "define_problem",
+                "next_command": 'zwicky init <name> --problem "..."',
+                "method": method_brief(),
+                "interaction": interaction_guidance(),
+                "report_writing": report_writing_guidance(),
+                "guidance": guide_for_phase("define_problem"),
+                "stats": {
+                    "dimensions": 0,
+                    "values": 0,
+                    "cca_judgments": 0,
+                    "cca_gaps": 0,
+                    "total_possible": 0,
+                    "surviving": 0,
+                    "promising": 0,
+                },
+            }
+        return guide(store)
+
+    store = Store.open()
+    if args.command == "status":
+        return {"project": store.project(), "stats": config_stats(store)}
+    if args.command == "stakeholders":
+        if args.stakeholders_command == "add":
+            return add_stakeholder(store, args.name, args.description, args.kind)
+        if args.stakeholders_command == "list":
+            return store.stakeholders()
+        if args.stakeholders_command == "rm":
+            return remove_stakeholder(store, args.name)
+    if args.command == "dim":
+        if args.dim_command == "add":
+            return add_dimension(store, args.name, values_arg(args.values))
+        if args.dim_command == "list":
+            return store.dimensions()
+        if args.dim_command == "rm":
+            return remove_dimension(store, args.name)
+    if args.command == "value":
+        if args.value_command == "add":
+            return add_value(store, args.dim, args.value)
+        if args.value_command == "rm":
+            return remove_value(store, args.dim, args.value)
+    if args.command == "cca":
+        if args.cca_command == "set":
+            return set_cca(store, args.a, args.b, args.verdict, args.reason)
+        if args.cca_command == "list":
+            return store.cca()
+        if args.cca_command == "gaps":
+            return cca_gaps(store)
+    if args.command == "config":
+        if args.config_command == "generate":
+            return generate_configs(store)
+        if args.config_command == "list":
+            configs = store.configs()
+            if args.promising:
+                configs = [cfg for cfg in configs if cfg.get("promising")]
+            return configs
+        if args.config_command == "show":
+            for cfg in store.configs():
+                if cfg["id"] == args.cfg_id:
+                    return cfg
+            raise ZwickyError(f"Unknown configuration: {args.cfg_id}")
+        if args.config_command == "promote":
+            return promote_config(store, args.cfg_id, not args.unpromote)
+        if args.config_command == "stats":
+            return config_stats(store)
+    if args.command == "report":
+        if args.report_command == "html":
+            return render_html_report(store, args.path)
+        if args.report_command == "memo":
+            return render_memo_report(store, args.path)
+    if args.command == "edsl":
+        if args.edsl_command == "build":
+            return build_edsl_flow(store)
+        if args.edsl_command == "run":
+            return run_edsl_flow(store, args.model)
+        if args.edsl_command == "report":
+            return report_edsl_results(store, args.path)
+    raise ZwickyError("Unhandled command")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        result = run(args)
+        emit(result, getattr(args, "human", False))
+        return 0
+    except ZwickyError as exc:
+        print(f"zwicky: error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
