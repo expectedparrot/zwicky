@@ -27,16 +27,20 @@ def run_cli(cwd: Path, *args: str) -> dict | list:
 
 def test_project_workflow_prunes_incompatible_configs(tmp_path: Path) -> None:
     init = run_cli(tmp_path, "init", "Smart Bottle", "--problem", "Design a smart water bottle")
-    assert init["project"] == "smart-bottle/.zwicky"
     project = tmp_path / "smart-bottle"
+    assert init["project"] == str(project / ".zwicky")
+    assert init["project_dir"] == str(project)
+    assert f'zwicky -C "{project}" guide' == init["next_command"]
     assert (project / ".zwicky" / "project.json").exists()
 
-    run_cli(project, "dim", "add", "mechanism", "--values", "uv light,filter")
-    run_cli(project, "dim", "add", "user", "--values", "parents,athletes")
-    run_cli(project, "dim", "add", "form", "--values", "built in,clip on")
+    run_cli(tmp_path, "-C", str(project), "dim", "add", "mechanism", "--values", "uv light,filter")
+    run_cli(tmp_path, "dim", "add", "user", "--values", "parents,athletes", "-C", str(project))
+    run_cli(tmp_path, "-C", str(project), "dim", "add", "form", "--values", "built in,clip on")
 
     run_cli(
-        project,
+        tmp_path,
+        "-C",
+        str(project),
         "cca",
         "set",
         "mechanism.filter",
@@ -47,7 +51,9 @@ def test_project_workflow_prunes_incompatible_configs(tmp_path: Path) -> None:
         "Needs inline water path",
     )
     run_cli(
-        project,
+        tmp_path,
+        "-C",
+        str(project),
         "cca",
         "set",
         "uv light",
@@ -58,7 +64,7 @@ def test_project_workflow_prunes_incompatible_configs(tmp_path: Path) -> None:
         "Needs careful safety messaging",
     )
 
-    configs = run_cli(project, "config", "generate")
+    configs = run_cli(tmp_path, "-C", str(project), "config", "generate")
     assert len(configs) == 6
     assert all(
         not {"mechanism.filter", "form.clip-on"}.issubset(set(config["values"]))
@@ -67,16 +73,16 @@ def test_project_workflow_prunes_incompatible_configs(tmp_path: Path) -> None:
     assert any(config["tensions"] for config in configs)
 
     chosen = configs[0]["id"]
-    promoted = run_cli(project, "config", "promote", chosen)
+    promoted = run_cli(tmp_path, "-C", str(project), "config", "promote", chosen)
     assert promoted["promising"] is True
 
-    regenerated = run_cli(project, "config", "generate")
+    regenerated = run_cli(tmp_path, "-C", str(project), "config", "generate")
     assert next(config for config in regenerated if config["id"] == chosen)["promising"] is True
 
-    promising = run_cli(project, "config", "list", "--promising")
+    promising = run_cli(tmp_path, "-C", str(project), "config", "list", "--promising")
     assert [config["id"] for config in promising] == [chosen]
 
-    report = run_cli(project, "report", "html", "--path", "report.html")
+    report = run_cli(tmp_path, "-C", str(project), "report", "html", "--path", "report.html")
     report_path = project / "report.html"
     assert report["path"] == str(report_path)
     assert report["format"] == "html"
@@ -91,7 +97,7 @@ def test_project_workflow_prunes_incompatible_configs(tmp_path: Path) -> None:
     assert "structured design-space exploration" in html
     assert "Methodology" in html
 
-    memo = run_cli(project, "report", "memo", "--path", "memo.md")
+    memo = run_cli(tmp_path, "-C", str(project), "report", "memo", "--path", "memo.md")
     memo_path = project / "memo.md"
     assert memo["path"] == str(memo_path)
     assert memo["format"] == "memo"
@@ -120,6 +126,15 @@ def test_project_workflow_prunes_incompatible_configs(tmp_path: Path) -> None:
     )
     assert hidden_cwd.returncode == 2
     assert "No .zwicky project found" in hidden_cwd.stderr
+
+    hidden_cwd_with_project = subprocess.run(
+        [sys.executable, "-m", "zwicky", "-C", str(project), "status"],
+        cwd=project / ".zwicky",
+        env={**os.environ, "PYTHONPATH": str(REPO_ROOT)},
+        text=True,
+        capture_output=True,
+    )
+    assert hidden_cwd_with_project.returncode == 0
 
 
 def test_stakeholder_edsl_artifacts(tmp_path: Path) -> None:
@@ -202,7 +217,7 @@ def test_guide_and_status_report_next_steps(tmp_path: Path) -> None:
     assert empty_guide["phase"] == "define_problem"
     assert "init" in empty_guide["next_command"]
     assert empty_guide["method"]["name"] == "General Morphological Analysis"
-    assert "zwicky dim add" in empty_guide["cli"]["golden_path"][2]
+    assert "zwicky -C <project-dir> dim add" in empty_guide["cli"]["golden_path"][2]
     assert "zwicky add-dim" in empty_guide["cli"]["avoid"][0]
     assert empty_guide["method"]["references"]
     assert empty_guide["interaction"]["default_mode"] == "Iterative approval"

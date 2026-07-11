@@ -114,26 +114,27 @@ INTERACTION_GUIDANCE = {
 
 CLI_REFERENCE = {
     "working_directory": (
-        "Run project commands from the visible project directory created by `zwicky init`, "
-        "not from inside `.zwicky`. Internal files under `.zwicky/` are bookkeeping."
+        "Use `zwicky -C <project-dir> ...` to run project commands from any shell cwd. "
+        "The project directory is the visible directory created by `zwicky init`, not `.zwicky`."
     ),
     "golden_path": [
         'zwicky init <project-name> --problem "<decision question>"',
-        "cd <project-name>",
-        'zwicky dim add <dimension-id-or-name> --values "value one,value two,value three"',
-        'zwicky value add <dimension-id-or-name> "<additional value>"',
-        'zwicky cca gaps',
-        'zwicky cca set <value-a> <value-b> --verdict incompatible|tension|ok --reason "<why>"',
-        "zwicky config generate",
-        "zwicky config stats",
-        "zwicky config list",
-        "zwicky config promote <cfg_id>",
-        "zwicky report memo --path memo.md",
-        "zwicky report html --path report.html",
+        'zwicky -C <project-dir> guide',
+        'zwicky -C <project-dir> dim add <dimension-id-or-name> --values "value one,value two,value three"',
+        'zwicky -C <project-dir> value add <dimension-id-or-name> "<additional value>"',
+        'zwicky -C <project-dir> cca gaps',
+        'zwicky -C <project-dir> cca set <value-a> <value-b> --verdict incompatible|tension|ok --reason "<why>"',
+        "zwicky -C <project-dir> config generate",
+        "zwicky -C <project-dir> config stats",
+        "zwicky -C <project-dir> config list",
+        "zwicky -C <project-dir> config promote <cfg_id>",
+        "zwicky -C <project-dir> report memo --path memo.md",
+        "zwicky -C <project-dir> report html --path report.html",
     ],
     "avoid": [
         "Do not use `zwicky add-dim`; the supported command is `zwicky dim add`.",
-        "Do not pass the project name to every subcommand after `init`; change into the project directory instead.",
+        "Do not rely on shell `cd ... && zwicky ...` in parallel tool calls; prefer `zwicky -C <project-dir> ...`.",
+        "Do not pass the project name as a positional argument to subcommands after `init`; use `-C <project-dir>` instead.",
         "Do not edit files under `.zwicky/` directly; use CLI commands so the audit trail stays coherent.",
         "Do not present raw configuration IDs as concept names in a client-facing report.",
     ],

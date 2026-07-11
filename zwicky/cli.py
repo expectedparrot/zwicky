@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 from typing import Any
 
 from . import __version__
@@ -119,6 +120,11 @@ def values_arg(raw: str | None) -> list[str]:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="zwicky")
     parser.add_argument("--version", action="version", version=f"zwicky {__version__}")
+    parser.add_argument(
+        "-C",
+        "--project",
+        help="Run as if zwicky was started in the given visible project directory.",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     init = sub.add_parser("init")
@@ -219,15 +225,48 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def normalize_project_arg(argv: list[str]) -> list[str]:
+    normalized: list[str] = []
+    project: str | None = None
+    index = 0
+    while index < len(argv):
+        arg = argv[index]
+        if arg == "-C" or arg == "--project":
+            if index + 1 >= len(argv):
+                normalized.append(arg)
+                index += 1
+                continue
+            project = argv[index + 1]
+            index += 2
+            continue
+        if arg.startswith("--project="):
+            project = arg.split("=", 1)[1]
+            index += 1
+            continue
+        normalized.append(arg)
+        index += 1
+    if project is None:
+        return normalized
+    return ["--project", project, *normalized]
+
+
 def run(args: argparse.Namespace) -> Any:
     if args.command == "init":
-        store = Store.create(args.name, args.problem)
-        return {"project": str(store.root), "problem": args.problem}
+        store = Store.create(args.name, args.problem, Path(args.project) if args.project else None)
+        project_dir = str(store.workspace_path)
+        return {
+            "project": str(store.root),
+            "project_dir": project_dir,
+            "problem": args.problem,
+            "next_command": f'zwicky -C "{project_dir}" guide',
+        }
 
     if args.command == "guide":
         try:
-            store = Store.open()
+            store = Store.open(Path(args.project) if args.project else None)
         except ZwickyError:
+            if args.project:
+                raise
             return {
                 "phase": "define_problem",
                 "next_command": 'zwicky init <name> --problem "..."',
@@ -248,7 +287,7 @@ def run(args: argparse.Namespace) -> Any:
             }
         return guide(store)
 
-    store = Store.open()
+    store = Store.open(Path(args.project) if args.project else None)
     if args.command == "status":
         return {"project": store.project(), "stats": config_stats(store)}
     if args.command == "stakeholders":
@@ -311,7 +350,7 @@ def run(args: argparse.Namespace) -> Any:
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_args(normalize_project_arg(list(argv) if argv is not None else sys.argv[1:]))
     try:
         result = run(args)
         emit(result, getattr(args, "human", False))

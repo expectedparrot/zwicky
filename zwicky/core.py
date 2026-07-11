@@ -74,8 +74,9 @@ class Store:
     root: Path
 
     @classmethod
-    def create(cls, name: str, problem: str) -> "Store":
-        workspace = Path(slugify(name))
+    def create(cls, name: str, problem: str, parent: Path | None = None) -> "Store":
+        base = (parent or Path.cwd()).resolve()
+        workspace = base / slugify(name)
         root = workspace / ".zwicky"
         if workspace.exists():
             raise ZwickyError(f"Project already exists: {workspace}")

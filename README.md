@@ -29,61 +29,63 @@ python -m zwicky init bottle --problem "Design a smart water bottle"
 
 ```bash
 zwicky init bottle --problem "Design a smart water bottle"
-cd bottle
 
-zwicky dim add mechanism --values "uv light,filter,reminder"
-zwicky dim add user --values "athletes,office workers,parents"
-zwicky dim add form --values "cap module,built in,clip on"
+zwicky -C bottle dim add mechanism --values "uv light,filter,reminder"
+zwicky -C bottle dim add user --values "athletes,office workers,parents"
+zwicky -C bottle dim add form --values "cap module,built in,clip on"
 
-zwicky cca set mechanism.uv-light user.parents --verdict tension --reason "Safety messaging must be explicit"
-zwicky cca set mechanism.filter form.clip-on --verdict incompatible --reason "Filter needs inline water path"
+zwicky -C bottle cca set mechanism.uv-light user.parents --verdict tension --reason "Safety messaging must be explicit"
+zwicky -C bottle cca set mechanism.filter form.clip-on --verdict incompatible --reason "Filter needs inline water path"
 
-zwicky config generate
-zwicky config list --human
-zwicky config stats
+zwicky -C bottle config generate
+zwicky -C bottle config list --human
+zwicky -C bottle config stats
 ```
 
 ## Commands
 
 ```text
+zwicky [-C <project-dir>] <command> ...
+
 zwicky init <name> --problem "..."
-zwicky guide
-zwicky status
+zwicky -C <project-dir> guide
+zwicky -C <project-dir> status
 
-zwicky stakeholders add --name "Customers" --description "..." [--kind customer]
-zwicky stakeholders list
-zwicky stakeholders rm <name>
+zwicky -C <project-dir> stakeholders add --name "Customers" --description "..." [--kind customer]
+zwicky -C <project-dir> stakeholders list
+zwicky -C <project-dir> stakeholders rm <name>
 
-zwicky dim add <name> --values a,b,c
-zwicky dim list
-zwicky dim rm <name>
+zwicky -C <project-dir> dim add <name> --values a,b,c
+zwicky -C <project-dir> dim list
+zwicky -C <project-dir> dim rm <name>
 
-zwicky value add <dim> <value>
-zwicky value rm  <dim> <value>
+zwicky -C <project-dir> value add <dim> <value>
+zwicky -C <project-dir> value rm  <dim> <value>
 
-zwicky cca set <valA> <valB> --verdict incompatible|tension|ok --reason "..."
-zwicky cca list
-zwicky cca gaps
+zwicky -C <project-dir> cca set <valA> <valB> --verdict incompatible|tension|ok --reason "..."
+zwicky -C <project-dir> cca list
+zwicky -C <project-dir> cca gaps
 
-zwicky config generate
-zwicky config list [--promising]
-zwicky config show <cfg_id>
-zwicky config promote <cfg_id> [--unpromote]
-zwicky config stats
+zwicky -C <project-dir> config generate
+zwicky -C <project-dir> config list [--promising]
+zwicky -C <project-dir> config show <cfg_id>
+zwicky -C <project-dir> config promote <cfg_id> [--unpromote]
+zwicky -C <project-dir> config stats
 
-zwicky report html [--path report.html]
-zwicky report memo [--path memo.md]
+zwicky -C <project-dir> report html [--path report.html]
+zwicky -C <project-dir> report memo [--path memo.md]
 
-zwicky edsl build
-zwicky edsl run [--model <model-name>]
-zwicky edsl report [--path stakeholder-results.html]
+zwicky -C <project-dir> edsl build
+zwicky -C <project-dir> edsl run [--model <model-name>]
+zwicky -C <project-dir> edsl report [--path stakeholder-results.html]
 ```
 
 All commands emit JSON unless `--human` is supplied.
 
-After `zwicky init`, change into the visible project directory and run the rest
-of the commands there. Do not run commands from inside `.zwicky/`, and do not
-use legacy command shapes such as `zwicky add-dim`; the supported form is
+After `zwicky init`, prefer `zwicky -C <project-dir> ...` for later commands.
+This avoids path mistakes in agents that run parallel shell calls from changing
+working directories. Do not run commands from inside `.zwicky/`, and do not use
+legacy command shapes such as `zwicky add-dim`; the supported form is
 `zwicky dim add`.
 
 ## Agent Guidance
