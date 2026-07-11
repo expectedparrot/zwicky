@@ -247,6 +247,7 @@ def test_guide_and_status_report_next_steps(tmp_path: Path) -> None:
     assert status["stats"]["dimensions"] == 2
     assert status["stats"]["values"] == 4
     assert status["stats"]["cca_gaps"] == 4
+    assert status["stats"]["samples"] == 0
 
 
 def test_complete_guide_points_to_memo_report(tmp_path: Path) -> None:
@@ -261,6 +262,28 @@ def test_complete_guide_points_to_memo_report(tmp_path: Path) -> None:
     complete_guide = run_cli(project, "guide")
     assert complete_guide["phase"] == "complete"
     assert complete_guide["next_command"] == "zwicky report memo --path memo.md"
+
+
+def test_large_generated_space_guides_to_sample_before_promotion(tmp_path: Path) -> None:
+    run_cli(tmp_path, "init", "Sample Guide", "--problem", "Choose concepts to assess")
+    project = tmp_path / "sample-guide"
+    run_cli(project, "dim", "add", "a", "--values", "a1,a2,a3,a4")
+    run_cli(project, "dim", "add", "b", "--values", "b1,b2,b3")
+    run_cli(project, "dim", "add", "c", "--values", "c1,c2")
+    for gap in run_cli(project, "cca", "gaps"):
+        run_cli(project, "cca", "set", gap["a"], gap["b"], "--verdict", "ok")
+    run_cli(project, "config", "generate")
+
+    guide = run_cli(project, "guide")
+    assert guide["phase"] == "create_sample"
+    assert guide["next_command"] == "zwicky sample create --method coverage --size 30 --seed 123"
+    assert "assessment plan" in guide["guidance"]["goal"]
+
+    sample = run_cli(project, "sample", "create", "--method", "coverage", "--size", "8", "--seed", "123")
+    guide_after_sample = run_cli(project, "guide")
+    assert sample["id"].startswith("sample-")
+    assert guide_after_sample["phase"] == "select_promising"
+    assert guide_after_sample["stats"]["samples"] == 1
 
 
 def test_ambiguous_bare_values_fail(tmp_path: Path) -> None:

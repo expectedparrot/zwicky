@@ -13,6 +13,10 @@ Scope is deliberately narrow: `zwicky` owns the *construction and consistency*
 side of morphological analysis. What happens to the promising configurations
 afterward (evaluation, scoring, simulation) is out of scope.
 
+Sampling sits at this boundary. `zwicky` can prepare an assessment plan by
+selecting feasible configurations that another person, model, survey, or
+experiment should evaluate, but the utility judgments remain downstream.
+
 ## The method, and how the commands map to it
 
 1. **Define the problem** — `zwicky init <name> --problem "..."`
@@ -20,9 +24,10 @@ afterward (evaluation, scoring, simulation) is out of scope.
 3. **Assign values to each** — supplied with `dim add`, or `zwicky value add`
 4. **Cross-consistency assessment** — `zwicky cca set A B --verdict incompatible`
 5. **Generate the surviving configurations** — `zwicky config generate`
-6. **Select the promising ones** — `zwicky config promote`
-7. **Evaluate stakeholder perspectives** — `zwicky stakeholders add ...`, then `zwicky edsl build`
-8. **Compile a report** — `zwicky report memo --path memo.md`
+6. **Create an assessment sample** — `zwicky sample create --method coverage --size 30`
+7. **Select the promising ones** — `zwicky config promote`
+8. **Evaluate stakeholder perspectives** — `zwicky stakeholders add ...`, then `zwicky edsl build`
+9. **Compile a report** — `zwicky report memo --path memo.md`
 
 At any point, `zwicky guide` inspects the project and tells you which phase you're
 in and the exact next command to run.
@@ -44,6 +49,7 @@ bookkeeping directory `.zwicky/`:
 - `.zwicky/dimensions.json` — the box: parameters and their values (rewritten wholesale)
 - `.zwicky/cca.jsonl` — one cross-consistency judgment per line (append-mostly)
 - `.zwicky/configs.jsonl` — the surviving configurations (rewritten on generate)
+- `.zwicky/samples.jsonl` — reproducible assessment plans sampled from feasible configurations
 - `.zwicky/stakeholders.json` — registered stakeholder names, kinds, and descriptions
 - `.zwicky/edsl/*.ep` — git-backed EDSL packages for stakeholder evaluation artifacts
 
@@ -53,10 +59,11 @@ and other client-facing outputs belong in the visible project directory.
 
 ## The one real algorithm
 
-`config generate` computes the Cartesian product of all dimensions' values, then
-drops any configuration containing a value-pair marked `incompatible`. A
-configuration's ID is a content hash of its value set, so IDs are stable and
-`promising` flags survive regeneration. Verdicts:
+`config generate` streams the Cartesian product of all dimensions' values with
+early pruning: a partial configuration is abandoned as soon as it contains a
+value-pair marked `incompatible`. A configuration's ID is a content hash of its
+value set, so IDs are stable and `promising` flags survive regeneration.
+Verdicts:
 
 - `incompatible` — prunes any config containing the pair
 - `tension` — recorded as a soft warning; does **not** prune
@@ -93,6 +100,13 @@ zwicky config show <cfg_id>
 zwicky config promote <cfg_id> [--unpromote]
 zwicky config stats
 
+zwicky sample create --method random --size <n> [--seed <seed>]
+zwicky sample create --method coverage --size <n> [--strength 2] [--seed <seed>]
+zwicky sample list
+zwicky sample show <sample-id>
+zwicky sample stats <sample-id>
+zwicky sample export <sample-id> --path assessment.json
+
 zwicky report html [--path report.html]
 zwicky report memo [--path memo.md]
 
@@ -116,6 +130,22 @@ validation steps and open questions. It is intended to support an agent or human
 in writing polished client-facing prose, not to replace domain judgment.
 
 Relative paths are resolved inside the visible project directory.
+
+## Assessment samples
+
+`config` is the feasible universe. `sample` is a reproducible assessment plan
+drawn from that universe. Samples are not scores and do not estimate utility.
+They select internally consistent configurations for downstream assessment.
+
+Initial methods:
+
+- `random` — deterministic random selection from feasible configurations.
+- `coverage` — greedy selection that covers cross-dimension value pairs, with
+  strength 2 currently supported.
+
+Each sample records method, requested size, actual size, seed, candidate source,
+coverage diagnostics, and selected configurations. `sample export` writes the
+manifest to a visible JSON file for downstream evaluators.
 
 ## EDSL stakeholder evaluation
 

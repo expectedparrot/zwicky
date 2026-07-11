@@ -5,6 +5,7 @@ import html
 import itertools
 import json
 import os
+import random
 import re
 import subprocess
 from contextlib import redirect_stdout
@@ -109,6 +110,10 @@ class Store:
         return self.root / "configs.jsonl"
 
     @property
+    def samples_path(self) -> Path:
+        return self.root / "samples.jsonl"
+
+    @property
     def stakeholders_path(self) -> Path:
         return self.root / "stakeholders.json"
 
@@ -137,6 +142,12 @@ class Store:
 
     def save_configs(self, configs: list[dict[str, Any]]) -> None:
         write_jsonl(self.configs_path, configs)
+
+    def samples(self) -> list[dict[str, Any]]:
+        return read_jsonl(self.samples_path)
+
+    def save_samples(self, samples: list[dict[str, Any]]) -> None:
+        write_jsonl(self.samples_path, samples)
 
     def stakeholders(self) -> list[dict[str, Any]]:
         return read_json(self.stakeholders_path, {"stakeholders": []})["stakeholders"]
@@ -288,34 +299,65 @@ def config_id(value_ids: list[str]) -> str:
     return digest[:12]
 
 
-def generate_configs(store: Store) -> list[dict[str, Any]]:
+def validate_config_inputs(store: Store) -> list[dict[str, Any]]:
     dimensions = store.dimensions()
     if not dimensions:
         raise ZwickyError("Add at least one dimension before generating configurations")
     empty = [dim["id"] for dim in dimensions if not dim["values"]]
     if empty:
         raise ZwickyError(f"Dimensions without values: {', '.join(empty)}")
+    return dimensions
+
+
+def incompatible_pair_keys(store: Store) -> set[str]:
+    judgments = latest_cca(store.cca())
+    return {key for key, row in judgments.items() if row["verdict"] == "incompatible"}
+
+
+def tension_rows_by_pair(store: Store) -> dict[str, dict[str, Any]]:
+    judgments = latest_cca(store.cca())
+    return {key: row for key, row in judgments.items() if row["verdict"] == "tension"}
+
+
+def make_config(value_ids: list[str], tensions: dict[str, dict[str, Any]], promising: bool = False) -> dict[str, Any]:
+    pair_keys = {pair_key(a, b) for a, b in itertools.combinations(value_ids, 2)}
+    return {
+        "id": config_id(value_ids),
+        "values": list(value_ids),
+        "tensions": [tensions[key] for key in sorted(pair_keys & set(tensions))],
+        "promising": promising,
+    }
+
+
+def iter_feasible_configs(store: Store) -> Any:
+    dimensions = validate_config_inputs(store)
+    incompatible = incompatible_pair_keys(store)
+    tensions = tension_rows_by_pair(store)
+
+    def extend(index: int, chosen: list[str]) -> Any:
+        if index == len(dimensions):
+            yield make_config(chosen, tensions)
+            return
+
+        for value in dimensions[index]["values"]:
+            value_id_ = value["id"]
+            if any(pair_key(value_id_, prior) in incompatible for prior in chosen):
+                continue
+            chosen.append(value_id_)
+            yield from extend(index + 1, chosen)
+            chosen.pop()
+
+    yield from extend(0, [])
+
+
+def generate_configs(store: Store) -> list[dict[str, Any]]:
+    validate_config_inputs(store)
 
     old_promising = {cfg["id"]: cfg.get("promising", False) for cfg in store.configs()}
-    judgments = latest_cca(store.cca())
-    incompatible = {key for key, row in judgments.items() if row["verdict"] == "incompatible"}
-    tensions = {key: row for key, row in judgments.items() if row["verdict"] == "tension"}
-
-    configs: list[dict[str, Any]] = []
-    for combo in itertools.product(*(dim["values"] for dim in dimensions)):
-        ids = [value["id"] for value in combo]
-        pair_keys = {pair_key(a, b) for a, b in itertools.combinations(ids, 2)}
-        if pair_keys & incompatible:
-            continue
-        cid = config_id(ids)
-        configs.append(
-            {
-                "id": cid,
-                "values": ids,
-                "tensions": [tensions[key] for key in sorted(pair_keys & set(tensions))],
-                "promising": old_promising.get(cid, False),
-            }
-        )
+    configs = []
+    for cfg in iter_feasible_configs(store):
+        cfg["promising"] = old_promising.get(cfg["id"], False)
+        configs.append(cfg)
     store.save_configs(configs)
     return configs
 
@@ -336,6 +378,7 @@ def config_stats(store: Store) -> dict[str, Any]:
     for dim in dimensions:
         total_possible *= max(len(dim["values"]), 1)
     configs = store.configs()
+    samples = store.samples()
     return {
         "dimensions": len(dimensions),
         "values": sum(len(dim["values"]) for dim in dimensions),
@@ -344,7 +387,164 @@ def config_stats(store: Store) -> dict[str, Any]:
         "total_possible": total_possible if dimensions else 0,
         "surviving": len(configs),
         "promising": sum(1 for cfg in configs if cfg.get("promising")),
+        "samples": len(samples),
     }
+
+
+def sample_id(method: str, size: int, seed: int | None, strength: int, config_ids: list[str]) -> str:
+    payload = {
+        "method": method,
+        "size": size,
+        "seed": seed,
+        "strength": strength,
+        "config_ids": config_ids,
+    }
+    digest = hashlib.sha1(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    return f"sample-{digest[:8]}"
+
+
+def config_pair_keys(cfg: dict[str, Any]) -> set[str]:
+    return {pair_key(a, b) for a, b in itertools.combinations(cfg["values"], 2)}
+
+
+def coverage_diagnostics(dimensions: list[dict[str, Any]], candidates: list[dict[str, Any]], selected: list[dict[str, Any]]) -> dict[str, Any]:
+    all_values = {value["id"] for dim in dimensions for value in dim["values"]}
+    selected_values = {value_id for cfg in selected for value_id in cfg["values"]}
+    feasible_pairs = set()
+    selected_pairs = set()
+    for cfg in candidates:
+        feasible_pairs.update(config_pair_keys(cfg))
+    for cfg in selected:
+        selected_pairs.update(config_pair_keys(cfg))
+    return {
+        "value_count": len(all_values),
+        "values_covered": len(selected_values),
+        "value_coverage": round(len(selected_values) / len(all_values), 4) if all_values else 0,
+        "feasible_pair_count": len(feasible_pairs),
+        "pairs_covered": len(selected_pairs & feasible_pairs),
+        "pair_coverage": round(len(selected_pairs & feasible_pairs) / len(feasible_pairs), 4) if feasible_pairs else 0,
+    }
+
+
+def select_random_sample(candidates: list[dict[str, Any]], size: int, rng: random.Random) -> list[dict[str, Any]]:
+    if size >= len(candidates):
+        shuffled = list(candidates)
+        rng.shuffle(shuffled)
+        return shuffled
+    return rng.sample(candidates, size)
+
+
+def select_coverage_sample(candidates: list[dict[str, Any]], size: int, rng: random.Random) -> list[dict[str, Any]]:
+    if size >= len(candidates):
+        shuffled = list(candidates)
+        rng.shuffle(shuffled)
+        return shuffled
+
+    remaining = list(candidates)
+    rng.shuffle(remaining)
+    selected: list[dict[str, Any]] = []
+    covered_pairs: set[str] = set()
+    while remaining and len(selected) < size:
+        best_index = 0
+        best_gain = -1
+        best_value_gain = -1
+        covered_values = {value_id for cfg in selected for value_id in cfg["values"]}
+        for index, cfg in enumerate(remaining):
+            pairs = config_pair_keys(cfg)
+            gain = len(pairs - covered_pairs)
+            value_gain = len(set(cfg["values"]) - covered_values)
+            if (gain, value_gain) > (best_gain, best_value_gain):
+                best_index = index
+                best_gain = gain
+                best_value_gain = value_gain
+        chosen = remaining.pop(best_index)
+        selected.append(chosen)
+        covered_pairs.update(config_pair_keys(chosen))
+    return selected
+
+
+def create_sample(store: Store, method: str, size: int, seed: int | None = None, strength: int = 2) -> dict[str, Any]:
+    if method not in {"random", "coverage"}:
+        raise ZwickyError("Unknown sample method; expected random or coverage")
+    if size <= 0:
+        raise ZwickyError("Sample size must be positive")
+    if method == "coverage" and strength != 2:
+        raise ZwickyError("Only coverage strength 2 is currently supported")
+
+    dimensions = validate_config_inputs(store)
+    candidates = list(iter_feasible_configs(store))
+    if not candidates:
+        raise ZwickyError("No feasible configurations available to sample")
+
+    rng = random.Random(seed)
+    if method == "random":
+        selected = select_random_sample(candidates, size, rng)
+    else:
+        selected = select_coverage_sample(candidates, size, rng)
+
+    selected = sorted(selected, key=lambda cfg: cfg["id"])
+    config_ids = [cfg["id"] for cfg in selected]
+    diagnostics = coverage_diagnostics(dimensions, candidates, selected)
+    diagnostics["requested_size"] = size
+    diagnostics["actual_size"] = len(selected)
+    diagnostics["candidate_count"] = len(candidates)
+    if len(selected) < size:
+        diagnostics["warning"] = "Requested sample size exceeded feasible candidate count; returned all feasible configurations."
+
+    sample = {
+        "id": sample_id(method, size, seed, strength, config_ids),
+        "method": method,
+        "size": len(selected),
+        "requested_size": size,
+        "seed": seed,
+        "strength": strength if method == "coverage" else None,
+        "candidate_source": {
+            "kind": "all-feasible",
+            "candidate_count": len(candidates),
+        },
+        "diagnostics": diagnostics,
+        "configurations": [
+            {
+                "id": cfg["id"],
+                "values": cfg["values"],
+                "tensions": cfg.get("tensions", []),
+            }
+            for cfg in selected
+        ],
+    }
+
+    samples = store.samples()
+    existing = {item["id"]: item for item in samples}
+    if sample["id"] in existing:
+        return existing[sample["id"]]
+    samples.append(sample)
+    store.save_samples(samples)
+    return sample
+
+
+def find_sample(store: Store, sample_ref: str) -> dict[str, Any]:
+    matches = [sample for sample in store.samples() if sample["id"] == sample_ref]
+    if len(matches) != 1:
+        raise ZwickyError(f"Unknown sample: {sample_ref}")
+    return matches[0]
+
+
+def sample_stats(store: Store, sample_ref: str) -> dict[str, Any]:
+    sample = find_sample(store, sample_ref)
+    return {
+        "id": sample["id"],
+        "method": sample["method"],
+        "size": sample["size"],
+        "candidate_source": sample["candidate_source"],
+        "diagnostics": sample["diagnostics"],
+    }
+
+
+def export_sample(store: Store, sample_ref: str, path: str | Path) -> dict[str, Any]:
+    sample = find_sample(store, sample_ref)
+    output_path = report_output_path(store, path)
+    write_json(output_path, sample)
+    return {"path": str(output_path), "sample": sample["id"], "format": "sample-json"}
 
 
 def build_edsl_flow(store: Store) -> dict[str, Any]:
@@ -1329,6 +1529,7 @@ def guide(store: Store) -> dict[str, Any]:
     project = store.project()
     dimensions = store.dimensions()
     configs = store.configs()
+    samples = store.samples()
     if not project.get("problem"):
         phase = "define_problem"
         command = 'zwicky init <name> --problem "..."'
@@ -1344,6 +1545,9 @@ def guide(store: Store) -> dict[str, Any]:
     elif not configs:
         phase = "generate_configurations"
         command = "zwicky config generate"
+    elif len(configs) > 20 and not samples:
+        phase = "create_sample"
+        command = "zwicky sample create --method coverage --size 30 --seed 123"
     elif not any(cfg.get("promising") for cfg in configs):
         phase = "select_promising"
         command = "zwicky config promote <cfg_id>"

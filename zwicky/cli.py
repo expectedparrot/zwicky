@@ -16,6 +16,9 @@ from .core import (
     build_edsl_flow,
     cca_gaps,
     config_stats,
+    create_sample,
+    export_sample,
+    find_sample,
     generate_configs,
     guide,
     promote_config,
@@ -26,6 +29,7 @@ from .core import (
     render_html_report,
     render_memo_report,
     run_edsl_flow,
+    sample_stats,
     set_cca,
 )
 from .methodology import cli_reference, guide_for_phase, interaction_guidance, method_brief, report_writing_guidance
@@ -202,6 +206,27 @@ def build_parser() -> argparse.ArgumentParser:
     config_stats_cmd = config_sub.add_parser("stats")
     config_stats_cmd.add_argument("--human", action="store_true")
 
+    sample = sub.add_parser("sample")
+    sample_sub = sample.add_subparsers(dest="sample_command", required=True)
+    sample_create = sample_sub.add_parser("create")
+    sample_create.add_argument("--method", required=True, choices=["random", "coverage"])
+    sample_create.add_argument("--size", required=True, type=int)
+    sample_create.add_argument("--seed", type=int)
+    sample_create.add_argument("--strength", type=int, default=2)
+    sample_create.add_argument("--human", action="store_true")
+    sample_list = sample_sub.add_parser("list")
+    sample_list.add_argument("--human", action="store_true")
+    sample_show = sample_sub.add_parser("show")
+    sample_show.add_argument("sample_id")
+    sample_show.add_argument("--human", action="store_true")
+    sample_stats_cmd = sample_sub.add_parser("stats")
+    sample_stats_cmd.add_argument("sample_id")
+    sample_stats_cmd.add_argument("--human", action="store_true")
+    sample_export = sample_sub.add_parser("export")
+    sample_export.add_argument("sample_id")
+    sample_export.add_argument("--path", required=True)
+    sample_export.add_argument("--human", action="store_true")
+
     report = sub.add_parser("report")
     report_sub = report.add_subparsers(dest="report_command", required=True)
     report_html = report_sub.add_parser("html")
@@ -333,6 +358,26 @@ def run(args: argparse.Namespace) -> Any:
             return promote_config(store, args.cfg_id, not args.unpromote)
         if args.config_command == "stats":
             return config_stats(store)
+    if args.command == "sample":
+        if args.sample_command == "create":
+            return create_sample(store, args.method, args.size, args.seed, args.strength)
+        if args.sample_command == "list":
+            return [
+                {
+                    "id": sample["id"],
+                    "method": sample["method"],
+                    "size": sample["size"],
+                    "seed": sample.get("seed"),
+                    "candidate_count": sample["candidate_source"]["candidate_count"],
+                }
+                for sample in store.samples()
+            ]
+        if args.sample_command == "show":
+            return find_sample(store, args.sample_id)
+        if args.sample_command == "stats":
+            return sample_stats(store, args.sample_id)
+        if args.sample_command == "export":
+            return export_sample(store, args.sample_id, args.path)
     if args.command == "report":
         if args.report_command == "html":
             return render_html_report(store, args.path)

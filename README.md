@@ -38,6 +38,7 @@ zwicky -C bottle cca set mechanism.uv-light user.parents --verdict tension --rea
 zwicky -C bottle cca set mechanism.filter form.clip-on --verdict incompatible --reason "Filter needs inline water path"
 
 zwicky -C bottle config generate
+zwicky -C bottle sample create --method coverage --size 4 --seed 123
 zwicky -C bottle config list --human
 zwicky -C bottle config stats
 ```
@@ -71,6 +72,13 @@ zwicky -C <project-dir> config list [--promising]
 zwicky -C <project-dir> config show <cfg_id>
 zwicky -C <project-dir> config promote <cfg_id> [--unpromote]
 zwicky -C <project-dir> config stats
+
+zwicky -C <project-dir> sample create --method random --size <n> [--seed <seed>]
+zwicky -C <project-dir> sample create --method coverage --size <n> [--strength 2] [--seed <seed>]
+zwicky -C <project-dir> sample list
+zwicky -C <project-dir> sample show <sample-id>
+zwicky -C <project-dir> sample stats <sample-id>
+zwicky -C <project-dir> sample export <sample-id> --path assessment.json
 
 zwicky -C <project-dir> report html [--path report.html]
 zwicky -C <project-dir> report memo [--path memo.md]
@@ -141,6 +149,29 @@ human with domain judgment.
 
 Relative paths are written inside the visible project directory.
 
+## Assessment Samples
+
+`config generate` defines the feasible universe. `sample create` draws a
+reproducible assessment plan from that universe for a person, model, survey, or
+experiment to evaluate later.
+
+```bash
+zwicky -C bottle sample create --method random --size 20 --seed 123
+zwicky -C bottle sample create --method coverage --size 20 --strength 2 --seed 123
+```
+
+The `random` method selects feasible configurations with a deterministic seed.
+The `coverage` method greedily selects configurations that cover as many
+cross-dimension value pairs as possible. Samples report value coverage,
+pairwise coverage, candidate count, and actual size. They do not score or rank
+the configurations.
+
+Export a sample for downstream assessment:
+
+```bash
+zwicky -C bottle sample export sample-a1b2c3d4 --path assessment.json
+```
+
 ## Stakeholder Evaluation With EDSL
 
 Register stakeholders whose perspectives should be used to evaluate the levels
@@ -200,6 +231,7 @@ is stored under `<name>/.zwicky/`:
 - `dimensions.json`: dimensions and values
 - `cca.jsonl`: one cross-consistency judgment per line
 - `configs.jsonl`: generated surviving configurations
+- `samples.jsonl`: reproducible assessment plans sampled from feasible configurations
 
 End users should not normally edit `.zwicky/` by hand. Reports and other
 client-facing outputs are written in the visible project workspace.

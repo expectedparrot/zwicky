@@ -52,6 +52,8 @@ REPORT_WRITING_GUIDANCE = {
         "Preserve reasons for eliminated combinations so readers can challenge or revise assumptions.",
         "Call out tensions as design risks with mitigations, not as failures.",
         "When stakeholder ranking evidence exists, summarize it as perspective evidence: report the overall ranking by dimension, where stakeholders agree or disagree, and the reasons behind the rankings.",
+        "When an assessment sample exists, describe it as a reproducible plan for downstream evaluation, not as a score or recommendation.",
+        "Report sample coverage diagnostics in plain language: how many feasible configurations were candidates, how many were selected, and what value or pair coverage the sample achieved.",
         "Describe simulated stakeholders or digital-twin agents as modeled perspectives, not as real customer research. Make clear what information was used to define them and what detail may be missing.",
         "Use stakeholder rankings to inform recommendations, but do not let aggregate rank order override compatibility constraints, strategic judgment, or validation needs.",
         "End with validation steps, evidence needed, and unresolved choices.",
@@ -63,6 +65,7 @@ REPORT_WRITING_GUIDANCE = {
         "Eliminations and tensions",
         "Stakeholder perspectives",
         "Ranking evidence",
+        "Assessment sample",
         "Recommended configurations",
         "Validation plan",
         "Open questions",
@@ -126,6 +129,8 @@ CLI_REFERENCE = {
         'zwicky -C <project-dir> cca set <value-a> <value-b> --verdict incompatible|tension|ok --reason "<why>"',
         "zwicky -C <project-dir> config generate",
         "zwicky -C <project-dir> config stats",
+        "zwicky -C <project-dir> sample create --method coverage --size <n> --seed <seed>",
+        "zwicky -C <project-dir> sample export <sample-id> --path assessment.json",
         "zwicky -C <project-dir> config list",
         "zwicky -C <project-dir> config promote <cfg_id>",
         "zwicky -C <project-dir> report memo --path memo.md",
@@ -274,15 +279,23 @@ PHASE_GUIDES: dict[str, dict[str, Any]] = {
         "agent_instructions": [
             "Run generation only after the important CCA gaps have been judged.",
             "Inspect stats to understand how much of the original design space survived.",
+            "If the full feasible universe is large, create a reproducible assessment sample instead of asking a downstream evaluator to inspect every configuration.",
+            "Use `sample create --method coverage` when the goal is to exercise many cross-dimension value pairs in a small assessment plan.",
             "Review tensions in surviving configurations before promotion.",
             "Summarize proposed eliminations before generation if there are new incompatibilities the user has not reviewed.",
         ],
         "quality_checks": [
             "Were all required hard constraints encoded as `incompatible` CCA judgments?",
             "Is the surviving count small enough to inspect?",
+            "If not, is there a sample plan with value and pair coverage diagnostics?",
             "Do generated configurations include surprising but coherent combinations?",
         ],
-        "example_commands": ["zwicky config generate", "zwicky config stats"],
+        "example_commands": [
+            "zwicky config generate",
+            "zwicky config stats",
+            "zwicky sample create --method coverage --size 30 --seed 123",
+            "zwicky sample export <sample-id> --path assessment.json",
+        ],
     },
     "select_promising": {
         "goal": "Promote coherent configurations that deserve downstream evaluation, prototyping, testing, or scoring.",
@@ -310,6 +323,39 @@ PHASE_GUIDES: dict[str, dict[str, Any]] = {
             "Have tensions been considered as design risks rather than ignored?",
         ],
         "example_commands": ["zwicky config list", "zwicky config promote <cfg_id>", "zwicky config list --promising"],
+    },
+    "create_sample": {
+        "goal": "Create a reproducible assessment plan when the feasible configuration universe is too large to inspect directly.",
+        "agent_instructions": [
+            "Use samples to choose internally consistent configurations for downstream assessment; do not treat samples as scores or recommendations.",
+            "Prefer `coverage` for a first assessment plan because it exercises cross-dimension value pairs.",
+            "Use a deterministic seed and report it so the sample can be reproduced.",
+            "Export the sample when another person, model, survey, or experiment will evaluate the configurations.",
+            "After sampling, summarize candidate count, actual sample size, value coverage, and pair coverage before asking what should be assessed next.",
+        ],
+        "proposal_prompt": {
+            "message": "The feasible universe is large. Should I create a coverage sample for downstream assessment?",
+            "response_options": ["create coverage sample", "inspect full config list", "promote concepts directly", "yolo mode: sample then proceed"],
+        },
+        "clarifying_questions": [
+            {
+                "type": "multiple_choice",
+                "question": "How many configurations should the first assessment plan include?",
+                "options": ["small: 12", "standard: 30", "broad: 50"],
+                "recommended": "standard: 30",
+            }
+        ],
+        "quality_checks": [
+            "Does the sample include only feasible configurations?",
+            "Are sample method, size, and seed recorded?",
+            "Are value coverage and pair coverage reported?",
+            "Is it clear who or what will evaluate the sampled configurations next?",
+        ],
+        "example_commands": [
+            "zwicky sample create --method coverage --size 30 --seed 123",
+            "zwicky sample stats <sample-id>",
+            "zwicky sample export <sample-id> --path assessment.json",
+        ],
     },
     "complete": {
         "goal": "Compile a client-facing report and use the promoted configurations as inputs to downstream design, research, scoring, or simulation.",
