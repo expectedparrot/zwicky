@@ -13,7 +13,9 @@ from .core import (
     add_dimension,
     add_stakeholder,
     add_value,
+    analyze_utility_results,
     build_edsl_flow,
+    build_utility_assessment,
     cca_gaps,
     config_stats,
     create_sample,
@@ -21,14 +23,17 @@ from .core import (
     find_sample,
     generate_configs,
     guide,
+    ingest_utility_results,
     promote_config,
     report_edsl_results,
+    render_utility_report,
     remove_dimension,
     remove_stakeholder,
     remove_value,
     render_html_report,
     render_memo_report,
     run_edsl_flow,
+    run_utility_assessment,
     sample_stats,
     set_cca,
 )
@@ -146,6 +151,7 @@ def build_parser() -> argparse.ArgumentParser:
     stakeholders_add.add_argument("--name", required=True)
     stakeholders_add.add_argument("--description", required=True)
     stakeholders_add.add_argument("--kind", default="stakeholder")
+    stakeholders_add.add_argument("--agent-list")
     stakeholders_add.add_argument("--human", action="store_true")
     stakeholders_list = stakeholders_sub.add_parser("list")
     stakeholders_list.add_argument("--human", action="store_true")
@@ -247,6 +253,31 @@ def build_parser() -> argparse.ArgumentParser:
     edsl_report.add_argument("--path", default="stakeholder-results.html")
     edsl_report.add_argument("--human", action="store_true")
 
+    utility = sub.add_parser("utility")
+    utility_sub = utility.add_subparsers(dest="utility_command", required=True)
+    utility_build = utility_sub.add_parser("build")
+    utility_source = utility_build.add_mutually_exclusive_group(required=True)
+    utility_source.add_argument("--sample")
+    utility_source.add_argument("--all-configs", action="store_true")
+    utility_build.add_argument("--mode", default="rate", choices=["rate"])
+    utility_build.add_argument("--scale", type=int, default=7)
+    utility_build.add_argument("--human", action="store_true")
+    utility_run = utility_sub.add_parser("run")
+    utility_run.add_argument("assessment_id")
+    utility_run.add_argument("--model")
+    utility_run.add_argument("--human", action="store_true")
+    utility_analyze = utility_sub.add_parser("analyze")
+    utility_analyze.add_argument("assessment_id")
+    utility_analyze.add_argument("--human", action="store_true")
+    utility_ingest = utility_sub.add_parser("ingest")
+    utility_ingest.add_argument("assessment_id")
+    utility_ingest.add_argument("--results", required=True)
+    utility_ingest.add_argument("--human", action="store_true")
+    utility_report = utility_sub.add_parser("report")
+    utility_report.add_argument("assessment_id")
+    utility_report.add_argument("--path", default="utility-results.html")
+    utility_report.add_argument("--human", action="store_true")
+
     return parser
 
 
@@ -308,6 +339,8 @@ def run(args: argparse.Namespace) -> Any:
                     "total_possible": 0,
                     "surviving": 0,
                     "promising": 0,
+                    "samples": 0,
+                    "utility_assessments": 0,
                 },
             }
         return guide(store)
@@ -317,7 +350,7 @@ def run(args: argparse.Namespace) -> Any:
         return {"project": store.project(), "stats": config_stats(store)}
     if args.command == "stakeholders":
         if args.stakeholders_command == "add":
-            return add_stakeholder(store, args.name, args.description, args.kind)
+            return add_stakeholder(store, args.name, args.description, args.kind, args.agent_list)
         if args.stakeholders_command == "list":
             return store.stakeholders()
         if args.stakeholders_command == "rm":
@@ -390,6 +423,23 @@ def run(args: argparse.Namespace) -> Any:
             return run_edsl_flow(store, args.model)
         if args.edsl_command == "report":
             return report_edsl_results(store, args.path)
+    if args.command == "utility":
+        if args.utility_command == "build":
+            return build_utility_assessment(
+                store,
+                sample_ref=args.sample,
+                all_configs=args.all_configs,
+                mode=args.mode,
+                scale=args.scale,
+            )
+        if args.utility_command == "run":
+            return run_utility_assessment(store, args.assessment_id, args.model)
+        if args.utility_command == "ingest":
+            return ingest_utility_results(store, args.assessment_id, args.results)
+        if args.utility_command == "analyze":
+            return analyze_utility_results(store, args.assessment_id)
+        if args.utility_command == "report":
+            return render_utility_report(store, args.assessment_id, args.path)
     raise ZwickyError("Unhandled command")
 
 

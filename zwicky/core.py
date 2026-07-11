@@ -7,6 +7,7 @@ import json
 import os
 import random
 import re
+import shutil
 import subprocess
 from contextlib import redirect_stdout
 from dataclasses import dataclass
@@ -122,6 +123,10 @@ class Store:
         return self.root / "edsl"
 
     @property
+    def utility_path(self) -> Path:
+        return self.root / "utility"
+
+    @property
     def workspace_path(self) -> Path:
         return self.root.parent
 
@@ -154,6 +159,15 @@ class Store:
 
     def save_stakeholders(self, stakeholders: list[dict[str, Any]]) -> None:
         write_json(self.stakeholders_path, {"stakeholders": stakeholders})
+
+    def utility_assessments(self) -> list[dict[str, Any]]:
+        root = self.utility_path / "assessments"
+        if not root.exists():
+            return []
+        manifests = []
+        for path in sorted(root.glob("*/manifest.json")):
+            manifests.append(read_json(path, {}))
+        return manifests
 
 
 def value_id(dim_id: str, value_name: str) -> str:
@@ -256,7 +270,23 @@ def set_cca(store: Store, ref_a: str, ref_b: str, verdict: str, reason: str = ""
     return row
 
 
-def add_stakeholder(store: Store, name: str, description: str, kind: str = "stakeholder") -> dict[str, Any]:
+def copy_ep_artifact(source: Path, destination: Path) -> None:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if source.is_dir():
+        if destination.exists():
+            shutil.rmtree(destination)
+        shutil.copytree(source, destination)
+    else:
+        shutil.copy2(source, destination)
+
+
+def add_stakeholder(
+    store: Store,
+    name: str,
+    description: str,
+    kind: str = "stakeholder",
+    agent_list_path: str | Path | None = None,
+) -> dict[str, Any]:
     stakeholders = store.stakeholders()
     stakeholder_id = slugify(name)
     if any(stakeholder["id"] == stakeholder_id for stakeholder in stakeholders):
@@ -267,6 +297,15 @@ def add_stakeholder(store: Store, name: str, description: str, kind: str = "stak
         "description": description,
         "kind": kind,
     }
+    if agent_list_path is not None:
+        source = Path(agent_list_path).expanduser()
+        if not source.is_absolute():
+            source = Path.cwd() / source
+        if not source.exists():
+            raise ZwickyError(f"AgentList artifact not found: {source}")
+        destination = store.edsl_path / "stakeholders" / stakeholder_id / "agent_list.ep"
+        copy_ep_artifact(source, destination)
+        stakeholder["agent_list"] = str(destination.relative_to(store.root))
     stakeholders.append(stakeholder)
     store.save_stakeholders(stakeholders)
     return stakeholder
@@ -379,6 +418,7 @@ def config_stats(store: Store) -> dict[str, Any]:
         total_possible *= max(len(dim["values"]), 1)
     configs = store.configs()
     samples = store.samples()
+    utility_assessments = store.utility_assessments()
     return {
         "dimensions": len(dimensions),
         "values": sum(len(dim["values"]) for dim in dimensions),
@@ -388,6 +428,7 @@ def config_stats(store: Store) -> dict[str, Any]:
         "surviving": len(configs),
         "promising": sum(1 for cfg in configs if cfg.get("promising")),
         "samples": len(samples),
+        "utility_assessments": len(utility_assessments),
     }
 
 
@@ -545,6 +586,545 @@ def export_sample(store: Store, sample_ref: str, path: str | Path) -> dict[str, 
     output_path = report_output_path(store, path)
     write_json(output_path, sample)
     return {"path": str(output_path), "sample": sample["id"], "format": "sample-json"}
+
+
+def selected_configurations(store: Store, sample_ref: str | None, all_configs: bool = False) -> tuple[str, list[dict[str, Any]]]:
+    if sample_ref and all_configs:
+        raise ZwickyError("Choose either --sample or --all-configs, not both")
+    if sample_ref:
+        sample = find_sample(store, sample_ref)
+        return sample["id"], sample["configurations"]
+    if all_configs:
+        configs = store.configs()
+        if not configs:
+            configs = generate_configs(store)
+        return "all-configs", configs
+    raise ZwickyError("Specify --sample <sample-id> or --all-configs")
+
+
+def utility_assessment_id(
+    mode: str,
+    scale: int,
+    stakeholder_ids: list[str],
+    config_ids: list[str],
+    source: str,
+) -> str:
+    payload = {
+        "mode": mode,
+        "scale": scale,
+        "stakeholder_ids": stakeholder_ids,
+        "config_ids": config_ids,
+        "source": source,
+    }
+    digest = hashlib.sha1(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    return f"utility-{digest[:8]}"
+
+
+def utility_assessment_dir(store: Store, assessment_id: str) -> Path:
+    return store.utility_path / "assessments" / assessment_id
+
+
+def find_utility_assessment(store: Store, assessment_ref: str) -> dict[str, Any]:
+    manifest_path = utility_assessment_dir(store, assessment_ref) / "manifest.json"
+    if not manifest_path.exists():
+        raise ZwickyError(f"Unknown utility assessment: {assessment_ref}")
+    return read_json(manifest_path, {})
+
+
+def stakeholder_agent_list(store: Store, stakeholders: list[dict[str, Any]]) -> Any:
+    try:
+        from edsl import Agent, AgentList
+    except ImportError as exc:
+        raise ZwickyError("EDSL is not installed; install edsl to build utility assessments") from exc
+
+    agents = []
+    for stakeholder in stakeholders:
+        agent_list_ref = stakeholder.get("agent_list")
+        if agent_list_ref:
+            source = store.root / agent_list_ref
+            try:
+                loaded = AgentList.git.load(source)
+            except Exception as exc:
+                raise ZwickyError(f"Could not load AgentList for stakeholder {stakeholder['id']}: {exc}") from exc
+            agents.extend(list(loaded))
+            continue
+        agents.append(
+            Agent(
+                name=stakeholder["id"],
+                traits={
+                    "stakeholder_id": stakeholder["id"],
+                    "stakeholder_name": stakeholder["name"],
+                    "stakeholder_description": stakeholder["description"],
+                    "stakeholder_kind": stakeholder.get("kind", "stakeholder"),
+                },
+                instruction=(
+                    "You are evaluating product or feature configurations from the perspective "
+                    "of the stakeholder described in your traits. Assign utility ratings by "
+                    "considering usefulness, willingness to adopt, feasibility concerns, and "
+                    "strategic value for that stakeholder. Explain tradeoffs plainly."
+                ),
+            )
+        )
+    return AgentList(agents)
+
+
+def config_description(cfg: dict[str, Any], labels: dict[str, str]) -> str:
+    values = "\n".join(f"- {labels.get(value_id, value_id)}" for value_id in cfg["values"])
+    tensions = cfg.get("tensions") or []
+    if tensions:
+        tension_text = "\n".join(
+            f"- {labels.get(row['a'], row['a'])} + {labels.get(row['b'], row['b'])}: {row.get('reason', '')}"
+            for row in tensions
+        )
+    else:
+        tension_text = "- No recorded tensions."
+    return f"Configuration ID: {cfg['id']}\n\nValues:\n{values}\n\nKnown tensions:\n{tension_text}"
+
+
+def build_utility_assessment(
+    store: Store,
+    sample_ref: str | None = None,
+    all_configs: bool = False,
+    mode: str = "rate",
+    scale: int = 7,
+) -> dict[str, Any]:
+    if mode != "rate":
+        raise ZwickyError("Only utility mode 'rate' is currently supported")
+    if scale < 2:
+        raise ZwickyError("Utility scale must be at least 2")
+    try:
+        from edsl import Jobs, QuestionFreeText, QuestionLinearScale, Scenario, ScenarioList, Survey
+    except ImportError as exc:
+        raise ZwickyError("EDSL is not installed; install edsl to build utility assessments") from exc
+
+    stakeholders = store.stakeholders()
+    if not stakeholders:
+        raise ZwickyError("Add at least one stakeholder before building a utility assessment")
+    source, configs = selected_configurations(store, sample_ref, all_configs)
+    if not configs:
+        raise ZwickyError("No configurations available for utility assessment")
+
+    labels = value_name_map(store.dimensions())
+    agents = stakeholder_agent_list(store, stakeholders)
+    scenarios = ScenarioList(
+        [
+            Scenario(
+                {
+                    "config_id": cfg["id"],
+                    "source": source,
+                    "values": [labels.get(value_id, value_id) for value_id in cfg["values"]],
+                    "value_ids": cfg["values"],
+                    "tensions": cfg.get("tensions", []),
+                }
+            )
+            for cfg in configs
+        ]
+    )
+    questions = []
+    for cfg in configs:
+        q_suffix = cfg["id"].replace("-", "_")
+        description = config_description(cfg, labels)
+        questions.append(
+            QuestionLinearScale(
+                question_name=f"utility_{q_suffix}",
+                question_text=(
+                    "Rate the utility of this complete product or feature configuration for your "
+                    "stakeholder perspective. Use the full scale where higher means the configuration "
+                    "is more useful, attractive, adoptable, or strategically valuable.\n\n"
+                    f"{description}"
+                ),
+                question_options=list(range(1, scale + 1)),
+                option_labels={1: "very low utility", scale: "very high utility"},
+                include_comment=True,
+            )
+        )
+        questions.append(
+            QuestionFreeText(
+                question_name=f"rationale_{q_suffix}",
+                question_text=(
+                    "Explain the rating for this configuration. Name the main strengths, objections, "
+                    "missing details, and any interaction between choices that changes your judgment.\n\n"
+                    f"{description}"
+                ),
+            )
+        )
+    survey = Survey(questions, name="zwicky_configuration_utility")
+    jobs = Jobs(survey=survey, agents=agents)
+
+    stakeholder_ids = [stakeholder["id"] for stakeholder in stakeholders]
+    config_ids = [cfg["id"] for cfg in configs]
+    assessment_id = utility_assessment_id(mode, scale, stakeholder_ids, config_ids, source)
+    assessment_dir = utility_assessment_dir(store, assessment_id)
+    assessment_dir.mkdir(parents=True, exist_ok=True)
+
+    agent_base = assessment_dir / "agent_list.ep"
+    scenario_base = assessment_dir / "scenario_list.ep"
+    survey_base = assessment_dir / "survey.ep"
+    jobs_base = assessment_dir / "jobs.ep"
+    results_base = assessment_dir / "results.ep"
+    with redirect_stdout(StringIO()):
+        agent_save = agents.git.save(str(agent_base), message="Create utility stakeholder agent list")
+        scenario_save = scenarios.git.save(str(scenario_base), message="Create utility configuration scenarios")
+        survey_save = survey.git.save(str(survey_base), message="Create utility assessment survey")
+        jobs_save = jobs.git.save(str(jobs_base), message="Create utility assessment jobs")
+
+    manifest = {
+        "id": assessment_id,
+        "type": "utility",
+        "mode": mode,
+        "scale": scale,
+        "source": source,
+        "agent_list": agent_save["path"],
+        "scenario_list": scenario_save["path"],
+        "survey": survey_save["path"],
+        "jobs": jobs_save["path"],
+        "results": str(results_base),
+        "stakeholders": len(stakeholders),
+        "agents": len(agents),
+        "configurations": len(configs),
+        "questions": len(questions),
+        "configuration_ids": config_ids,
+        "save_format": "edsl_git_ep",
+        "run_command": f"edsl run {jobs_base} --output {results_base}",
+        "run_contract": {
+            "owner": "agent",
+            "instruction": (
+                "Zwicky has created the EDSL jobs package. The driving agent should run it "
+                "directly with EDSL in its own environment, save results to the provided "
+                "results path, then return to Zwicky for analysis and reporting."
+            ),
+            "jobs": str(jobs_base),
+            "results": str(results_base),
+        },
+        "next_steps": [
+            f"Run `edsl run {jobs_base} --output {results_base}`.",
+            f"Run `zwicky utility ingest {assessment_id} --results {results_base}`.",
+            f"Run `zwicky utility report {assessment_id}` to write an HTML report.",
+        ],
+    }
+    write_json(assessment_dir / "manifest.json", manifest)
+    preview = render_utility_assessment_preview(store, assessment_id, "utility-assessment.html")
+    return {**manifest, "manifest": str(assessment_dir / "manifest.json"), "preview": preview["path"]}
+
+
+def ingest_utility_results(store: Store, assessment_ref: str, results_path: str | Path) -> dict[str, Any]:
+    manifest = find_utility_assessment(store, assessment_ref)
+    assessment_dir = utility_assessment_dir(store, manifest["id"])
+    source = Path(results_path).expanduser()
+    if not source.is_absolute():
+        source = store.workspace_path / source
+    if not source.exists():
+        raise ZwickyError(f"Utility results not found: {source}")
+    destination = assessment_dir / "results.ep"
+    if source.resolve() != destination.resolve():
+        copy_ep_artifact(source, destination)
+    manifest["results"] = str(destination)
+    write_json(assessment_dir / "manifest.json", manifest)
+    analysis = analyze_utility_results(store, manifest["id"])
+    return {
+        "assessment": manifest["id"],
+        "results": str(destination),
+        "analysis": analysis["path"],
+        "rows": analysis["rows"],
+    }
+
+
+def run_utility_assessment(store: Store, assessment_ref: str, model: str | None = None) -> dict[str, Any]:
+    try:
+        from edsl import Results
+    except ImportError as exc:
+        raise ZwickyError("EDSL is not installed; install edsl to run utility assessments") from exc
+
+    manifest = find_utility_assessment(store, assessment_ref)
+    assessment_dir = utility_assessment_dir(store, manifest["id"])
+    load_dotenv(store.workspace_path / ".env")
+    jobs_path = assessment_dir / "jobs.ep"
+    if not jobs_path.exists():
+        raise ZwickyError(f"No utility jobs found for assessment {manifest['id']}")
+    results_path = assessment_dir / "results.ep"
+    if results_path.exists():
+        results_path.unlink()
+    cmd = [
+        "edsl",
+        "run",
+        str(jobs_path),
+        "--output",
+        str(results_path),
+        "--no_progress",
+        "--remote_inference_description",
+        f"zwicky utility assessment: {store.project().get('name', store.workspace_path.name)}",
+        "--results_description",
+        f"zwicky utility results: {store.project().get('name', store.workspace_path.name)}",
+    ]
+    if model:
+        cmd.extend(["--model", model])
+    completed = subprocess.run(
+        cmd,
+        cwd=store.workspace_path,
+        env=os.environ.copy(),
+        text=True,
+        capture_output=True,
+    )
+    if completed.returncode != 0:
+        message = completed.stderr.strip() or completed.stdout.strip() or "EDSL CLI run failed"
+        raise ZwickyError(message)
+    try:
+        results = Results.git.load(results_path)
+    except Exception as exc:
+        raise ZwickyError(
+            f"EDSL CLI completed but results could not be loaded from {results_path}: {exc}"
+        ) from exc
+
+    analysis = analyze_utility_results(store, manifest["id"], results=results)
+    manifest.update(
+        {
+            "results": str(results_path),
+            "analysis": analysis["path"],
+            "result_rows": len(results),
+            "run_model": model or "edsl default",
+            "run_command": " ".join(cmd),
+        }
+    )
+    write_json(assessment_dir / "manifest.json", manifest)
+    report = render_utility_report(store, manifest["id"], "utility-results.html")
+    return {
+        "assessment": manifest["id"],
+        "results": str(results_path),
+        "analysis": analysis["path"],
+        "report": report["path"],
+        "result_rows": len(results),
+        "run_model": model or "edsl default",
+    }
+
+
+def coerce_score(value: Any) -> float | None:
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value)
+        except ValueError:
+            return None
+    return None
+
+
+def analyze_utility_rows(store: Store, manifest: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]:
+    labels = value_name_map(store.dimensions())
+    configs = {cfg["id"]: cfg for cfg in selected_configurations(store, manifest.get("source") if manifest.get("source") != "all-configs" else None, manifest.get("source") == "all-configs")[1]}
+    config_summaries = []
+    stakeholder_summaries: dict[str, dict[str, Any]] = {}
+    value_rollups: dict[str, list[float]] = {}
+    scale = manifest.get("scale", 7)
+
+    for config_id in manifest.get("configuration_ids", []):
+        question = f"utility_{config_id.replace('-', '_')}"
+        rationale_question = f"rationale_{config_id.replace('-', '_')}"
+        scored_rows = []
+        scores = []
+        rationales = []
+        for row in rows:
+            score = coerce_score(row.get(question))
+            if score is None:
+                continue
+            stakeholder = row.get("stakeholder_name") or row.get("agent_name") or row.get("agent_instruction") or "Stakeholder"
+            scores.append(score)
+            scored_rows.append({"stakeholder": stakeholder, "score": score, "rationale": row.get(rationale_question, "")})
+            if row.get(rationale_question):
+                rationales.append({"stakeholder": stakeholder, "text": row[rationale_question]})
+            stakeholder_summary = stakeholder_summaries.setdefault(
+                stakeholder,
+                {"stakeholder": stakeholder, "scores": [], "top_configurations": []},
+            )
+            stakeholder_summary["scores"].append({"config_id": config_id, "score": score})
+        cfg = configs.get(config_id, {"id": config_id, "values": []})
+        for value_id in cfg.get("values", []):
+            value_rollups.setdefault(value_id, []).extend(scores)
+        mean_score = round(sum(scores) / len(scores), 4) if scores else None
+        config_summaries.append(
+            {
+                "config_id": config_id,
+                "values": [labels.get(value_id, value_id) for value_id in cfg.get("values", [])],
+                "mean_score": mean_score,
+                "ratings": len(scores),
+                "by_stakeholder": scored_rows,
+                "rationales": rationales,
+            }
+        )
+
+    config_summaries.sort(key=lambda item: (-(item["mean_score"] or -1), item["config_id"]))
+    for summary in stakeholder_summaries.values():
+        summary["top_configurations"] = sorted(summary["scores"], key=lambda item: (-item["score"], item["config_id"]))[:5]
+        if summary["scores"]:
+            summary["mean_score"] = round(sum(item["score"] for item in summary["scores"]) / len(summary["scores"]), 4)
+        else:
+            summary["mean_score"] = None
+        del summary["scores"]
+    value_summaries = [
+        {
+            "value_id": value_id,
+            "label": labels.get(value_id, value_id),
+            "mean_score": round(sum(scores) / len(scores), 4) if scores else None,
+            "ratings": len(scores),
+        }
+        for value_id, scores in value_rollups.items()
+    ]
+    value_summaries.sort(key=lambda item: (-(item["mean_score"] or -1), item["label"]))
+    return {
+        "assessment": manifest["id"],
+        "mode": manifest.get("mode", "rate"),
+        "scale": scale,
+        "rows": len(rows),
+        "top_configurations": config_summaries,
+        "stakeholders": sorted(stakeholder_summaries.values(), key=lambda item: item["stakeholder"]),
+        "value_rollups": value_summaries,
+    }
+
+
+def analyze_utility_results(store: Store, assessment_ref: str, results: Any | None = None) -> dict[str, Any]:
+    try:
+        from edsl import Results
+    except ImportError as exc:
+        if results is None:
+            raise ZwickyError("EDSL is not installed; install edsl to analyze utility assessments") from exc
+        Results = None
+
+    manifest = find_utility_assessment(store, assessment_ref)
+    assessment_dir = utility_assessment_dir(store, manifest["id"])
+    if results is None:
+        results_path = Path(manifest.get("results", assessment_dir / "results.ep"))
+        if not results_path.exists():
+            raise ZwickyError(
+                f"No utility results found for assessment {manifest['id']}; run the EDSL jobs package, "
+                f"then use `zwicky utility ingest {manifest['id']} --results <results.ep>`"
+            )
+        results = Results.git.load(results_path)
+    rows = results.to_dicts()
+    analysis = analyze_utility_rows(store, manifest, rows)
+    analysis_path = assessment_dir / "analysis.json"
+    write_json(analysis_path, analysis)
+    manifest["analysis"] = str(analysis_path)
+    write_json(assessment_dir / "manifest.json", manifest)
+    return {"assessment": manifest["id"], "path": str(analysis_path), "rows": len(rows)}
+
+
+def render_utility_assessment_preview(store: Store, assessment_ref: str, path: str | Path) -> dict[str, Any]:
+    manifest = find_utility_assessment(store, assessment_ref)
+    output_path = report_output_path(store, path)
+    config_rows = "".join(
+        "<tr>"
+        f"<td><code>{esc(config_id)}</code></td>"
+        f"<td>Pending utility ratings</td>"
+        "</tr>"
+        for config_id in manifest.get("configuration_ids", [])
+    )
+    document = f"""<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utility Assessment</title>
+<style>
+body {{ margin:0; background:#fafaf9; color:#1a1a1a; font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }}
+body::before {{ content:"Expected Parrot"; display:block; background:#428a5f; color:white; font-family:Georgia,"Times New Roman",serif; font-weight:700; padding:.6rem 1.5rem; }}
+main {{ max-width:1040px; margin:0 auto; padding:3rem 1.5rem; }}
+h1,h2 {{ font-family:Georgia,"Times New Roman",serif; }}
+h1 {{ margin:0 0 .5rem; }}
+h2 {{ color:#428a5f; border-bottom:1px solid #e0e0e0; padding-bottom:.4rem; margin-top:2rem; }}
+table {{ width:100%; border-collapse:collapse; background:white; border:1px solid #e0e0e0; }}
+th,td {{ border-top:1px solid #e0e0e0; padding:.65rem .75rem; text-align:left; }}
+th {{ background:#428a5f; color:white; }}
+.meta {{ color:#666; }}
+</style></head>
+<body><main>
+<h1>Utility Assessment</h1>
+<p class="meta">{esc(store.project().get('problem', 'No decision question recorded.'))}</p>
+<p>This assessment asks registered stakeholders or digital twins to rate complete feasible configurations on a {esc(manifest.get('scale', 7))}-point utility scale and explain their reasoning.</p>
+<h2>Assessment</h2>
+<p><strong>ID:</strong> <code>{esc(manifest['id'])}</code><br><strong>Source:</strong> {esc(manifest.get('source', ''))}<br><strong>Stakeholders:</strong> {esc(manifest.get('stakeholders', 0))}<br><strong>Agents:</strong> {esc(manifest.get('agents', 0))}<br><strong>Configurations:</strong> {esc(manifest.get('configurations', 0))}</p>
+<h2>Configurations</h2>
+<table><thead><tr><th>Configuration</th><th>Status</th></tr></thead><tbody>{config_rows}</tbody></table>
+</main></body></html>
+"""
+    output_path.write_text(document, encoding="utf-8")
+    return {"path": str(output_path), "format": "utility-assessment", "assessment": manifest["id"]}
+
+
+def render_utility_report(store: Store, assessment_ref: str, path: str | Path = "utility-results.html") -> dict[str, Any]:
+    manifest = find_utility_assessment(store, assessment_ref)
+    assessment_dir = utility_assessment_dir(store, manifest["id"])
+    analysis_path = assessment_dir / "analysis.json"
+    if not analysis_path.exists():
+        analyze_utility_results(store, manifest["id"])
+    analysis = read_json(analysis_path, {})
+    output_path = report_output_path(store, path)
+
+    config_cards = ""
+    for rank, cfg in enumerate(analysis.get("top_configurations", []), start=1):
+        rating_rows = "".join(
+            "<tr>"
+            f"<td>{esc(item.get('stakeholder', 'Stakeholder'))}</td>"
+            f"<td>{esc(item.get('score', ''))}</td>"
+            f"<td>{esc(item.get('rationale', ''))}</td>"
+            "</tr>"
+            for item in cfg.get("by_stakeholder", [])
+        )
+        values = "".join(f"<li>{esc(value)}</li>" for value in cfg.get("values", []))
+        config_cards += (
+            "<section class=\"card\">"
+            f"<h3>{rank}. <code>{esc(cfg['config_id'])}</code></h3>"
+            f"<p class=\"score\">Mean utility: {esc(cfg.get('mean_score'))} / {esc(analysis.get('scale'))}</p>"
+            f"<ul>{values}</ul>"
+            "<table><thead><tr><th>Stakeholder</th><th>Score</th><th>Rationale</th></tr></thead>"
+            f"<tbody>{rating_rows}</tbody></table>"
+            "</section>"
+        )
+    value_rows = "".join(
+        "<tr>"
+        f"<td>{esc(item['label'])}</td>"
+        f"<td>{esc(item.get('mean_score'))}</td>"
+        f"<td>{esc(item.get('ratings'))}</td>"
+        "</tr>"
+        for item in analysis.get("value_rollups", [])
+    )
+    document = f"""<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utility Results</title>
+<style>
+:root {{ --bg:#fafaf9; --fg:#1a1a1a; --muted:#666; --line:#e0e0e0; --brand:#428a5f; --paper:white; --soft:#f0f7f2; }}
+* {{ box-sizing:border-box; }}
+body {{ margin:0; background:var(--bg); color:var(--fg); font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }}
+body::before {{ content:"Expected Parrot"; display:block; background:var(--brand); color:white; font-family:Georgia,"Times New Roman",serif; font-weight:700; padding:.6rem 1.5rem; }}
+main {{ max-width:1200px; margin:0 auto; padding:3rem 1.5rem; }}
+header {{ text-align:center; border-bottom:1px solid var(--line); padding-bottom:2rem; margin-bottom:2rem; }}
+h1,h2,h3 {{ font-family:Georgia,"Times New Roman",serif; line-height:1.25; }}
+h1 {{ margin:0 0 .5rem; font-size:2.25rem; }}
+h2 {{ color:var(--brand); border-bottom:1px solid var(--line); padding-bottom:.4rem; margin-top:2.25rem; }}
+h3 {{ margin:.2rem 0 .7rem; }}
+table {{ width:100%; border-collapse:collapse; background:var(--paper); border:1px solid var(--line); margin-top:1rem; }}
+th,td {{ border-top:1px solid var(--line); padding:.6rem .75rem; text-align:left; vertical-align:top; }}
+th {{ background:var(--brand); color:white; font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; }}
+.card {{ background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:1.25rem; margin:1rem 0; box-shadow:0 1px 3px rgba(0,0,0,.08); }}
+.meta {{ color:var(--muted); }}
+.score {{ background:var(--soft); border-left:4px solid var(--brand); padding:.6rem .8rem; font-weight:700; }}
+code {{ background:#f5f5f4; padding:.15em .35em; border-radius:4px; }}
+</style></head>
+<body><main>
+<header>
+<h1>Utility Results</h1>
+<p class="meta">{esc(store.project().get('problem', 'No decision question recorded.'))}</p>
+</header>
+<p>This report summarizes stakeholder or digital-twin utility ratings for complete feasible configurations. Higher scores indicate higher utility on the assessment scale.</p>
+<section>
+<h2>Top Configurations</h2>
+{config_cards or '<p class="meta">No utility scores available.</p>'}
+</section>
+<section>
+<h2>Value-Level Rollups</h2>
+<table><thead><tr><th>Value</th><th>Mean Utility</th><th>Ratings</th></tr></thead><tbody>{value_rows}</tbody></table>
+</section>
+</main></body></html>
+"""
+    output_path.write_text(document, encoding="utf-8")
+    return {"path": str(output_path), "format": "utility-results", "assessment": manifest["id"]}
 
 
 def build_edsl_flow(store: Store) -> dict[str, Any]:
@@ -1530,6 +2110,8 @@ def guide(store: Store) -> dict[str, Any]:
     dimensions = store.dimensions()
     configs = store.configs()
     samples = store.samples()
+    stakeholders = store.stakeholders()
+    utility_assessments = store.utility_assessments()
     if not project.get("problem"):
         phase = "define_problem"
         command = 'zwicky init <name> --problem "..."'
@@ -1548,6 +2130,9 @@ def guide(store: Store) -> dict[str, Any]:
     elif len(configs) > 20 and not samples:
         phase = "create_sample"
         command = "zwicky sample create --method coverage --size 30 --seed 123"
+    elif samples and stakeholders and not utility_assessments:
+        phase = "evaluate_utility"
+        command = f"zwicky utility build --sample {samples[-1]['id']}"
     elif not any(cfg.get("promising") for cfg in configs):
         phase = "select_promising"
         command = "zwicky config promote <cfg_id>"

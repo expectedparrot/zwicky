@@ -50,8 +50,9 @@ bookkeeping directory `.zwicky/`:
 - `.zwicky/cca.jsonl` — one cross-consistency judgment per line (append-mostly)
 - `.zwicky/configs.jsonl` — the surviving configurations (rewritten on generate)
 - `.zwicky/samples.jsonl` — reproducible assessment plans sampled from feasible configurations
-- `.zwicky/stakeholders.json` — registered stakeholder names, kinds, and descriptions
+- `.zwicky/stakeholders.json` — registered stakeholder names, kinds, descriptions, and optional AgentList references
 - `.zwicky/edsl/*.ep` — git-backed EDSL packages for stakeholder evaluation artifacts
+- `.zwicky/utility/assessments/*` — git-backed EDSL packages, results, and analysis for configuration utility assessments
 
 The `.zwicky/` files are git-diffable for auditability, but they are internal
 bookkeeping files. End users should normally interact through the CLI. Reports
@@ -113,6 +114,13 @@ zwicky report memo [--path memo.md]
 zwicky edsl build
 zwicky edsl run [--model <model-name>]
 zwicky edsl report [--path stakeholder-results.html]
+
+zwicky utility build --sample <sample-id> [--scale 7]
+zwicky utility build --all-configs [--scale 7]
+zwicky utility ingest <utility-id> --results <results.ep>
+zwicky utility run <utility-id> [--model <model-name>]
+zwicky utility analyze <utility-id>
+zwicky utility report <utility-id> [--path utility-results.html]
 ```
 
 All commands emit JSON by default; add `--human` for readable text. Values can be
@@ -150,11 +158,15 @@ manifest to a visible JSON file for downstream evaluators.
 ## EDSL stakeholder evaluation
 
 Stakeholders can be registered as individual people, customer segments, internal
-teams, or other relevant perspectives. `zwicky edsl build` converts those
-stakeholders into an EDSL `AgentList`, creates a `ScenarioList` describing the
-dimensions and levels, creates a survey containing `QuestionRank` questions for
-each dimension plus free-text reason questions, and saves a `Jobs` package that
-combines the survey and stakeholder agent list.
+teams, or other relevant perspectives. A stakeholder can also reference an
+existing EDSL `AgentList` package with `--agent-list`, allowing a stakeholder to
+be a population of digital twins rather than one generated persona.
+
+`zwicky edsl build` converts registered stakeholders into an EDSL `AgentList`,
+creates a `ScenarioList` describing the dimensions and levels, creates a survey
+containing `QuestionRank` questions for each dimension plus free-text reason
+questions, and saves a `Jobs` package that combines the survey and stakeholder
+agent list.
 
 The EDSL objects are saved with EDSL's git-backed `.ep` package format using
 `object.git.save(...)`, not the JSON gzip serializer. The generated artifacts
@@ -172,6 +184,41 @@ saves `results.ep` with the same git-backed `.ep` format, and writes a visible
 existing `results.ep` without rerunning the survey. The report shows a
 stakeholder-by-dimension ranking matrix, first-choice summary, and rationale
 cards.
+
+## Configuration utility evaluation
+
+`zwicky utility` evaluates complete feasible configurations with registered
+stakeholders or imported EDSL AgentLists. The first supported mode is `rate`:
+each stakeholder agent rates each sampled or generated configuration on a
+numeric utility scale and provides a rationale.
+
+`zwicky utility build --sample <sample-id>` creates a utility assessment under
+`.zwicky/utility/assessments/<utility-id>/`. `--all-configs` uses every
+generated feasible configuration instead of a sample. The build result includes
+a `run_command` such as `edsl run <jobs.ep> --output <results.ep>`.
+
+The primary execution boundary is agent-owned: the driving agent runs the
+returned EDSL command directly in the environment where credentials, remote
+inference choices, waiting, retries, and UI-specific workflows are already
+managed. After EDSL writes `results.ep`, the agent calls `zwicky utility ingest
+<utility-id> --results <results.ep>` so Zwicky can analyze and report the
+results. `zwicky utility run` remains a convenience wrapper for simple cases,
+but agents should prefer direct EDSL execution.
+
+Each assessment stores:
+
+- `manifest.json` — assessment id, source, scale, stakeholders, and paths
+- `agent_list.ep` — combined stakeholder/digital-twin agent list
+- `scenario_list.ep` — sampled or full configurations for auditability
+- `survey.ep` — EDSL survey with utility rating and rationale questions
+- `jobs.ep` — EDSL jobs package
+- `results.ep` — EDSL results saved by the driving agent and recorded with `utility ingest`
+- `analysis.json` — built-in Zwicky analysis after `utility analyze`
+
+`zwicky utility analyze` summarizes mean utility by configuration,
+stakeholder-specific top configurations, and value-level rollups. `zwicky
+utility report` writes a visible HTML report with top configurations, scores,
+rationales, and rollups.
 
 ## Install
 
