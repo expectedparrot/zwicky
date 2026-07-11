@@ -27,7 +27,7 @@ from .core import (
     run_edsl_flow,
     set_cca,
 )
-from .methodology import guide_for_phase, interaction_guidance, method_brief, report_writing_guidance
+from .methodology import cli_reference, guide_for_phase, interaction_guidance, method_brief, report_writing_guidance
 
 
 def emit(data: Any, human: bool = False) -> None:
@@ -56,6 +56,17 @@ def format_human(data: Any) -> str:
                 lines.append(f"Interaction mode: {interaction['default_mode']}")
             if interaction.get("yolo_mode"):
                 lines.append(f"Yolo mode: {interaction['yolo_mode']}")
+            cli = data.get("cli", {})
+            if cli.get("working_directory"):
+                lines.append("")
+                lines.append("CLI usage:")
+                lines.append(f"- {cli['working_directory']}")
+            if cli.get("golden_path"):
+                lines.append("- Canonical command flow:")
+                lines.extend(f"  {item}" for item in cli["golden_path"])
+            if cli.get("avoid"):
+                lines.append("- Avoid:")
+                lines.extend(f"  {item}" for item in cli["avoid"])
             if guidance.get("proposal_prompt"):
                 prompt = guidance["proposal_prompt"]
                 lines.append("")
@@ -221,6 +232,7 @@ def run(args: argparse.Namespace) -> Any:
                 "phase": "define_problem",
                 "next_command": 'zwicky init <name> --problem "..."',
                 "method": method_brief(),
+                "cli": cli_reference(),
                 "interaction": interaction_guidance(),
                 "report_writing": report_writing_guidance(),
                 "guidance": guide_for_phase("define_problem"),

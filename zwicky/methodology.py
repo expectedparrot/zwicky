@@ -112,6 +112,34 @@ INTERACTION_GUIDANCE = {
 }
 
 
+CLI_REFERENCE = {
+    "working_directory": (
+        "Run project commands from the visible project directory created by `zwicky init`, "
+        "not from inside `.zwicky`. Internal files under `.zwicky/` are bookkeeping."
+    ),
+    "golden_path": [
+        'zwicky init <project-name> --problem "<decision question>"',
+        "cd <project-name>",
+        'zwicky dim add <dimension-id-or-name> --values "value one,value two,value three"',
+        'zwicky value add <dimension-id-or-name> "<additional value>"',
+        'zwicky cca gaps',
+        'zwicky cca set <value-a> <value-b> --verdict incompatible|tension|ok --reason "<why>"',
+        "zwicky config generate",
+        "zwicky config stats",
+        "zwicky config list",
+        "zwicky config promote <cfg_id>",
+        "zwicky report memo --path memo.md",
+        "zwicky report html --path report.html",
+    ],
+    "avoid": [
+        "Do not use `zwicky add-dim`; the supported command is `zwicky dim add`.",
+        "Do not pass the project name to every subcommand after `init`; change into the project directory instead.",
+        "Do not edit files under `.zwicky/` directly; use CLI commands so the audit trail stays coherent.",
+        "Do not present raw configuration IDs as concept names in a client-facing report.",
+    ],
+}
+
+
 PHASE_GUIDES: dict[str, dict[str, Any]] = {
     "define_problem": {
         "goal": "State the design challenge broadly enough to invite alternatives but narrowly enough that every dimension is relevant.",
@@ -325,3 +353,7 @@ def report_writing_guidance() -> dict[str, Any]:
 
 def interaction_guidance() -> dict[str, Any]:
     return INTERACTION_GUIDANCE
+
+
+def cli_reference() -> dict[str, Any]:
+    return CLI_REFERENCE

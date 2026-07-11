@@ -81,6 +81,11 @@ zwicky edsl report [--path stakeholder-results.html]
 
 All commands emit JSON unless `--human` is supplied.
 
+After `zwicky init`, change into the visible project directory and run the rest
+of the commands there. Do not run commands from inside `.zwicky/`, and do not
+use legacy command shapes such as `zwicky add-dim`; the supported form is
+`zwicky dim add`.
+
 ## Agent Guidance
 
 `zwicky guide` is more than a command suggester. It returns:

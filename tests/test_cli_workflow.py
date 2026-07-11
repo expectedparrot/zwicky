@@ -84,9 +84,12 @@ def test_project_workflow_prunes_incompatible_configs(tmp_path: Path) -> None:
     html = report_path.read_text(encoding="utf-8")
     assert "<!doctype html>" in html
     assert "Design a smart water bottle" in html
-    assert "Promoted Configurations" in html
+    assert "Expected Parrot" in html
+    assert "Executive Summary" in html
+    assert "Recommended Concepts" in html
     assert "Needs inline water path" in html
     assert "structured design-space exploration" in html
+    assert "Methodology" in html
 
     memo = run_cli(project, "report", "memo", "--path", "memo.md")
     memo_path = project / "memo.md"
@@ -199,6 +202,8 @@ def test_guide_and_status_report_next_steps(tmp_path: Path) -> None:
     assert empty_guide["phase"] == "define_problem"
     assert "init" in empty_guide["next_command"]
     assert empty_guide["method"]["name"] == "General Morphological Analysis"
+    assert "zwicky dim add" in empty_guide["cli"]["golden_path"][2]
+    assert "zwicky add-dim" in empty_guide["cli"]["avoid"][0]
     assert empty_guide["method"]["references"]
     assert empty_guide["interaction"]["default_mode"] == "Iterative approval"
     assert "internal tool name" in empty_guide["report_writing"]["rules"][0]

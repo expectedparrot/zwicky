@@ -13,7 +13,7 @@ from io import StringIO
 from pathlib import Path
 from typing import Any
 
-from .methodology import guide_for_phase, interaction_guidance, method_brief, report_writing_guidance
+from .methodology import cli_reference, guide_for_phase, interaction_guidance, method_brief, report_writing_guidance
 
 
 VERDICTS = {"incompatible", "tension", "ok"}
@@ -667,35 +667,38 @@ def render_edsl_results_summary(store: Store, results: Any, path: str | Path) ->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{esc(project.get('name', 'Stakeholder Results'))}</title>
   <style>
-    body {{ margin: 0; background: #f6f7f9; color: #17202a; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }}
-    main {{ max-width: 1200px; margin: 0 auto; padding: 40px 24px 56px; }}
-    header {{ border-bottom: 3px solid #145a7a; margin-bottom: 28px; padding-bottom: 20px; }}
-    h1 {{ margin: 0 0 8px; font-size: 32px; }}
-    h2 {{ margin: 28px 0 10px; font-size: 22px; }}
-    h3 {{ margin: 0 0 8px; font-size: 16px; }}
-    table {{ width: 100%; border-collapse: collapse; background: white; border: 1px solid #d7dbdd; }}
-    th, td {{ border-top: 1px solid #d7dbdd; padding: 8px 10px; text-align: left; vertical-align: top; }}
-    th {{ background: #eef3f5; }}
+    :root {{ --bg:#fafaf9; --fg:#1a1a1a; --muted:#666666; --border:#e0e0e0; --ep-green:#428a5f; --ep-green-light:#f0f7f2; --card-bg:#ffffff; --shadow:0 1px 3px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04); }}
+    * {{ box-sizing: border-box; }}
+    body {{ margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }}
+    body::before {{ content: "Expected Parrot"; display: block; background: var(--ep-green); color: #fff; font-family: Georgia, "Times New Roman", serif; font-size: 0.95rem; font-weight: 600; padding: 0.6rem 1.5rem; letter-spacing: 0.02em; }}
+    main {{ max-width: 1200px; margin: 0 auto; padding: 3rem 1.5rem 3.5rem; }}
+    header {{ text-align: center; margin-bottom: 3rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }}
+    h1, h2, h3 {{ font-family: Georgia, "Times New Roman", serif; line-height: 1.25; }}
+    h1 {{ margin: 0 0 0.75rem; font-size: 2.25rem; }}
+    h2 {{ margin: 2rem 0 1rem; font-size: 1.35rem; color: var(--ep-green); border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }}
+    h3 {{ margin: 0 0 0.5rem; font-size: 1.05rem; }}
+    table {{ width: 100%; border-collapse: collapse; background: var(--card-bg); border: 1px solid var(--border); box-shadow: var(--shadow); }}
+    th, td {{ border-top: 1px solid var(--border); padding: 0.6rem 0.75rem; text-align: left; vertical-align: top; }}
+    th {{ background: var(--ep-green); color: #fff; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }}
     td {{ overflow-wrap: anywhere; }}
     details {{ margin-top: 10px; }}
     summary {{ cursor: pointer; font-weight: 650; }}
     .grid, .dimension-grid {{ display: grid; gap: 14px; }}
     .grid {{ grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }}
     .dimension-grid {{ grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }}
-    .card, .stakeholder-card, .dimension-card {{ background: white; border: 1px solid #d7dbdd; border-radius: 6px; padding: 16px; }}
+    .card, .stakeholder-card, .dimension-card {{ background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; box-shadow: var(--shadow); }}
     .stakeholder-card {{ margin-top: 18px; }}
-    .dimension-card {{ background: #fbfcfd; }}
-    .meta {{ color: #5d6d7e; }}
-    .empty {{ color: #5d6d7e; }}
-    .comment {{ border-left: 3px solid #145a7a; margin: 12px 0 0; padding-left: 10px; }}
+    .dimension-card {{ background: #fff; }}
+    .meta, .empty {{ color: var(--muted); }}
+    .comment {{ border-left: 4px solid var(--ep-green); margin: 12px 0 0; padding-left: 10px; background: var(--ep-green-light); }}
     .preference-line, .overall-line {{ font-weight: 650; margin: 0; }}
-    .pref-symbol {{ color: #7b8794; font-weight: 750; padding: 0 4px; }}
-    .bar-row {{ align-items: center; border-top: 1px solid #e5e8eb; display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; }}
-    .score-row {{ border-top: 1px solid #e5e8eb; padding: 10px 0 2px; }}
+    .pref-symbol {{ color: var(--muted); font-weight: 750; padding: 0 4px; }}
+    .bar-row {{ align-items: center; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; }}
+    .score-row {{ border-top: 1px solid var(--border); padding: 10px 0 2px; }}
     .score-label {{ align-items: baseline; display: flex; justify-content: space-between; gap: 12px; }}
-    .score-label span {{ color: #5d6d7e; font-size: 12px; white-space: nowrap; }}
-    .score-track {{ background: #e8edf1; border-radius: 999px; height: 8px; margin-top: 6px; overflow: hidden; }}
-    .score-fill {{ background: #145a7a; height: 100%; }}
+    .score-label span {{ color: var(--muted); font-size: 12px; white-space: nowrap; }}
+    .score-track {{ background: #e7e5e4; border-radius: 999px; height: 8px; margin-top: 6px; overflow: hidden; }}
+    .score-fill {{ background: var(--ep-green); height: 100%; }}
   </style>
 </head>
 <body>
@@ -779,8 +782,21 @@ def render_html_report(store: Store, path: str | Path) -> dict[str, Any]:
     def value_list(items: list[str]) -> str:
         return "\n".join(f"<li>{esc(labels.get(item, item))}</li>" for item in items)
 
-    stats_items = "\n".join(
-        f"<li><strong>{esc(key.replace('_', ' ').title())}:</strong> {esc(value)}</li>"
+    lead = promising[0] if promising else None
+    lead_name = concept_name(1, lead, labels) if lead else "No lead concept selected yet"
+    incompatible_rows = [row for row in cca_rows if row["verdict"] == "incompatible"]
+    tension_rows = [row for row in cca_rows if row["verdict"] == "tension"]
+    stakeholder_note = (
+        "Stakeholder ranking results are available as a supporting exhibit. Interpret them as modeled perspective evidence, not as final customer research."
+        if (store.edsl_path / "results.ep").exists()
+        else "No stakeholder ranking results are recorded yet. Add modeled stakeholder perspectives when the recommendation needs another lens."
+    )
+
+    stats_cards = "\n".join(
+        "<section class=\"metric\">"
+        f"<strong>{esc(value)}</strong>"
+        f"<span>{esc(key.replace('_', ' ').title())}</span>"
+        "</section>"
         for key, value in stats.items()
     )
     dimension_sections = "\n".join(
@@ -791,18 +807,23 @@ def render_html_report(store: Store, path: str | Path) -> dict[str, Any]:
         + "</ul></section>"
         for dim in dimensions
     )
-    cca_sections = "\n".join(
-        "<tr>"
-        f"<td>{esc(labels.get(row['a'], row['a']))}</td>"
-        f"<td>{esc(labels.get(row['b'], row['b']))}</td>"
-        f"<td><span class=\"pill {esc(row['verdict'])}\">{esc(row['verdict'])}</span></td>"
-        f"<td>{esc(row.get('reason', ''))}</td>"
-        "</tr>"
-        for row in cca_rows
-    )
+    elimination_items = "\n".join(
+        "<li>"
+        f"<strong>{esc(labels.get(row['a'], row['a']))} + {esc(labels.get(row['b'], row['b']))}</strong>"
+        f"<span>{esc(row.get('reason', ''))}</span>"
+        "</li>"
+        for row in incompatible_rows
+    ) or "<li><strong>No hard eliminations recorded.</strong><span>The analysis has not ruled out any value pair as internally inconsistent.</span></li>"
+    tension_items = "\n".join(
+        "<li>"
+        f"<strong>{esc(labels.get(row['a'], row['a']))} + {esc(labels.get(row['b'], row['b']))}</strong>"
+        f"<span>{esc(row.get('reason', ''))}</span>"
+        "</li>"
+        for row in tension_rows
+    ) or "<li><strong>No soft tensions recorded.</strong><span>No surviving pair has been marked as requiring mitigation.</span></li>"
     config_sections = "\n".join(
         "<section class=\"card\">"
-        f"<h3>Configuration {esc(index)}</h3>"
+        f"<h3>{esc(concept_name(index, cfg, labels))}</h3>"
         f"<p class=\"meta\">Audit ID: <code>{esc(cfg['id'])}</code></p>"
         f"<ul>{value_list(cfg['values'])}</ul>"
         + (
@@ -818,9 +839,6 @@ def render_html_report(store: Store, path: str | Path) -> dict[str, Any]:
         + "</section>"
         for index, cfg in enumerate(promising, start=1)
     )
-    report_rules = "\n".join(f"<li>{esc(rule)}</li>" for rule in report_writing_guidance()["rules"])
-    if not cca_sections:
-        cca_sections = '<tr><td colspan="4">No compatibility judgments recorded yet.</td></tr>'
     if not config_sections:
         config_sections = '<p class="empty">No promoted configurations yet.</p>'
 
@@ -833,119 +851,177 @@ def render_html_report(store: Store, path: str | Path) -> dict[str, Any]:
   <style>
     :root {{
       color-scheme: light;
-      --ink: #17202a;
-      --muted: #5d6d7e;
-      --line: #d7dbdd;
+      --ink: #1a1a1a;
+      --muted: #666666;
+      --line: #e0e0e0;
       --paper: #ffffff;
-      --soft: #f4f6f7;
-      --accent: #145a7a;
+      --soft: #fafaf9;
+      --brand: #428a5f;
+      --accent: #428a5f;
+      --accent-light: #f0f7f2;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
       --bad: #922b21;
       --warn: #9a6700;
-      --ok: #196f3d;
     }}
+    * {{ box-sizing: border-box; }}
     body {{
       margin: 0;
       background: var(--soft);
       color: var(--ink);
-      font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }}
+    .brand-bar {{
+      background: var(--brand);
+      color: white;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.6rem 1.5rem;
     }}
     main {{
       max-width: 1040px;
       margin: 0 auto;
-      padding: 40px 24px 56px;
+      padding: 3rem 1.5rem 3.5rem;
     }}
     header {{
-      border-bottom: 3px solid var(--accent);
-      margin-bottom: 28px;
-      padding-bottom: 20px;
+      text-align: center;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 3rem;
+      padding-bottom: 2rem;
     }}
-    h1, h2, h3 {{ line-height: 1.2; }}
-    h1 {{ margin: 0 0 8px; font-size: 34px; }}
-    h2 {{ margin-top: 34px; font-size: 22px; }}
-    h3 {{ margin: 0 0 8px; font-size: 17px; }}
-    table {{
-      width: 100%;
-      border-collapse: collapse;
+    h1, h2, h3 {{ font-family: Georgia, "Times New Roman", serif; line-height: 1.25; }}
+    h1 {{ margin: 0 0 0.75rem; font-size: 2.25rem; }}
+    h2 {{ margin-top: 2.25rem; font-size: 1.35rem; color: var(--accent); border-bottom: 1px solid var(--line); padding-bottom: 0.45rem; }}
+    h3 {{ margin: 0 0 0.5rem; font-size: 1.05rem; }}
+    code {{ background: #f5f5f4; padding: 0.2em 0.4em; border-radius: 4px; }}
+    .summary {{
       background: var(--paper);
       border: 1px solid var(--line);
+      border-left: 4px solid var(--brand);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 1.5rem;
+      margin-bottom: 2rem;
     }}
-    th, td {{
-      border-top: 1px solid var(--line);
-      padding: 10px 12px;
-      text-align: left;
-      vertical-align: top;
-    }}
-    th {{ background: #eef3f5; }}
-    code {{ background: #eef3f5; padding: 2px 4px; border-radius: 3px; }}
+    .summary h2 {{ margin-top: 0; }}
     .grid {{
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 14px;
     }}
+    .metrics {{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+    }}
+    .metric {{
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 1rem;
+    }}
+    .metric strong {{ display: block; font-size: 24px; }}
+    .metric span {{ color: var(--muted); font-size: 13px; }}
     .card {{
       background: var(--paper);
       border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 16px;
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 1.25rem;
     }}
     .meta {{ color: var(--muted); margin: 0 0 12px; }}
     .empty {{ color: var(--muted); }}
-    .pill {{
-      border-radius: 999px;
-      color: white;
-      display: inline-block;
-      font-size: 12px;
-      padding: 2px 8px;
+    .judgment-list {{
+      list-style: none;
+      margin: 0;
+      padding: 0;
     }}
-    .incompatible {{ background: var(--bad); }}
-    .tension {{ background: var(--warn); }}
-    .ok {{ background: var(--ok); }}
+    .judgment-list li {{
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      margin-bottom: 10px;
+      padding: 1rem;
+    }}
+    .judgment-list strong {{ display: block; margin-bottom: 4px; }}
+    .judgment-list span {{ color: var(--muted); }}
+    footer {{
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      margin-top: 42px;
+      padding-top: 18px;
+    }}
   </style>
 </head>
 <body>
+<div class="brand-bar">Expected Parrot</div>
 <main>
   <header>
     <h1>{esc(project.get('name', 'Analysis Report'))}</h1>
     <p class="meta">{esc(project.get('problem', 'No decision question recorded.'))}</p>
   </header>
 
-  <section>
-    <h2>Approach</h2>
-    <p>This report summarizes a structured design-space exploration: dimensions were defined, cross-consistency judgments were recorded, internally coherent configurations were generated, and selected configurations were promoted for downstream evaluation.</p>
+  <section class="summary">
+    <h2>Executive Summary</h2>
+    <p>The analysis recommends <strong>{esc(lead_name)}</strong> as the lead concept for the next validation cycle.</p>
+    <p>This is not a final answer. It is the strongest promoted configuration produced by a structured design-space exploration that made the major choices explicit, removed internally inconsistent combinations, and preserved tensions for validation.</p>
   </section>
 
   <section>
-    <h2>Project Stats</h2>
-    <ul>{stats_items}</ul>
+    <h2>Decision Context</h2>
+    <p>The decision question was: <strong>{esc(project.get('problem', 'No decision question recorded.'))}</strong></p>
+    <p>The purpose was to avoid jumping directly to one favored idea. Instead, the work mapped the possible design space, tested whether choices could coherently coexist, and promoted a small set of concepts for discussion, research, and prototyping.</p>
   </section>
 
   <section>
-    <h2>Dimensions Considered</h2>
-    <div class="grid">{dimension_sections}</div>
+    <h2>Methodology</h2>
+    <p>Morphological analysis breaks a complex product or strategy question into dimensions: the main axes of choice. Each dimension has alternative values, and a configuration chooses one value from each dimension.</p>
+    <p>The central discipline is cross-consistency assessment. The analysis asks whether pairs of choices can coexist in the same coherent concept. Hard contradictions are eliminated; softer tensions remain visible as design risks to manage.</p>
   </section>
 
   <section>
-    <h2>Eliminations And Tensions</h2>
-    <table>
-      <thead><tr><th>Value A</th><th>Value B</th><th>Judgment</th><th>Reason</th></tr></thead>
-      <tbody>{cca_sections}</tbody>
-    </table>
+    <h2>Analysis At A Glance</h2>
+    <div class="metrics">{stats_cards}</div>
   </section>
 
   <section>
-    <h2>Promoted Configurations</h2>
+    <h2>Recommended Concepts</h2>
     <div class="grid">{config_sections}</div>
   </section>
 
   <section>
-    <h2>Validation Plan</h2>
-    <p>Use the promoted configurations as candidates for research, prototyping, scoring, or simulation. Treat compatibility judgments as auditable assumptions, and revise them when new evidence changes what can coherently coexist.</p>
+    <h2>Design Space Considered</h2>
+    <p>The dimensions below define the range of choices considered. A coherent concept selects one value from each dimension.</p>
+    <div class="grid">{dimension_sections}</div>
   </section>
 
   <section>
-    <h2>Report-Writing Notes</h2>
-    <ul>{report_rules}</ul>
+    <h2>Eliminated Combinations</h2>
+    <p>These combinations were removed because they were judged internally inconsistent.</p>
+    <ul class="judgment-list">{elimination_items}</ul>
   </section>
+
+  <section>
+    <h2>Tensions To Manage</h2>
+    <p>These combinations can work, but they should be treated as design risks that need mitigation, sequencing, or clearer evidence.</p>
+    <ul class="judgment-list">{tension_items}</ul>
+  </section>
+
+  <section>
+    <h2>Stakeholder Perspective Evidence</h2>
+    <p>{esc(stakeholder_note)}</p>
+  </section>
+
+  <section>
+    <h2>Validation Plan</h2>
+    <p>Use the promoted configurations as candidates for research, prototyping, scoring, or simulation. Validate desirability with target users, feasibility with internal teams, and strategic fit with the decision-makers who will own the result.</p>
+  </section>
+
+  <footer>
+    <p>Prepared with Expected Parrot. Configuration IDs and compatibility judgments are retained as an audit trail, but recommendations should be judged by their rationale and validation evidence.</p>
+  </footer>
 </main>
 </body>
 </html>
@@ -982,18 +1058,23 @@ def render_stakeholder_perspectives(store: Store, path: str | Path) -> dict[str,
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{esc(project.get('name', 'Stakeholder Perspectives'))}</title>
   <style>
-    body {{ margin: 0; background: #f6f7f9; color: #17202a; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }}
-    main {{ max-width: 1040px; margin: 0 auto; padding: 40px 24px 56px; }}
-    header {{ border-bottom: 3px solid #145a7a; margin-bottom: 28px; padding-bottom: 20px; }}
-    h1 {{ margin: 0 0 8px; font-size: 32px; }}
-    h2 {{ margin-top: 34px; font-size: 22px; }}
-    h3 {{ margin: 0 0 8px; font-size: 17px; }}
-    table {{ width: 100%; border-collapse: collapse; background: white; border: 1px solid #d7dbdd; }}
-    th, td {{ border-top: 1px solid #d7dbdd; padding: 10px 12px; text-align: left; vertical-align: top; }}
-    th {{ background: #eef3f5; }}
+    :root {{ --bg:#fafaf9; --fg:#1a1a1a; --muted:#666666; --border:#e0e0e0; --ep-green:#428a5f; --card-bg:#ffffff; --shadow:0 1px 3px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04); }}
+    * {{ box-sizing: border-box; }}
+    body {{ margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }}
+    body::before {{ content: "Expected Parrot"; display: block; background: var(--ep-green); color: #fff; font-family: Georgia, "Times New Roman", serif; font-size: 0.95rem; font-weight: 600; padding: 0.6rem 1.5rem; letter-spacing: 0.02em; }}
+    main {{ max-width: 1040px; margin: 0 auto; padding: 3rem 1.5rem 3.5rem; }}
+    header {{ text-align: center; border-bottom: 1px solid var(--border); margin-bottom: 3rem; padding-bottom: 2rem; }}
+    h1, h2, h3 {{ font-family: Georgia, "Times New Roman", serif; line-height: 1.25; }}
+    h1 {{ margin: 0 0 0.75rem; font-size: 2.25rem; }}
+    h2 {{ margin-top: 2.25rem; font-size: 1.35rem; color: var(--ep-green); border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }}
+    h3 {{ margin: 0 0 0.5rem; font-size: 1.05rem; }}
+    code {{ background: #f5f5f4; padding: 0.2em 0.4em; border-radius: 4px; }}
+    table {{ width: 100%; border-collapse: collapse; background: var(--card-bg); border: 1px solid var(--border); box-shadow: var(--shadow); }}
+    th, td {{ border-top: 1px solid var(--border); padding: 0.65rem 0.75rem; text-align: left; vertical-align: top; }}
+    th {{ background: var(--ep-green); color: #fff; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }}
     .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }}
-    .card {{ background: white; border: 1px solid #d7dbdd; border-radius: 6px; padding: 16px; }}
-    .meta, .empty {{ color: #5d6d7e; }}
+    .card {{ background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); padding: 1.25rem; }}
+    .meta, .empty {{ color: var(--muted); }}
   </style>
 </head>
 <body>
@@ -1272,6 +1353,7 @@ def guide(store: Store) -> dict[str, Any]:
         "phase": phase,
         "next_command": command,
         "method": method_brief(),
+        "cli": cli_reference(),
         "interaction": interaction_guidance(),
         "report_writing": report_writing_guidance(),
         "guidance": guide_for_phase(phase),
