@@ -13,7 +13,7 @@ from zwicky.core import (
     create_sample,
     generate_configs,
     iter_feasible_configs,
-    render_utility_report,
+    report_template,
     set_cca,
 )
 
@@ -126,7 +126,7 @@ def test_utility_assessment_builds_from_sample(tmp_path: Path) -> None:
     assert (assessment_path / "scenario_list.ep").exists()
     assert (assessment_path / "survey.ep").exists()
     assert (assessment_path / "jobs.ep").exists()
-    assert (project / "utility-assessment.html").exists()
+    assert "preview" not in assessment
 
 
 def test_utility_analysis_and_report_from_results(tmp_path: Path) -> None:
@@ -164,8 +164,7 @@ def test_utility_analysis_and_report_from_results(tmp_path: Path) -> None:
     assert analysis["top_configurations"][0]["mean_score"] == 5
     assert analysis["value_rollups"]
 
-    rendered = render_utility_report(store, assessment["id"], "utility-results.html")
-    html = Path(rendered["path"]).read_text(encoding="utf-8")
-    assert "Utility Results" in html
-    assert "Mean utility: 5" in html
-    assert "Strong fit for the buyer." in html
+    template = report_template(store)
+    assert template["target_file"] == "writeup/report.md"
+    assert "## Stakeholder Utility Findings" in template["template"]
+    assert assessment["id"] in template["template"]

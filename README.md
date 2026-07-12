@@ -15,11 +15,25 @@ It is designed to be driven by people or AI agents:
 
 ## Install
 
+Install directly from GitHub:
+
+```bash
+pip install "git+https://github.com/expectedparrot/zwicky.git"
+```
+
+Or, if you prefer an isolated CLI install:
+
+```bash
+pipx install "git+https://github.com/expectedparrot/zwicky.git"
+```
+
+For local development from a cloned checkout:
+
 ```bash
 pip install -e .
 ```
 
-Or run without installing:
+You can also run from a checkout without installing:
 
 ```bash
 python -m zwicky init bottle --problem "Design a smart water bottle"
@@ -80,19 +94,15 @@ zwicky -C <project-dir> sample show <sample-id>
 zwicky -C <project-dir> sample stats <sample-id>
 zwicky -C <project-dir> sample export <sample-id> --path assessment.json
 
-zwicky -C <project-dir> report html [--path report.html]
-zwicky -C <project-dir> report memo [--path memo.md]
+zwicky -C <project-dir> report guide
+zwicky -C <project-dir> report template
 
 zwicky -C <project-dir> edsl build
-zwicky -C <project-dir> edsl run [--model <model-name>]
-zwicky -C <project-dir> edsl report [--path stakeholder-results.html]
 
 zwicky -C <project-dir> utility build --sample <sample-id> [--scale 7]
 zwicky -C <project-dir> utility build --all-configs [--scale 7]
 zwicky -C <project-dir> utility ingest <utility-id> --results <results.ep>
-zwicky -C <project-dir> utility run <utility-id> [--model <model-name>]
 zwicky -C <project-dir> utility analyze <utility-id>
-zwicky -C <project-dir> utility report <utility-id> [--path utility-results.html]
 ```
 
 All commands emit JSON unless `--human` is supplied.
@@ -135,26 +145,22 @@ The guide also includes collaboration rules for agent use:
   internal tool names and preserving assumptions, eliminations, tensions, and
   validation steps
 
-## Reports
+## Report Guidance
 
-Compile the current project into either an audit report or a decision memo:
+Zwicky does not generate final reports. It returns guidance and a Markdown
+template for the calling coding agent, which should write the final report in
+its own study structure, normally `writeup/report.md`.
 
 ```bash
-zwicky report html --path report.html
-zwicky report memo --path memo.md
+zwicky report guide
+zwicky report template
 ```
 
-`report html` writes a standalone audit artifact with the decision question,
-dimensions, compatibility judgments, promoted configurations, validation notes,
-and report-writing guidance.
-
-`report memo` writes an editable Markdown decision memo scaffold. It is
-recommendation-first, gives promoted configurations concept names, includes
-rationale placeholders, carries forward tensions as risks, and ends with
-validation steps and open questions. It is intended to be polished by an agent or
-human with domain judgment.
-
-Relative paths are written inside the visible project directory.
+`report guide` returns writing rules, available evidence, recommended sections,
+and EP-agent study layout expectations. `report template` returns a Markdown
+template that the calling agent can adapt into `writeup/report.md`. Zwicky keeps
+the audit trail and analysis artifacts; the report authoring and rendering
+belong to the calling agent.
 
 ## Assessment Samples
 
@@ -220,24 +226,11 @@ This creates git-backed EDSL `.ep` packages under `.zwicky/edsl/`:
 - `jobs.ep`: an EDSL `Jobs` package combining the survey and stakeholder agent list
 - `manifest.json`: paths and next steps
 
-It also writes `stakeholder-perspectives.html` in the visible project directory
-as a scaffold for presenting perspectives. Use the EDSL results as perspective
-evidence, not as automatic decisions; the reasons are usually more useful than
-the rank order alone.
-
-To run the survey with EDSL:
-
-```bash
-zwicky edsl run
-```
-
-`edsl run` loads `.env` from the visible project directory, shells out to the
-EDSL CLI with the saved `jobs.ep` package, saves `results.ep` under
-`.zwicky/edsl/`, and writes `stakeholder-results.html`.
-
-`edsl report` regenerates `stakeholder-results.html` from an existing
-`results.ep` without rerunning the survey. The HTML shows a stakeholder by
-dimension ranking matrix, first-choice summary, and rationale cards.
+The calling agent should run the saved `jobs.ep` package directly in its EDSL
+workflow and decide how to incorporate the resulting stakeholder rankings into
+`writeup/report.md`. Use the EDSL results as perspective evidence, not as
+automatic decisions; the reasons are usually more useful than the rank order
+alone.
 
 ## Configuration Utility With EDSL
 
@@ -251,14 +244,13 @@ zwicky utility build --sample sample-a1b2c3d4 --scale 7
 edsl run /path/to/jobs.ep --output /path/to/results.ep
 zwicky utility ingest utility-a1b2c3d4 --results /path/to/results.ep
 zwicky utility analyze utility-a1b2c3d4
-zwicky utility report utility-a1b2c3d4 --path utility-results.html
+zwicky report template
 ```
 
 `utility build` returns the exact `edsl run ... --output ...` command and the
 expected `results.ep` path. The driving agent should normally run EDSL directly,
 because that agent owns credentials, remote inference mode, waiting, retries,
-and any UI-specific workflow. `zwicky utility run` remains as a convenience
-wrapper for simple local use, but it is not the primary integration boundary.
+and any UI-specific workflow.
 
 Utility artifacts are stored under
 `.zwicky/utility/assessments/<utility-id>/`:
@@ -270,8 +262,8 @@ Utility artifacts are stored under
 - `results.ep`: saved by the agent's EDSL run and recorded with `utility ingest`
 - `analysis.json`: top configurations, stakeholder summaries, and value rollups
 
-The visible `utility-results.html` report shows top-rated configurations,
-stakeholder-specific scores and rationales, and value-level utility rollups.
+The calling agent should use `analysis.json` plus `zwicky report template` to
+write the final narrative into its study report.
 
 ## Store Format
 

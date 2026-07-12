@@ -6,9 +6,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from zwicky.core import Store, render_edsl_results_summary
-
-
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -82,40 +79,14 @@ def test_project_workflow_prunes_incompatible_configs(tmp_path: Path) -> None:
     promising = run_cli(tmp_path, "-C", str(project), "config", "list", "--promising")
     assert [config["id"] for config in promising] == [chosen]
 
-    report = run_cli(tmp_path, "-C", str(project), "report", "html", "--path", "report.html")
-    report_path = project / "report.html"
-    assert report["path"] == str(report_path)
-    assert report["format"] == "html"
-    assert report["promising"] == 1
-    html = report_path.read_text(encoding="utf-8")
-    assert "<!doctype html>" in html
-    assert "Design a smart water bottle" in html
-    assert "Expected Parrot" in html
-    assert "Executive Summary" in html
-    assert "Recommended Concepts" in html
-    assert "Needs inline water path" in html
-    assert "structured design-space exploration" in html
-    assert "Methodology" in html
-
-    memo = run_cli(tmp_path, "-C", str(project), "report", "memo", "--path", "memo.md")
-    memo_path = project / "memo.md"
-    assert memo["path"] == str(memo_path)
-    assert memo["format"] == "memo"
-    assert memo["promising"] == 1
-    memo_text = memo_path.read_text(encoding="utf-8")
-    assert "## Recommendation" in memo_text
-    assert "Methodology In Plain English" in memo_text
-    assert "Executive Interpretation" in memo_text
-    assert "structured method for exploring complex" in memo_text
-    assert "not presented as a final answer" in memo_text
-    assert "Lead Package Rationale" in memo_text
-    assert "Recommended Concepts" in memo_text
-    assert "Stakeholder Perspective Evidence" in memo_text
-    assert "fixed scope > subscription > success fee" in memo_text
-    assert "Validation Plan" in memo_text
-    assert "Open Questions" in memo_text
-    assert "Concept 1:" in memo_text
-    assert "Needs careful safety messaging" in memo_text
+    report = run_cli(tmp_path, "-C", str(project), "report", "template")
+    assert report["target_file"] == "writeup/report.md"
+    assert report["template_format"] == "markdown"
+    assert "## Recommendation" in report["template"]
+    assert "## Method In Brief" in report["template"]
+    assert "Needs careful safety messaging" not in report["template"]
+    assert report["guidance"]["zwicky_role"].startswith("Zwicky records")
+    assert "writeup/report.md" in report["guidance"]["target_file"]
 
     hidden_cwd = subprocess.run(
         [sys.executable, "-m", "zwicky", "status"],
@@ -179,37 +150,8 @@ def test_stakeholder_edsl_artifacts(tmp_path: Path) -> None:
     assert (project / ".zwicky" / "edsl" / "scenario_list.ep").exists()
     assert (project / ".zwicky" / "edsl" / "survey.ep").exists()
     assert (project / ".zwicky" / "edsl" / "jobs.ep").exists()
-    assert (project / "stakeholder-perspectives.html").exists()
-
-
-def test_stakeholder_results_html_renders_rankings(tmp_path: Path) -> None:
-    run_cli(tmp_path, "init", "Ranking View", "--problem", "Choose a package")
-    project = tmp_path / "ranking-view"
-    run_cli(project, "dim", "add", "package", "--values", "fixed scope,subscription")
-
-    class FakeResults:
-        def to_dicts(self):
-            return [
-                {
-                    "stakeholder_name": "Customer",
-                    "stakeholder_kind": "customer",
-                    "stakeholder_description": "Wants clarity.",
-                    "rank_package": [0, 1],
-                    "rank_package_question_options": ["fixed scope", "subscription"],
-                    "rank_package_comment": "Fixed scope is clearer.",
-                    "reason_package": "The buyer wants predictable scope before committing.",
-                }
-            ]
-
-    rendered = render_edsl_results_summary(Store.open(project), FakeResults(), "stakeholder-results.html")
-    html = Path(rendered["path"]).read_text(encoding="utf-8")
-    assert "Overall Ranking" in html
-    assert "Ranking Matrix" in html
-    assert "First-Choice Summary" in html
-    assert "Stakeholder Detail" in html
-    assert "fixed scope" in html
-    assert "&gt;" in html
-    assert "Fixed scope is clearer." in html
+    assert "visualization" not in artifacts
+    assert any("calling agent" in step for step in artifacts["next_steps"])
 
 
 def test_guide_and_status_report_next_steps(tmp_path: Path) -> None:
@@ -250,7 +192,7 @@ def test_guide_and_status_report_next_steps(tmp_path: Path) -> None:
     assert status["stats"]["samples"] == 0
 
 
-def test_complete_guide_points_to_memo_report(tmp_path: Path) -> None:
+def test_complete_guide_points_to_report_template(tmp_path: Path) -> None:
     run_cli(tmp_path, "init", "Complete", "--problem", "Pick a launch package")
     project = tmp_path / "complete"
     run_cli(project, "dim", "add", "audience", "--values", "admins")
@@ -261,7 +203,7 @@ def test_complete_guide_points_to_memo_report(tmp_path: Path) -> None:
 
     complete_guide = run_cli(project, "guide")
     assert complete_guide["phase"] == "complete"
-    assert complete_guide["next_command"] == "zwicky report memo --path memo.md"
+    assert complete_guide["next_command"] == "zwicky report template"
 
 
 def test_large_generated_space_guides_to_sample_before_promotion(tmp_path: Path) -> None:

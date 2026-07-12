@@ -1,14 +1,11 @@
 from __future__ import annotations
 
 import hashlib
-import html
 import itertools
 import json
-import os
 import random
 import re
 import shutil
-import subprocess
 from contextlib import redirect_stdout
 from dataclasses import dataclass
 from io import StringIO
@@ -799,12 +796,11 @@ def build_utility_assessment(
         "next_steps": [
             f"Run `edsl run {jobs_base} --output {results_base}`.",
             f"Run `zwicky utility ingest {assessment_id} --results {results_base}`.",
-            f"Run `zwicky utility report {assessment_id}` to write an HTML report.",
+            "Run `zwicky report template` for report structure, then write the final report in the calling agent's study writeup directory.",
         ],
     }
     write_json(assessment_dir / "manifest.json", manifest)
-    preview = render_utility_assessment_preview(store, assessment_id, "utility-assessment.html")
-    return {**manifest, "manifest": str(assessment_dir / "manifest.json"), "preview": preview["path"]}
+    return {**manifest, "manifest": str(assessment_dir / "manifest.json")}
 
 
 def ingest_utility_results(store: Store, assessment_ref: str, results_path: str | Path) -> dict[str, Any]:
@@ -826,74 +822,6 @@ def ingest_utility_results(store: Store, assessment_ref: str, results_path: str 
         "results": str(destination),
         "analysis": analysis["path"],
         "rows": analysis["rows"],
-    }
-
-
-def run_utility_assessment(store: Store, assessment_ref: str, model: str | None = None) -> dict[str, Any]:
-    try:
-        from edsl import Results
-    except ImportError as exc:
-        raise ZwickyError("EDSL is not installed; install edsl to run utility assessments") from exc
-
-    manifest = find_utility_assessment(store, assessment_ref)
-    assessment_dir = utility_assessment_dir(store, manifest["id"])
-    load_dotenv(store.workspace_path / ".env")
-    jobs_path = assessment_dir / "jobs.ep"
-    if not jobs_path.exists():
-        raise ZwickyError(f"No utility jobs found for assessment {manifest['id']}")
-    results_path = assessment_dir / "results.ep"
-    if results_path.exists():
-        results_path.unlink()
-    cmd = [
-        "edsl",
-        "run",
-        str(jobs_path),
-        "--output",
-        str(results_path),
-        "--no_progress",
-        "--remote_inference_description",
-        f"zwicky utility assessment: {store.project().get('name', store.workspace_path.name)}",
-        "--results_description",
-        f"zwicky utility results: {store.project().get('name', store.workspace_path.name)}",
-    ]
-    if model:
-        cmd.extend(["--model", model])
-    completed = subprocess.run(
-        cmd,
-        cwd=store.workspace_path,
-        env=os.environ.copy(),
-        text=True,
-        capture_output=True,
-    )
-    if completed.returncode != 0:
-        message = completed.stderr.strip() or completed.stdout.strip() or "EDSL CLI run failed"
-        raise ZwickyError(message)
-    try:
-        results = Results.git.load(results_path)
-    except Exception as exc:
-        raise ZwickyError(
-            f"EDSL CLI completed but results could not be loaded from {results_path}: {exc}"
-        ) from exc
-
-    analysis = analyze_utility_results(store, manifest["id"], results=results)
-    manifest.update(
-        {
-            "results": str(results_path),
-            "analysis": analysis["path"],
-            "result_rows": len(results),
-            "run_model": model or "edsl default",
-            "run_command": " ".join(cmd),
-        }
-    )
-    write_json(assessment_dir / "manifest.json", manifest)
-    report = render_utility_report(store, manifest["id"], "utility-results.html")
-    return {
-        "assessment": manifest["id"],
-        "results": str(results_path),
-        "analysis": analysis["path"],
-        "report": report["path"],
-        "result_rows": len(results),
-        "run_model": model or "edsl default",
     }
 
 
@@ -1007,126 +935,6 @@ def analyze_utility_results(store: Store, assessment_ref: str, results: Any | No
     return {"assessment": manifest["id"], "path": str(analysis_path), "rows": len(rows)}
 
 
-def render_utility_assessment_preview(store: Store, assessment_ref: str, path: str | Path) -> dict[str, Any]:
-    manifest = find_utility_assessment(store, assessment_ref)
-    output_path = report_output_path(store, path)
-    config_rows = "".join(
-        "<tr>"
-        f"<td><code>{esc(config_id)}</code></td>"
-        f"<td>Pending utility ratings</td>"
-        "</tr>"
-        for config_id in manifest.get("configuration_ids", [])
-    )
-    document = f"""<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Utility Assessment</title>
-<style>
-body {{ margin:0; background:#fafaf9; color:#1a1a1a; font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }}
-body::before {{ content:"Expected Parrot"; display:block; background:#428a5f; color:white; font-family:Georgia,"Times New Roman",serif; font-weight:700; padding:.6rem 1.5rem; }}
-main {{ max-width:1040px; margin:0 auto; padding:3rem 1.5rem; }}
-h1,h2 {{ font-family:Georgia,"Times New Roman",serif; }}
-h1 {{ margin:0 0 .5rem; }}
-h2 {{ color:#428a5f; border-bottom:1px solid #e0e0e0; padding-bottom:.4rem; margin-top:2rem; }}
-table {{ width:100%; border-collapse:collapse; background:white; border:1px solid #e0e0e0; }}
-th,td {{ border-top:1px solid #e0e0e0; padding:.65rem .75rem; text-align:left; }}
-th {{ background:#428a5f; color:white; }}
-.meta {{ color:#666; }}
-</style></head>
-<body><main>
-<h1>Utility Assessment</h1>
-<p class="meta">{esc(store.project().get('problem', 'No decision question recorded.'))}</p>
-<p>This assessment asks registered stakeholders or digital twins to rate complete feasible configurations on a {esc(manifest.get('scale', 7))}-point utility scale and explain their reasoning.</p>
-<h2>Assessment</h2>
-<p><strong>ID:</strong> <code>{esc(manifest['id'])}</code><br><strong>Source:</strong> {esc(manifest.get('source', ''))}<br><strong>Stakeholders:</strong> {esc(manifest.get('stakeholders', 0))}<br><strong>Agents:</strong> {esc(manifest.get('agents', 0))}<br><strong>Configurations:</strong> {esc(manifest.get('configurations', 0))}</p>
-<h2>Configurations</h2>
-<table><thead><tr><th>Configuration</th><th>Status</th></tr></thead><tbody>{config_rows}</tbody></table>
-</main></body></html>
-"""
-    output_path.write_text(document, encoding="utf-8")
-    return {"path": str(output_path), "format": "utility-assessment", "assessment": manifest["id"]}
-
-
-def render_utility_report(store: Store, assessment_ref: str, path: str | Path = "utility-results.html") -> dict[str, Any]:
-    manifest = find_utility_assessment(store, assessment_ref)
-    assessment_dir = utility_assessment_dir(store, manifest["id"])
-    analysis_path = assessment_dir / "analysis.json"
-    if not analysis_path.exists():
-        analyze_utility_results(store, manifest["id"])
-    analysis = read_json(analysis_path, {})
-    output_path = report_output_path(store, path)
-
-    config_cards = ""
-    for rank, cfg in enumerate(analysis.get("top_configurations", []), start=1):
-        rating_rows = "".join(
-            "<tr>"
-            f"<td>{esc(item.get('stakeholder', 'Stakeholder'))}</td>"
-            f"<td>{esc(item.get('score', ''))}</td>"
-            f"<td>{esc(item.get('rationale', ''))}</td>"
-            "</tr>"
-            for item in cfg.get("by_stakeholder", [])
-        )
-        values = "".join(f"<li>{esc(value)}</li>" for value in cfg.get("values", []))
-        config_cards += (
-            "<section class=\"card\">"
-            f"<h3>{rank}. <code>{esc(cfg['config_id'])}</code></h3>"
-            f"<p class=\"score\">Mean utility: {esc(cfg.get('mean_score'))} / {esc(analysis.get('scale'))}</p>"
-            f"<ul>{values}</ul>"
-            "<table><thead><tr><th>Stakeholder</th><th>Score</th><th>Rationale</th></tr></thead>"
-            f"<tbody>{rating_rows}</tbody></table>"
-            "</section>"
-        )
-    value_rows = "".join(
-        "<tr>"
-        f"<td>{esc(item['label'])}</td>"
-        f"<td>{esc(item.get('mean_score'))}</td>"
-        f"<td>{esc(item.get('ratings'))}</td>"
-        "</tr>"
-        for item in analysis.get("value_rollups", [])
-    )
-    document = f"""<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Utility Results</title>
-<style>
-:root {{ --bg:#fafaf9; --fg:#1a1a1a; --muted:#666; --line:#e0e0e0; --brand:#428a5f; --paper:white; --soft:#f0f7f2; }}
-* {{ box-sizing:border-box; }}
-body {{ margin:0; background:var(--bg); color:var(--fg); font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }}
-body::before {{ content:"Expected Parrot"; display:block; background:var(--brand); color:white; font-family:Georgia,"Times New Roman",serif; font-weight:700; padding:.6rem 1.5rem; }}
-main {{ max-width:1200px; margin:0 auto; padding:3rem 1.5rem; }}
-header {{ text-align:center; border-bottom:1px solid var(--line); padding-bottom:2rem; margin-bottom:2rem; }}
-h1,h2,h3 {{ font-family:Georgia,"Times New Roman",serif; line-height:1.25; }}
-h1 {{ margin:0 0 .5rem; font-size:2.25rem; }}
-h2 {{ color:var(--brand); border-bottom:1px solid var(--line); padding-bottom:.4rem; margin-top:2.25rem; }}
-h3 {{ margin:.2rem 0 .7rem; }}
-table {{ width:100%; border-collapse:collapse; background:var(--paper); border:1px solid var(--line); margin-top:1rem; }}
-th,td {{ border-top:1px solid var(--line); padding:.6rem .75rem; text-align:left; vertical-align:top; }}
-th {{ background:var(--brand); color:white; font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; }}
-.card {{ background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:1.25rem; margin:1rem 0; box-shadow:0 1px 3px rgba(0,0,0,.08); }}
-.meta {{ color:var(--muted); }}
-.score {{ background:var(--soft); border-left:4px solid var(--brand); padding:.6rem .8rem; font-weight:700; }}
-code {{ background:#f5f5f4; padding:.15em .35em; border-radius:4px; }}
-</style></head>
-<body><main>
-<header>
-<h1>Utility Results</h1>
-<p class="meta">{esc(store.project().get('problem', 'No decision question recorded.'))}</p>
-</header>
-<p>This report summarizes stakeholder or digital-twin utility ratings for complete feasible configurations. Higher scores indicate higher utility on the assessment scale.</p>
-<section>
-<h2>Top Configurations</h2>
-{config_cards or '<p class="meta">No utility scores available.</p>'}
-</section>
-<section>
-<h2>Value-Level Rollups</h2>
-<table><thead><tr><th>Value</th><th>Mean Utility</th><th>Ratings</th></tr></thead><tbody>{value_rows}</tbody></table>
-</section>
-</main></body></html>
-"""
-    output_path.write_text(document, encoding="utf-8")
-    return {"path": str(output_path), "format": "utility-results", "assessment": manifest["id"]}
-
-
 def build_edsl_flow(store: Store) -> dict[str, Any]:
     try:
         from edsl import Agent, AgentList, Jobs, QuestionFreeText, QuestionRank, Scenario, ScenarioList, Survey
@@ -1229,296 +1037,13 @@ def build_edsl_flow(store: Store) -> dict[str, Any]:
         "next_steps": [
             "Review stakeholders with `zwicky stakeholders list --human`.",
             "If a stakeholder misses important detail, remove and re-add it with a better description.",
-            "Run the saved EDSL jobs package in your EDSL workflow.",
+            "Run the saved EDSL jobs package directly from the calling agent's EDSL workflow.",
             "Use the reasons to revise levels, add missing stakeholders, or inform downstream recommendations.",
         ],
         "save_format": "edsl_git_ep",
     }
     write_json(edsl_dir / "manifest.json", manifest)
-    visualization = render_stakeholder_perspectives(store, "stakeholder-perspectives.html")
-    return {**manifest, "manifest": str(edsl_dir / "manifest.json"), "visualization": visualization["path"]}
-
-
-def run_edsl_flow(store: Store, model: str | None = None) -> dict[str, Any]:
-    try:
-        from edsl import Results
-    except ImportError as exc:
-        raise ZwickyError("EDSL is not installed; install edsl to run stakeholder evaluation") from exc
-
-    load_dotenv(store.workspace_path / ".env")
-    edsl_dir = store.edsl_path
-    jobs_path = edsl_dir / "jobs.ep"
-    if not jobs_path.exists():
-        raise ZwickyError("Build EDSL artifacts first with `zwicky edsl build`")
-
-    results_path = edsl_dir / "results.ep"
-    if results_path.exists():
-        results_path.unlink()
-    cmd = [
-        "edsl",
-        "run",
-        str(jobs_path),
-        "--output",
-        str(results_path),
-        "--no_progress",
-        "--remote_inference_description",
-        f"zwicky stakeholder evaluation: {store.project().get('name', store.workspace_path.name)}",
-        "--results_description",
-        f"zwicky stakeholder results: {store.project().get('name', store.workspace_path.name)}",
-    ]
-    if model:
-        cmd.extend(["--model", model])
-    completed = subprocess.run(
-        cmd,
-        cwd=store.workspace_path,
-        env=os.environ.copy(),
-        text=True,
-        capture_output=True,
-    )
-    if completed.returncode != 0:
-        message = completed.stderr.strip() or completed.stdout.strip() or "EDSL CLI run failed"
-        raise ZwickyError(message)
-    try:
-        results = Results.git.load(results_path)
-    except Exception as exc:
-        raise ZwickyError(
-            f"EDSL CLI completed but results could not be loaded from {results_path}: {exc}"
-        ) from exc
-
-    summary = render_edsl_results_summary(store, results, "stakeholder-results.html")
-    manifest = read_json(edsl_dir / "manifest.json", {})
-    manifest.update(
-        {
-            "results": str(results_path),
-            "results_summary": summary["path"],
-            "result_rows": len(results),
-            "run_model": model or "edsl default",
-            "run_command": " ".join(cmd),
-        }
-    )
-    write_json(edsl_dir / "manifest.json", manifest)
-    return {
-        "results": str(results_path),
-        "results_summary": summary["path"],
-        "result_rows": len(results),
-        "run_model": model or "edsl default",
-    }
-
-
-def report_edsl_results(store: Store, path: str | Path = "stakeholder-results.html") -> dict[str, Any]:
-    try:
-        from edsl import Results
-    except ImportError as exc:
-        raise ZwickyError("EDSL is not installed; install edsl to report stakeholder evaluation") from exc
-
-    results_path = store.edsl_path / "results.ep"
-    if not results_path.exists():
-        raise ZwickyError("No EDSL results found; run `zwicky edsl run` first")
-    results = Results.git.load(results_path)
-    return render_edsl_results_summary(store, results, path)
-
-
-def load_dotenv(path: Path) -> None:
-    if not path.exists():
-        return
-    for line in path.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#") or "=" not in stripped:
-            continue
-        key, value = stripped.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip().strip("'\""))
-
-
-def render_edsl_results_summary(store: Store, results: Any, path: str | Path) -> dict[str, Any]:
-    output_path = report_output_path(store, path)
-    rows = results.to_dicts()
-    project = store.project()
-    dimensions = store.dimensions()
-
-    def ordered_levels(row: dict[str, Any], dim: dict[str, Any]) -> list[str]:
-        options = row.get(f"rank_{dim['id']}_question_options") or [value["name"] for value in dim["values"]]
-        ranking = row.get(f"rank_{dim['id']}") or []
-        labels: list[str] = []
-        for item in ranking:
-            try:
-                labels.append(str(options[int(item)]))
-            except (IndexError, TypeError, ValueError):
-                labels.append(str(item))
-        return labels
-
-    def ranking_html(row: dict[str, Any], dim: dict[str, Any]) -> str:
-        labels = ordered_levels(row, dim)
-        if not labels:
-            return '<p class="empty">No ranking returned.</p>'
-        return '<p class="preference-line">' + ' <span>&gt;</span> '.join(esc(label) for label in labels) + "</p>"
-
-    def aggregate_ranking(dim: dict[str, Any]) -> list[tuple[str, int]]:
-        levels = [value["name"] for value in dim["values"]]
-        scores = {level: 0 for level in levels}
-        n = len(levels)
-        for row in rows:
-            labels = ordered_levels(row, dim)
-            for rank, label in enumerate(labels):
-                scores[label] = scores.get(label, 0) + max(n - rank, 0)
-        return sorted(scores.items(), key=lambda item: (-item[1], item[0]))
-
-    matrix_header = "".join(f"<th>{esc(dim['name'])}</th>" for dim in dimensions)
-    matrix_rows = "\n".join(
-        "<tr>"
-        f"<th>{esc(row.get('stakeholder_name') or row.get('agent_name') or 'Stakeholder')}</th>"
-        + "".join(
-            "<td>"
-            + " <span class=\"pref-symbol\">&gt;</span> ".join(esc(label) for label in ordered_levels(row, dim))
-            + "</td>"
-            for dim in dimensions
-        )
-        + "</tr>"
-        for row in rows
-    ) or f'<tr><td colspan="{len(dimensions) + 1}">No result rows.</td></tr>'
-
-    overall_sections = []
-    for dim in dimensions:
-        aggregate = aggregate_ranking(dim)
-        max_score = max((score for _, score in aggregate), default=0)
-        overall_line = " <span class=\"pref-symbol\">&gt;</span> ".join(esc(label) for label, _ in aggregate)
-        score_rows = ""
-        for label, score in aggregate:
-            pct = int((score / max_score) * 100) if max_score else 0
-            first_count = sum(1 for row in rows if (ordered_levels(row, dim) or [None])[0] == label)
-            score_rows += (
-                "<div class=\"score-row\">"
-                f"<div class=\"score-label\"><strong>{esc(label)}</strong><span>{score} pts; {first_count} first-choice</span></div>"
-                f"<div class=\"score-track\"><div class=\"score-fill\" style=\"width:{pct}%\"></div></div>"
-                "</div>"
-            )
-        score_content = score_rows or '<p class="empty">No rankings.</p>'
-        overall_sections.append(
-            "<section class=\"card\">"
-            f"<h3>{esc(dim['name'])}</h3>"
-            f"<p class=\"overall-line\">{overall_line}</p>"
-            f"{score_content}"
-            "</section>"
-        )
-
-    first_choice_sections = []
-    for dim in dimensions:
-        counts: dict[str, int] = {}
-        for row in rows:
-            labels = ordered_levels(row, dim)
-            if labels:
-                counts[labels[0]] = counts.get(labels[0], 0) + 1
-        bars = "".join(
-            "<div class=\"bar-row\">"
-            f"<span>{esc(label)}</span>"
-            f"<strong>{count}</strong>"
-            "</div>"
-            for label, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))
-        ) or '<p class="empty">No first choices.</p>'
-        first_choice_sections.append(f"<section class=\"card\"><h3>{esc(dim['name'])}</h3>{bars}</section>")
-
-    stakeholder_sections = []
-    for row in rows:
-        stakeholder_name = row.get("stakeholder_name") or row.get("agent_name") or "Stakeholder"
-        dimension_sections = []
-        for dim in dimensions:
-            comment = row.get(f"rank_{dim['id']}_comment")
-            reason = row.get(f"reason_{dim['id']}")
-            dimension_sections.append(
-                "<section class=\"dimension-card\">"
-                f"<h3>{esc(dim['name'])}</h3>"
-                f"{ranking_html(row, dim)}"
-                + (f"<p class=\"comment\"><strong>Short rationale:</strong> {esc(comment)}</p>" if comment else "")
-                + (f"<details><summary>Full reasoning</summary><p>{esc(reason).replace(chr(10), '<br>')}</p></details>" if reason else "")
-                + "</section>"
-            )
-        stakeholder_sections.append(
-            "<section class=\"stakeholder-card\">"
-            f"<h2>{esc(stakeholder_name)}</h2>"
-            f"<p class=\"meta\">{esc(row.get('stakeholder_kind', 'stakeholder'))}</p>"
-            f"<p>{esc(row.get('stakeholder_description', ''))}</p>"
-            "<div class=\"dimension-grid\">"
-            + "\n".join(dimension_sections)
-            + "</div></section>"
-        )
-
-    document = f"""<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{esc(project.get('name', 'Stakeholder Results'))}</title>
-  <style>
-    :root {{ --bg:#fafaf9; --fg:#1a1a1a; --muted:#666666; --border:#e0e0e0; --ep-green:#428a5f; --ep-green-light:#f0f7f2; --card-bg:#ffffff; --shadow:0 1px 3px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04); }}
-    * {{ box-sizing: border-box; }}
-    body {{ margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }}
-    body::before {{ content: "Expected Parrot"; display: block; background: var(--ep-green); color: #fff; font-family: Georgia, "Times New Roman", serif; font-size: 0.95rem; font-weight: 600; padding: 0.6rem 1.5rem; letter-spacing: 0.02em; }}
-    main {{ max-width: 1200px; margin: 0 auto; padding: 3rem 1.5rem 3.5rem; }}
-    header {{ text-align: center; margin-bottom: 3rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }}
-    h1, h2, h3 {{ font-family: Georgia, "Times New Roman", serif; line-height: 1.25; }}
-    h1 {{ margin: 0 0 0.75rem; font-size: 2.25rem; }}
-    h2 {{ margin: 2rem 0 1rem; font-size: 1.35rem; color: var(--ep-green); border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }}
-    h3 {{ margin: 0 0 0.5rem; font-size: 1.05rem; }}
-    table {{ width: 100%; border-collapse: collapse; background: var(--card-bg); border: 1px solid var(--border); box-shadow: var(--shadow); }}
-    th, td {{ border-top: 1px solid var(--border); padding: 0.6rem 0.75rem; text-align: left; vertical-align: top; }}
-    th {{ background: var(--ep-green); color: #fff; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }}
-    td {{ overflow-wrap: anywhere; }}
-    details {{ margin-top: 10px; }}
-    summary {{ cursor: pointer; font-weight: 650; }}
-    .grid, .dimension-grid {{ display: grid; gap: 14px; }}
-    .grid {{ grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }}
-    .dimension-grid {{ grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }}
-    .card, .stakeholder-card, .dimension-card {{ background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; box-shadow: var(--shadow); }}
-    .stakeholder-card {{ margin-top: 18px; }}
-    .dimension-card {{ background: #fff; }}
-    .meta, .empty {{ color: var(--muted); }}
-    .comment {{ border-left: 4px solid var(--ep-green); margin: 12px 0 0; padding-left: 10px; background: var(--ep-green-light); }}
-    .preference-line, .overall-line {{ font-weight: 650; margin: 0; }}
-    .pref-symbol {{ color: var(--muted); font-weight: 750; padding: 0 4px; }}
-    .bar-row {{ align-items: center; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; }}
-    .score-row {{ border-top: 1px solid var(--border); padding: 10px 0 2px; }}
-    .score-label {{ align-items: baseline; display: flex; justify-content: space-between; gap: 12px; }}
-    .score-label span {{ color: var(--muted); font-size: 12px; white-space: nowrap; }}
-    .score-track {{ background: #e7e5e4; border-radius: 999px; height: 8px; margin-top: 6px; overflow: hidden; }}
-    .score-fill {{ background: var(--ep-green); height: 100%; }}
-  </style>
-</head>
-<body>
-<main>
-  <header>
-    <h1>Stakeholder Ranking Results</h1>
-    <p class="meta">{esc(project.get('problem', 'No decision question recorded.'))}</p>
-  </header>
-  <p>This report summarizes how each registered stakeholder ranked the levels inside each design dimension. Rankings are perspective evidence, not automatic decisions. The rationales are useful for finding missing detail, conflicts between stakeholders, and places where the stakeholder agent should be redesigned.</p>
-
-  <section>
-    <h2>Overall Ranking</h2>
-    <p class="meta">Aggregate rankings use a simple Borda-style score within each dimension: first place receives more points than second place, and so on. Treat this as a directional summary of stakeholder perspectives.</p>
-    <div class="grid">{''.join(overall_sections)}</div>
-  </section>
-
-  <section>
-    <h2>Ranking Matrix</h2>
-    <table>
-      <thead><tr><th>Stakeholder</th>{matrix_header}</tr></thead>
-      <tbody>{matrix_rows}</tbody>
-    </table>
-  </section>
-
-  <section>
-    <h2>First-Choice Summary</h2>
-    <div class="grid">{''.join(first_choice_sections)}</div>
-  </section>
-
-  <section>
-    <h2>Stakeholder Detail</h2>
-    {''.join(stakeholder_sections) or '<p class="empty">No stakeholder results available.</p>'}
-  </section>
-</main>
-</body>
-</html>
-"""
-    output_path.write_text(document, encoding="utf-8")
-    return {"path": str(output_path), "format": "stakeholder-results", "rows": len(rows)}
+    return {**manifest, "manifest": str(edsl_dir / "manifest.json")}
 
 
 def value_name_map(dimensions: list[dict[str, Any]]) -> dict[str, str]:
@@ -1529,580 +1054,207 @@ def value_name_map(dimensions: list[dict[str, Any]]) -> dict[str, str]:
     }
 
 
+def report_guidance(store: Store) -> dict[str, Any]:
+    project = store.project()
+    stats = config_stats(store)
+    utility_assessments = store.utility_assessments()
+    analyzed_utility = [
+        assessment
+        for assessment in utility_assessments
+        if (utility_assessment_dir(store, assessment["id"]) / "analysis.json").exists()
+    ]
+    return {
+        "purpose": "Guidance for a calling coding agent that will write the final report.",
+        "zwicky_role": (
+            "Zwicky records the morphology, consistency judgments, samples, utility assessment artifacts, "
+            "and analysis summaries. It does not run EDSL jobs for the agent and does not write the final report."
+        ),
+        "target_file": "writeup/report.md",
+        "study_layout": {
+            "expected_context": "EP agent study directory under sessions/topic_<alias>/study_<letter>/",
+            "report_assets": [
+                "writeup/report.css",
+                "writeup/report_header.tex",
+                "writeup/fix-table-widths.lua",
+                "writeup/tables/",
+                "writeup/plots/",
+                "writeup/numbers/",
+            ],
+            "report_rule": "Write the final narrative into the study writeup directory; do not ask Zwicky to generate a report file.",
+        },
+        "project": project,
+        "stats": stats,
+        "available_evidence": {
+            "dimensions": bool(store.dimensions()),
+            "cca": bool(store.cca()),
+            "configs": bool(store.configs()),
+            "samples": len(store.samples()),
+            "stakeholders": len(store.stakeholders()),
+            "utility_assessments": len(utility_assessments),
+            "analyzed_utility_assessments": [assessment["id"] for assessment in analyzed_utility],
+        },
+        "recommended_sections": [
+            "Summary",
+            "Decision context",
+            "Method in brief",
+            "Design space",
+            "Compatibility decisions",
+            "Assessment design",
+            "Stakeholder utility findings",
+            "Recommended concepts",
+            "Risks, tensions, and validation plan",
+            "Appendix: audit trail",
+        ],
+        "writing_rules": [
+            "Write for the decision-maker, not for the Zwicky CLI.",
+            "Use concept names in prose; keep raw configuration IDs in tables or appendix text.",
+            "Separate compatibility logic from utility evidence and final judgment.",
+            "Explain why eliminated combinations were removed.",
+            "Treat tensions as design risks with mitigations.",
+            "If utility analysis exists, report top configurations, stakeholder disagreement, value-level patterns, and rationale themes.",
+            "If utility analysis does not exist, describe the planned assessment rather than inventing findings.",
+            "End with concrete validation steps and open questions.",
+            "Use only ASCII in writeup/report.md unless the study already requires otherwise.",
+        ],
+        "useful_commands": [
+            "zwicky -C <project-dir> status",
+            "zwicky -C <project-dir> dim list",
+            "zwicky -C <project-dir> cca list",
+            "zwicky -C <project-dir> config list --promising",
+            "zwicky -C <project-dir> sample list",
+            "zwicky -C <project-dir> utility analyze <utility-id>",
+            "zwicky -C <project-dir> report template",
+        ],
+    }
+
+
+def report_template(store: Store) -> dict[str, Any]:
+    project = store.project()
+    stats = config_stats(store)
+    labels = value_name_map(store.dimensions())
+    promising = [cfg for cfg in store.configs() if cfg.get("promising")]
+    samples = store.samples()
+    utility_assessments = store.utility_assessments()
+    analyzed = [
+        assessment["id"]
+        for assessment in utility_assessments
+        if (utility_assessment_dir(store, assessment["id"]) / "analysis.json").exists()
+    ]
+    concept_lines = "\n".join(
+        f"- Concept {index}: [name] (`{cfg['id']}`) - "
+        + "; ".join(labels.get(value_id, value_id) for value_id in cfg["values"])
+        for index, cfg in enumerate(promising, start=1)
+    ) or "- [No promoted concepts yet. Use `zwicky config promote <cfg_id>` before final recommendation.]"
+    sample_lines = "\n".join(
+        f"- `{sample['id']}`: {sample['method']} sample, {sample['size']} configurations, "
+        f"{sample['diagnostics'].get('value_coverage')} value coverage, "
+        f"{sample['diagnostics'].get('pair_coverage')} pair coverage"
+        for sample in samples
+    ) or "- [No assessment sample yet.]"
+    utility_lines = "\n".join(f"- `{assessment_id}`: see `.zwicky/utility/assessments/{assessment_id}/analysis.json`" for assessment_id in analyzed) or "- [No ingested utility analysis yet.]"
+    template = f"""---
+title: "{project.get('name', 'Feature Design Report')}"
+date: [YYYY-MM-DD]
+---
+
+## Summary
+
+[State the recommendation first. Name the lead concept, why it wins, and what should happen next.]
+
+## Decision Context
+
+Decision question:
+
+> {project.get('problem', '[Decision question]')}
+
+[Explain the product or feature design context, who the decision affects, and what kind of decision this report supports.]
+
+## Method In Brief
+
+This work used morphological analysis: the design problem was decomposed into dimensions, each dimension was given alternative values, and cross-consistency assessment removed combinations that could not coherently coexist.
+
+Report the scale of the design space:
+
+- Dimensions: {stats['dimensions']}
+- Values: {stats['values']}
+- Initial combinations: {stats['total_possible']}
+- Feasible configurations after pruning: {stats['surviving']}
+- Promoted configurations: {stats['promising']}
+
+## Design Space
+
+[Summarize the key dimensions and values. Explain why these dimensions matter for the decision.]
+
+## Compatibility Decisions
+
+[Summarize the most important incompatible pairs and tensions. Preserve the reason for each important elimination.]
+
+## Assessment Design
+
+Samples:
+
+{sample_lines}
+
+[Explain who or what evaluated the configurations. If EDSL stakeholder agents were used, describe how stakeholders were defined and what they were asked to do.]
+
+## Stakeholder Utility Findings
+
+Utility analyses:
+
+{utility_lines}
+
+[Summarize top-rated configurations, disagreement across stakeholders, value-level patterns, and the rationales behind high and low scores. Do not report unexplained averages without interpretation.]
+
+## Recommended Concepts
+
+{concept_lines}
+
+[Give each promoted configuration a readable concept name. Explain why each is worth considering and what tradeoffs it carries.]
+
+## Recommendation
+
+[Recommend the lead concept or portfolio. Explain the basis for the recommendation: compatibility, utility evidence, strategic fit, feasibility, and validation needs.]
+
+## Risks, Tensions, And Mitigations
+
+[Turn surviving tensions into design risks. For each risk, state a mitigation or validation test.]
+
+## Validation Plan
+
+1. [Desirability test with target users or stakeholders.]
+2. [Feasibility review with implementation owners.]
+3. [Market, packaging, or operational validation.]
+4. [Decision criteria for moving forward or revising the concept.]
+
+## Open Questions
+
+- [What evidence would change the recommendation?]
+- [Which stakeholder view is least certain?]
+- [Which compatibility judgment should be revisited?]
+
+## Appendix: Audit Trail
+
+[Include raw IDs, sample IDs, assessment IDs, and references to Zwicky artifacts only as needed for traceability.]
+"""
+    return {
+        "target_file": "writeup/report.md",
+        "template_format": "markdown",
+        "instructions": [
+            "The calling agent should write this content into the study's writeup/report.md.",
+            "Do not ask Zwicky to write or render the report.",
+            "Use the EP agent report-style and workflow-file-layout skills for final style, assets, and compilation.",
+        ],
+        "template": template,
+        "guidance": report_guidance(store),
+    }
+
+
 def report_output_path(store: Store, path: str | Path) -> Path:
     output_path = Path(path)
     if not output_path.is_absolute():
         output_path = store.workspace_path / output_path
     output_path.parent.mkdir(parents=True, exist_ok=True)
     return output_path
-
-
-def esc(value: Any) -> str:
-    return html.escape(str(value), quote=True)
-
-
-def concept_name(index: int, cfg: dict[str, Any], labels: dict[str, str]) -> str:
-    values = [labels.get(value_id, value_id).split(": ", 1)[-1] for value_id in cfg["values"]]
-    if len(values) >= 2:
-        return f"Concept {index}: {values[0].title()} + {values[1].title()}"
-    if values:
-        return f"Concept {index}: {values[0].title()}"
-    return f"Concept {index}"
-
-
-def render_html_report(store: Store, path: str | Path) -> dict[str, Any]:
-    project = store.project()
-    dimensions = store.dimensions()
-    cca_rows = store.cca()
-    configs = store.configs()
-    stats = config_stats(store)
-    labels = value_name_map(dimensions)
-    promising = [cfg for cfg in configs if cfg.get("promising")]
-    output_path = report_output_path(store, path)
-
-    def value_list(items: list[str]) -> str:
-        return "\n".join(f"<li>{esc(labels.get(item, item))}</li>" for item in items)
-
-    lead = promising[0] if promising else None
-    lead_name = concept_name(1, lead, labels) if lead else "No lead concept selected yet"
-    incompatible_rows = [row for row in cca_rows if row["verdict"] == "incompatible"]
-    tension_rows = [row for row in cca_rows if row["verdict"] == "tension"]
-    stakeholder_note = (
-        "Stakeholder ranking results are available as a supporting exhibit. Interpret them as modeled perspective evidence, not as final customer research."
-        if (store.edsl_path / "results.ep").exists()
-        else "No stakeholder ranking results are recorded yet. Add modeled stakeholder perspectives when the recommendation needs another lens."
-    )
-
-    stats_cards = "\n".join(
-        "<section class=\"metric\">"
-        f"<strong>{esc(value)}</strong>"
-        f"<span>{esc(key.replace('_', ' ').title())}</span>"
-        "</section>"
-        for key, value in stats.items()
-    )
-    dimension_sections = "\n".join(
-        "<section class=\"card\">"
-        f"<h3>{esc(dim['name'])}</h3>"
-        "<ul>"
-        + "\n".join(f"<li>{esc(value['name'])}</li>" for value in dim["values"])
-        + "</ul></section>"
-        for dim in dimensions
-    )
-    elimination_items = "\n".join(
-        "<li>"
-        f"<strong>{esc(labels.get(row['a'], row['a']))} + {esc(labels.get(row['b'], row['b']))}</strong>"
-        f"<span>{esc(row.get('reason', ''))}</span>"
-        "</li>"
-        for row in incompatible_rows
-    ) or "<li><strong>No hard eliminations recorded.</strong><span>The analysis has not ruled out any value pair as internally inconsistent.</span></li>"
-    tension_items = "\n".join(
-        "<li>"
-        f"<strong>{esc(labels.get(row['a'], row['a']))} + {esc(labels.get(row['b'], row['b']))}</strong>"
-        f"<span>{esc(row.get('reason', ''))}</span>"
-        "</li>"
-        for row in tension_rows
-    ) or "<li><strong>No soft tensions recorded.</strong><span>No surviving pair has been marked as requiring mitigation.</span></li>"
-    config_sections = "\n".join(
-        "<section class=\"card\">"
-        f"<h3>{esc(concept_name(index, cfg, labels))}</h3>"
-        f"<p class=\"meta\">Audit ID: <code>{esc(cfg['id'])}</code></p>"
-        f"<ul>{value_list(cfg['values'])}</ul>"
-        + (
-            "<details><summary>Tensions</summary><ul>"
-            + "\n".join(
-                f"<li>{esc(labels.get(row['a'], row['a']))} + {esc(labels.get(row['b'], row['b']))}: {esc(row.get('reason', ''))}</li>"
-                for row in cfg.get("tensions", [])
-            )
-            + "</ul></details>"
-            if cfg.get("tensions")
-            else "<p class=\"meta\">No recorded tensions.</p>"
-        )
-        + "</section>"
-        for index, cfg in enumerate(promising, start=1)
-    )
-    if not config_sections:
-        config_sections = '<p class="empty">No promoted configurations yet.</p>'
-
-    document = f"""<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{esc(project.get('name', 'Analysis Report'))}</title>
-  <style>
-    :root {{
-      color-scheme: light;
-      --ink: #1a1a1a;
-      --muted: #666666;
-      --line: #e0e0e0;
-      --paper: #ffffff;
-      --soft: #fafaf9;
-      --brand: #428a5f;
-      --accent: #428a5f;
-      --accent-light: #f0f7f2;
-      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
-      --bad: #922b21;
-      --warn: #9a6700;
-    }}
-    * {{ box-sizing: border-box; }}
-    body {{
-      margin: 0;
-      background: var(--soft);
-      color: var(--ink);
-      font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    }}
-    .brand-bar {{
-      background: var(--brand);
-      color: white;
-      font-family: Georgia, "Times New Roman", serif;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      padding: 0.6rem 1.5rem;
-    }}
-    main {{
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 3rem 1.5rem 3.5rem;
-    }}
-    header {{
-      text-align: center;
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 3rem;
-      padding-bottom: 2rem;
-    }}
-    h1, h2, h3 {{ font-family: Georgia, "Times New Roman", serif; line-height: 1.25; }}
-    h1 {{ margin: 0 0 0.75rem; font-size: 2.25rem; }}
-    h2 {{ margin-top: 2.25rem; font-size: 1.35rem; color: var(--accent); border-bottom: 1px solid var(--line); padding-bottom: 0.45rem; }}
-    h3 {{ margin: 0 0 0.5rem; font-size: 1.05rem; }}
-    code {{ background: #f5f5f4; padding: 0.2em 0.4em; border-radius: 4px; }}
-    .summary {{
-      background: var(--paper);
-      border: 1px solid var(--line);
-      border-left: 4px solid var(--brand);
-      border-radius: 8px;
-      box-shadow: var(--shadow);
-      padding: 1.5rem;
-      margin-bottom: 2rem;
-    }}
-    .summary h2 {{ margin-top: 0; }}
-    .grid {{
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-    }}
-    .metrics {{
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-      gap: 10px;
-    }}
-    .metric {{
-      background: var(--paper);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      box-shadow: var(--shadow);
-      padding: 1rem;
-    }}
-    .metric strong {{ display: block; font-size: 24px; }}
-    .metric span {{ color: var(--muted); font-size: 13px; }}
-    .card {{
-      background: var(--paper);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      box-shadow: var(--shadow);
-      padding: 1.25rem;
-    }}
-    .meta {{ color: var(--muted); margin: 0 0 12px; }}
-    .empty {{ color: var(--muted); }}
-    .judgment-list {{
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }}
-    .judgment-list li {{
-      background: var(--paper);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      box-shadow: var(--shadow);
-      margin-bottom: 10px;
-      padding: 1rem;
-    }}
-    .judgment-list strong {{ display: block; margin-bottom: 4px; }}
-    .judgment-list span {{ color: var(--muted); }}
-    footer {{
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      margin-top: 42px;
-      padding-top: 18px;
-    }}
-  </style>
-</head>
-<body>
-<div class="brand-bar">Expected Parrot</div>
-<main>
-  <header>
-    <h1>{esc(project.get('name', 'Analysis Report'))}</h1>
-    <p class="meta">{esc(project.get('problem', 'No decision question recorded.'))}</p>
-  </header>
-
-  <section class="summary">
-    <h2>Executive Summary</h2>
-    <p>The analysis recommends <strong>{esc(lead_name)}</strong> as the lead concept for the next validation cycle.</p>
-    <p>This is not a final answer. It is the strongest promoted configuration produced by a structured design-space exploration that made the major choices explicit, removed internally inconsistent combinations, and preserved tensions for validation.</p>
-  </section>
-
-  <section>
-    <h2>Decision Context</h2>
-    <p>The decision question was: <strong>{esc(project.get('problem', 'No decision question recorded.'))}</strong></p>
-    <p>The purpose was to avoid jumping directly to one favored idea. Instead, the work mapped the possible design space, tested whether choices could coherently coexist, and promoted a small set of concepts for discussion, research, and prototyping.</p>
-  </section>
-
-  <section>
-    <h2>Methodology</h2>
-    <p>Morphological analysis breaks a complex product or strategy question into dimensions: the main axes of choice. Each dimension has alternative values, and a configuration chooses one value from each dimension.</p>
-    <p>The central discipline is cross-consistency assessment. The analysis asks whether pairs of choices can coexist in the same coherent concept. Hard contradictions are eliminated; softer tensions remain visible as design risks to manage.</p>
-  </section>
-
-  <section>
-    <h2>Analysis At A Glance</h2>
-    <div class="metrics">{stats_cards}</div>
-  </section>
-
-  <section>
-    <h2>Recommended Concepts</h2>
-    <div class="grid">{config_sections}</div>
-  </section>
-
-  <section>
-    <h2>Design Space Considered</h2>
-    <p>The dimensions below define the range of choices considered. A coherent concept selects one value from each dimension.</p>
-    <div class="grid">{dimension_sections}</div>
-  </section>
-
-  <section>
-    <h2>Eliminated Combinations</h2>
-    <p>These combinations were removed because they were judged internally inconsistent.</p>
-    <ul class="judgment-list">{elimination_items}</ul>
-  </section>
-
-  <section>
-    <h2>Tensions To Manage</h2>
-    <p>These combinations can work, but they should be treated as design risks that need mitigation, sequencing, or clearer evidence.</p>
-    <ul class="judgment-list">{tension_items}</ul>
-  </section>
-
-  <section>
-    <h2>Stakeholder Perspective Evidence</h2>
-    <p>{esc(stakeholder_note)}</p>
-  </section>
-
-  <section>
-    <h2>Validation Plan</h2>
-    <p>Use the promoted configurations as candidates for research, prototyping, scoring, or simulation. Validate desirability with target users, feasibility with internal teams, and strategic fit with the decision-makers who will own the result.</p>
-  </section>
-
-  <footer>
-    <p>Prepared with Expected Parrot. Configuration IDs and compatibility judgments are retained as an audit trail, but recommendations should be judged by their rationale and validation evidence.</p>
-  </footer>
-</main>
-</body>
-</html>
-"""
-    output_path.write_text(document, encoding="utf-8")
-    return {"path": str(output_path), "format": "html", "promising": len(promising), "stats": stats}
-
-
-def render_stakeholder_perspectives(store: Store, path: str | Path) -> dict[str, Any]:
-    project = store.project()
-    stakeholders = store.stakeholders()
-    dimensions = store.dimensions()
-    output_path = report_output_path(store, path)
-    stakeholder_cards = "\n".join(
-        "<section class=\"card\">"
-        f"<h3>{esc(stakeholder['name'])}</h3>"
-        f"<p class=\"meta\">{esc(stakeholder.get('kind', 'stakeholder'))}</p>"
-        f"<p>{esc(stakeholder['description'])}</p>"
-        "</section>"
-        for stakeholder in stakeholders
-    ) or '<p class="empty">No stakeholders registered yet.</p>'
-    dimension_rows = "\n".join(
-        "<tr>"
-        f"<td>{esc(dim['name'])}</td>"
-        f"<td>{esc(', '.join(value['name'] for value in dim['values']))}</td>"
-        f"<td>Ranking and rationale pending EDSL run.</td>"
-        "</tr>"
-        for dim in dimensions
-    ) or '<tr><td colspan="3">No dimensions registered yet.</td></tr>'
-    document = f"""<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{esc(project.get('name', 'Stakeholder Perspectives'))}</title>
-  <style>
-    :root {{ --bg:#fafaf9; --fg:#1a1a1a; --muted:#666666; --border:#e0e0e0; --ep-green:#428a5f; --card-bg:#ffffff; --shadow:0 1px 3px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04); }}
-    * {{ box-sizing: border-box; }}
-    body {{ margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }}
-    body::before {{ content: "Expected Parrot"; display: block; background: var(--ep-green); color: #fff; font-family: Georgia, "Times New Roman", serif; font-size: 0.95rem; font-weight: 600; padding: 0.6rem 1.5rem; letter-spacing: 0.02em; }}
-    main {{ max-width: 1040px; margin: 0 auto; padding: 3rem 1.5rem 3.5rem; }}
-    header {{ text-align: center; border-bottom: 1px solid var(--border); margin-bottom: 3rem; padding-bottom: 2rem; }}
-    h1, h2, h3 {{ font-family: Georgia, "Times New Roman", serif; line-height: 1.25; }}
-    h1 {{ margin: 0 0 0.75rem; font-size: 2.25rem; }}
-    h2 {{ margin-top: 2.25rem; font-size: 1.35rem; color: var(--ep-green); border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }}
-    h3 {{ margin: 0 0 0.5rem; font-size: 1.05rem; }}
-    code {{ background: #f5f5f4; padding: 0.2em 0.4em; border-radius: 4px; }}
-    table {{ width: 100%; border-collapse: collapse; background: var(--card-bg); border: 1px solid var(--border); box-shadow: var(--shadow); }}
-    th, td {{ border-top: 1px solid var(--border); padding: 0.65rem 0.75rem; text-align: left; vertical-align: top; }}
-    th {{ background: var(--ep-green); color: #fff; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }}
-    .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }}
-    .card {{ background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); padding: 1.25rem; }}
-    .meta, .empty {{ color: var(--muted); }}
-  </style>
-</head>
-<body>
-<main>
-  <header>
-    <h1>Stakeholder Perspective Evaluation</h1>
-    <p class="meta">{esc(project.get('problem', 'No decision question recorded.'))}</p>
-  </header>
-  <section>
-    <h2>Purpose</h2>
-    <p>This view is a scaffold for evaluating each dimension's levels from the perspective of registered stakeholders. The EDSL artifacts saved under <code>.zwicky/edsl/</code> define the agents, scenarios, and survey needed to collect rank-order preferences and reasons.</p>
-  </section>
-  <section>
-    <h2>Registered Stakeholders</h2>
-    <div class="grid">{stakeholder_cards}</div>
-  </section>
-  <section>
-    <h2>Dimension Ranking Tasks</h2>
-    <table>
-      <thead><tr><th>Dimension</th><th>Levels</th><th>Status</th></tr></thead>
-      <tbody>{dimension_rows}</tbody>
-    </table>
-  </section>
-  <section>
-    <h2>How To Use The Results</h2>
-    <p>Use stakeholder rankings as perspective evidence, not as automatic decisions. Reasons are especially important: they reveal missing detail, conflicting assumptions, and places where the stakeholder agent should be redesigned before conclusions are drawn.</p>
-  </section>
-</main>
-</body>
-</html>
-"""
-    output_path.write_text(document, encoding="utf-8")
-    return {"path": str(output_path), "format": "stakeholder-perspectives", "stakeholders": len(stakeholders)}
-
-
-def render_memo_report(store: Store, path: str | Path) -> dict[str, Any]:
-    project = store.project()
-    dimensions = store.dimensions()
-    cca_rows = store.cca()
-    configs = store.configs()
-    stats = config_stats(store)
-    labels = value_name_map(dimensions)
-    stakeholders = store.stakeholders()
-    stakeholder_lines = "\n".join(
-        f"- **{stakeholder['name']}** ({stakeholder.get('kind', 'stakeholder')}): {stakeholder['description']}"
-        for stakeholder in stakeholders
-    ) or "- No stakeholder perspectives registered."
-    stakeholder_results_note = (
-        "A stakeholder ranking report is available if `stakeholder-results.html` or a custom `zwicky edsl report` output has been generated."
-        if (store.edsl_path / "results.ep").exists()
-        else "No stakeholder ranking results are recorded yet. Run `zwicky edsl build`, `zwicky edsl run`, and `zwicky edsl report` to add this evidence."
-    )
-    promising = [cfg for cfg in configs if cfg.get("promising")]
-    output_path = report_output_path(store, path)
-
-    lead = promising[0] if promising else None
-    lead_name = concept_name(1, lead, labels) if lead else "[Select a lead concept]"
-    concept_sections: list[str] = []
-    for index, cfg in enumerate(promising, start=1):
-        name = concept_name(index, cfg, labels)
-        values = "\n".join(f"- {labels.get(value_id, value_id)}" for value_id in cfg["values"])
-        tensions = cfg.get("tensions", [])
-        if tensions:
-            tension_lines = "\n".join(
-                f"- {labels.get(row['a'], row['a'])} + {labels.get(row['b'], row['b'])}: {row.get('reason', '')}"
-                for row in tensions
-            )
-        else:
-            tension_lines = "- No recorded tensions."
-        concept_sections.append(
-            f"### {name}\n\n"
-            f"Audit ID: `{cfg['id']}`\n\n"
-            f"Configuration:\n{values}\n\n"
-            "Why it is worth considering:\n"
-            "- [Add decision-maker rationale: user value, strategic fit, speed to test, novelty, or commercial potential.]\n\n"
-            f"Risks and mitigations:\n{tension_lines}\n"
-        )
-
-    if not concept_sections:
-        concept_sections.append(
-            "### [No promoted configurations yet]\n\n"
-            "Run `zwicky config promote <cfg_id>` before using this memo as a recommendation."
-        )
-
-    eliminated = [row for row in cca_rows if row["verdict"] == "incompatible"]
-    tensions = [row for row in cca_rows if row["verdict"] == "tension"]
-    elimination_lines = "\n".join(
-        f"- {labels.get(row['a'], row['a'])} + {labels.get(row['b'], row['b'])}: {row.get('reason', '')}"
-        for row in eliminated
-    ) or "- No hard eliminations recorded."
-    tension_lines = "\n".join(
-        f"- {labels.get(row['a'], row['a'])} + {labels.get(row['b'], row['b'])}: {row.get('reason', '')}"
-        for row in tensions
-    ) or "- No soft tensions recorded."
-    dimension_lines = "\n".join(
-        f"- **{dim['name']}**: " + ", ".join(value["name"] for value in dim["values"])
-        for dim in dimensions
-    ) or "- No dimensions recorded."
-    stats_lines = "\n".join(f"- {key.replace('_', ' ').title()}: {value}" for key, value in stats.items())
-
-    document = f"""# {project.get('name', 'Decision Memo')}
-
-## Recommendation
-
-Recommend **{lead_name}** as the lead package for the next validation cycle.
-
-This recommendation is not presented as a final answer. It is the most promising
-coherent direction produced by a structured exploration of the design space. The
-next step is to validate whether the concept is desirable, feasible, and worth
-prioritizing relative to alternatives.
-
-Rationale:
-- [State the main reason this concept should lead.]
-- [State the strongest tradeoff or risk.]
-- [State what evidence would change the recommendation.]
-
-## Decision Context
-
-The decision question for this work was:
-
-> {project.get('problem', 'No decision question recorded.')}
-
-The purpose of the exercise was to avoid jumping directly to a single favorite
-idea. Instead, the analysis made the major design choices explicit, explored how
-those choices could combine, removed combinations that did not make internal
-sense, and then selected coherent options for further evaluation.
-
-## Methodology In Plain English
-
-This memo uses morphological analysis, a structured method for exploring complex
-design problems. The method starts by breaking the problem into dimensions: the
-main choices that define possible solutions. Each dimension is then populated
-with alternative values. For example, a product concept might vary by user
-segment, interaction model, delivery channel, business model, or technical
-mechanism.
-
-The important step is cross-consistency assessment. Rather than scoring ideas
-too early, the analysis asks whether pairs of choices can coexist in the same
-coherent concept. Some pairs are compatible, some create manageable tensions,
-and some are incompatible enough to remove from consideration. The remaining
-configurations are not automatically good ideas; they are internally coherent
-ideas that are worth discussing, testing, or comparing.
-
-In this memo:
-
-- **Eliminated combinations** are choices that were judged not to work together.
-- **Tensions** are choices that can work together but need mitigation.
-- **Recommended concepts** are coherent configurations selected for downstream evaluation.
-- **Audit IDs** are retained only so the underlying analysis can be traced.
-
-## Executive Interpretation
-
-The analysis considered {stats["dimensions"]} dimensions with {stats["values"]}
-total values. Before consistency pruning, these choices implied
-{stats["total_possible"]} possible configurations. After removing combinations
-with hard incompatibilities, {stats["surviving"]} configurations remained.
-{stats["promising"]} configuration(s) were promoted as candidates for further
-evaluation.
-
-The promoted concepts should be read as structured hypotheses. They make the
-assumptions visible, preserve the reasons certain combinations were ruled out,
-and identify where follow-up validation should focus. The value of the memo is
-not only the recommendation, but also the traceable reasoning behind it.
-
-## Lead Package Rationale
-
-The lead package should be justified in terms a decision-maker can act on:
-
-- User value: [Add the main user benefit.]
-- Strategic fit: [Add fit with company, product, or market direction.]
-- Feasibility: [Add implementation or operational considerations.]
-- Differentiation: [Add what makes the concept distinct.]
-- Risk: [Add the main unresolved concern.]
-
-## Recommended Concepts
-
-{chr(10).join(concept_sections)}
-
-## Design Space Considered
-
-The dimensions below describe the range of choices considered. Each promoted
-concept selects one value from each dimension.
-
-{dimension_lines}
-
-## Stakeholder Perspective Evidence
-
-The analysis can be extended with modeled stakeholder perspectives: customers,
-internal teams, market-facing teams, or other relevant groups. These stakeholder
-agents should be treated as structured hypotheses about how different audiences
-would rank the levels inside each dimension. They are not a substitute for real
-customer research or internal expert review.
-
-Modeled stakeholders:
-
-{stakeholder_lines}
-
-When ranking results are available, summarize them in the memo using plain
-preference notation such as `fixed scope > subscription > success fee`. Include:
-
-- the overall aggregate ranking for each dimension
-- where stakeholders agree
-- where stakeholders disagree
-- the reasons behind the rankings
-- how the rankings affected the recommendation
-- what real-world validation is needed
-
-{stakeholder_results_note}
-
-## Eliminated Combinations
-
-These combinations were removed because they were judged internally inconsistent:
-
-{elimination_lines}
-
-## Tensions To Manage
-
-These combinations survived but should be treated as design risks:
-
-{tension_lines}
-
-Tensions should not automatically disqualify a concept. They identify where the
-design needs clearer messaging, stronger operational support, sequencing,
-guardrails, or additional evidence.
-
-## Validation Plan
-
-1. Test desirability with target users using concept descriptions or clickable prototypes.
-2. Test feasibility with engineering, operations, legal, or policy reviewers as appropriate.
-3. Define success metrics before comparing concepts.
-4. Revisit compatibility judgments when new evidence changes what can coherently coexist.
-
-## Open Questions
-
-- Which assumption most affects the recommendation?
-- Which user segment should be validated first?
-- What would make the lead concept unacceptable?
-- Which tension requires mitigation before prototyping?
-
-## Audit Summary
-
-{stats_lines}
-
-Note: Configuration IDs are retained for auditability, but the client-facing narrative should use concept names and rationale rather than raw IDs.
-"""
-    output_path.write_text(document, encoding="utf-8")
-    return {"path": str(output_path), "format": "memo", "promising": len(promising), "stats": stats}
 
 
 def guide(store: Store) -> dict[str, Any]:
@@ -2138,7 +1290,7 @@ def guide(store: Store) -> dict[str, Any]:
         command = "zwicky config promote <cfg_id>"
     else:
         phase = "complete"
-        command = "zwicky report memo --path memo.md"
+        command = "zwicky report template"
     return {
         "phase": phase,
         "next_command": command,

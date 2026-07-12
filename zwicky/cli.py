@@ -25,15 +25,11 @@ from .core import (
     guide,
     ingest_utility_results,
     promote_config,
-    report_edsl_results,
-    render_utility_report,
     remove_dimension,
     remove_stakeholder,
     remove_value,
-    render_html_report,
-    render_memo_report,
-    run_edsl_flow,
-    run_utility_assessment,
+    report_guidance,
+    report_template,
     sample_stats,
     set_cca,
 )
@@ -114,8 +110,6 @@ def format_human(data: Any) -> str:
         if {"a", "b"}.issubset(data):
             suffix = f" ({data['verdict']})" if "verdict" in data else ""
             return f"{data['a']} <-> {data['b']}{suffix}"
-        if data.get("format") in {"html", "memo"} and "path" in data:
-            return f"{data['format'].upper()} report written: {data['path']}"
         return "\n".join(f"{key}: {value}" for key, value in data.items())
     return str(data)
 
@@ -235,23 +229,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     report = sub.add_parser("report")
     report_sub = report.add_subparsers(dest="report_command", required=True)
-    report_html = report_sub.add_parser("html")
-    report_html.add_argument("--path", default="report.html")
-    report_html.add_argument("--human", action="store_true")
-    report_memo = report_sub.add_parser("memo")
-    report_memo.add_argument("--path", default="memo.md")
-    report_memo.add_argument("--human", action="store_true")
+    report_guide = report_sub.add_parser("guide")
+    report_guide.add_argument("--human", action="store_true")
+    report_template_cmd = report_sub.add_parser("template")
+    report_template_cmd.add_argument("--human", action="store_true")
 
     edsl = sub.add_parser("edsl")
     edsl_sub = edsl.add_subparsers(dest="edsl_command", required=True)
     edsl_build = edsl_sub.add_parser("build")
     edsl_build.add_argument("--human", action="store_true")
-    edsl_run = edsl_sub.add_parser("run")
-    edsl_run.add_argument("--model")
-    edsl_run.add_argument("--human", action="store_true")
-    edsl_report = edsl_sub.add_parser("report")
-    edsl_report.add_argument("--path", default="stakeholder-results.html")
-    edsl_report.add_argument("--human", action="store_true")
 
     utility = sub.add_parser("utility")
     utility_sub = utility.add_subparsers(dest="utility_command", required=True)
@@ -262,10 +248,6 @@ def build_parser() -> argparse.ArgumentParser:
     utility_build.add_argument("--mode", default="rate", choices=["rate"])
     utility_build.add_argument("--scale", type=int, default=7)
     utility_build.add_argument("--human", action="store_true")
-    utility_run = utility_sub.add_parser("run")
-    utility_run.add_argument("assessment_id")
-    utility_run.add_argument("--model")
-    utility_run.add_argument("--human", action="store_true")
     utility_analyze = utility_sub.add_parser("analyze")
     utility_analyze.add_argument("assessment_id")
     utility_analyze.add_argument("--human", action="store_true")
@@ -273,10 +255,6 @@ def build_parser() -> argparse.ArgumentParser:
     utility_ingest.add_argument("assessment_id")
     utility_ingest.add_argument("--results", required=True)
     utility_ingest.add_argument("--human", action="store_true")
-    utility_report = utility_sub.add_parser("report")
-    utility_report.add_argument("assessment_id")
-    utility_report.add_argument("--path", default="utility-results.html")
-    utility_report.add_argument("--human", action="store_true")
 
     return parser
 
@@ -412,17 +390,13 @@ def run(args: argparse.Namespace) -> Any:
         if args.sample_command == "export":
             return export_sample(store, args.sample_id, args.path)
     if args.command == "report":
-        if args.report_command == "html":
-            return render_html_report(store, args.path)
-        if args.report_command == "memo":
-            return render_memo_report(store, args.path)
+        if args.report_command == "guide":
+            return report_guidance(store)
+        if args.report_command == "template":
+            return report_template(store)
     if args.command == "edsl":
         if args.edsl_command == "build":
             return build_edsl_flow(store)
-        if args.edsl_command == "run":
-            return run_edsl_flow(store, args.model)
-        if args.edsl_command == "report":
-            return report_edsl_results(store, args.path)
     if args.command == "utility":
         if args.utility_command == "build":
             return build_utility_assessment(
@@ -432,14 +406,10 @@ def run(args: argparse.Namespace) -> Any:
                 mode=args.mode,
                 scale=args.scale,
             )
-        if args.utility_command == "run":
-            return run_utility_assessment(store, args.assessment_id, args.model)
         if args.utility_command == "ingest":
             return ingest_utility_results(store, args.assessment_id, args.results)
         if args.utility_command == "analyze":
             return analyze_utility_results(store, args.assessment_id)
-        if args.utility_command == "report":
-            return render_utility_report(store, args.assessment_id, args.path)
     raise ZwickyError("Unhandled command")
 
 

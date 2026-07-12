@@ -26,8 +26,8 @@ experiment should evaluate, but the utility judgments remain downstream.
 5. **Generate the surviving configurations** — `zwicky config generate`
 6. **Create an assessment sample** — `zwicky sample create --method coverage --size 30`
 7. **Select the promising ones** — `zwicky config promote`
-8. **Evaluate stakeholder perspectives** — `zwicky stakeholders add ...`, then `zwicky edsl build`
-9. **Compile a report** — `zwicky report memo --path memo.md`
+8. **Evaluate stakeholder perspectives** — `zwicky stakeholders add ...`, then `zwicky edsl build` or `zwicky utility build`
+9. **Get report guidance** — `zwicky report template`, then the calling agent writes `writeup/report.md`
 
 At any point, `zwicky guide` inspects the project and tells you which phase you're
 in and the exact next command to run.
@@ -108,36 +108,25 @@ zwicky sample show <sample-id>
 zwicky sample stats <sample-id>
 zwicky sample export <sample-id> --path assessment.json
 
-zwicky report html [--path report.html]
-zwicky report memo [--path memo.md]
+zwicky report guide
+zwicky report template
 
 zwicky edsl build
-zwicky edsl run [--model <model-name>]
-zwicky edsl report [--path stakeholder-results.html]
 
 zwicky utility build --sample <sample-id> [--scale 7]
 zwicky utility build --all-configs [--scale 7]
 zwicky utility ingest <utility-id> --results <results.ep>
-zwicky utility run <utility-id> [--model <model-name>]
 zwicky utility analyze <utility-id>
-zwicky utility report <utility-id> [--path utility-results.html]
 ```
 
 All commands emit JSON by default; add `--human` for readable text. Values can be
 referenced by full id (`mechanism.uv-light`), by `dim.value` slug form, or by a
 bare name when unambiguous.
 
-`report html` writes a standalone HTML audit artifact containing the problem
-statement, dimensions, CCA judgments, promoted configurations, validation notes,
-and report-writing guidance.
-
-`report memo` writes an editable Markdown decision memo scaffold. It is
-recommendation-first, gives promoted configurations concept names, includes
-rationale placeholders, carries forward tensions as risks, and ends with
-validation steps and open questions. It is intended to support an agent or human
-in writing polished client-facing prose, not to replace domain judgment.
-
-Relative paths are resolved inside the visible project directory.
+`report guide` and `report template` do not write files. They return
+agent-facing guidance and a Markdown template for the calling coding agent,
+which should write the final report inside its own study structure, normally
+`writeup/report.md`.
 
 ## Assessment samples
 
@@ -175,15 +164,9 @@ rankings and reasons should be treated as stakeholder perspective evidence that
 can inform level redesign, stakeholder-agent redesign, and later
 recommendations.
 
-`zwicky edsl run` loads `.env` from the visible project directory, shells out to
-the EDSL CLI as `edsl run .zwicky/edsl/jobs.ep --output .zwicky/edsl/results.ep`,
-saves `results.ep` with the same git-backed `.ep` format, and writes a visible
-`stakeholder-results.html` summary.
-
-`zwicky edsl report` regenerates the visible stakeholder ranking HTML from an
-existing `results.ep` without rerunning the survey. The report shows a
-stakeholder-by-dimension ranking matrix, first-choice summary, and rationale
-cards.
+Zwicky does not run these EDSL jobs. The calling agent should run `jobs.ep`
+directly in its own EDSL workflow and decide how to incorporate the returned
+rankings and rationales into `writeup/report.md`.
 
 ## Configuration utility evaluation
 
@@ -201,9 +184,7 @@ The primary execution boundary is agent-owned: the driving agent runs the
 returned EDSL command directly in the environment where credentials, remote
 inference choices, waiting, retries, and UI-specific workflows are already
 managed. After EDSL writes `results.ep`, the agent calls `zwicky utility ingest
-<utility-id> --results <results.ep>` so Zwicky can analyze and report the
-results. `zwicky utility run` remains a convenience wrapper for simple cases,
-but agents should prefer direct EDSL execution.
+<utility-id> --results <results.ep>` so Zwicky can analyze the results.
 
 Each assessment stores:
 
@@ -217,8 +198,8 @@ Each assessment stores:
 
 `zwicky utility analyze` summarizes mean utility by configuration,
 stakeholder-specific top configurations, and value-level rollups. `zwicky
-utility report` writes a visible HTML report with top configurations, scores,
-rationales, and rollups.
+report template` returns the structure the calling agent should use to write
+the final narrative report.
 
 ## Install
 
