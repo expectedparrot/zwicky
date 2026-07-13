@@ -47,6 +47,22 @@ def emit(data: Any, human: bool = False) -> None:
         print(format_human(data))
 
 
+def _display_value(value: Any) -> str:
+    """Render a value entry that may be a plain string or a nested dict.
+
+    Dimension values are stored as dicts (``{"id": ..., "name": ...}``); other
+    objects (e.g. configs) store value ids as plain strings. Handle both so the
+    ``--human`` formatter never raises on an unexpected shape.
+    """
+    if isinstance(value, dict):
+        for key in ("name", "label", "id"):
+            text = value.get(key)
+            if text:
+                return str(text)
+        return json.dumps(value, sort_keys=True)
+    return str(value)
+
+
 def format_human(data: Any) -> str:
     if isinstance(data, dict):
         if "next_command" in data:
@@ -106,7 +122,8 @@ def format_human(data: Any) -> str:
             return "\n".join(line for line in lines if line != "Goal: ")
         if "id" in data and "values" in data:
             mark = " *" if data.get("promising") else ""
-            return f"{data['id']}{mark}: {', '.join(data['values'])}"
+            rendered = ", ".join(_display_value(v) for v in data["values"])
+            return f"{data['id']}{mark}: {rendered}"
         if {"a", "b"}.issubset(data):
             suffix = f" ({data['verdict']})" if "verdict" in data else ""
             return f"{data['a']} <-> {data['b']}{suffix}"
@@ -247,6 +264,14 @@ def build_parser() -> argparse.ArgumentParser:
     utility_source.add_argument("--all-configs", action="store_true")
     utility_build.add_argument("--mode", default="rate", choices=["rate"])
     utility_build.add_argument("--scale", type=int, default=7)
+    utility_build.add_argument(
+        "--replicates",
+        "--n",
+        dest="replicates",
+        type=int,
+        default=1,
+        help="Independent draws per stakeholder (for a within-segment consistency check).",
+    )
     utility_build.add_argument("--human", action="store_true")
     utility_analyze = utility_sub.add_parser("analyze")
     utility_analyze.add_argument("assessment_id")
@@ -405,6 +430,7 @@ def run(args: argparse.Namespace) -> Any:
                 all_configs=args.all_configs,
                 mode=args.mode,
                 scale=args.scale,
+                replicates=args.replicates,
             )
         if args.utility_command == "ingest":
             return ingest_utility_results(store, args.assessment_id, args.results)

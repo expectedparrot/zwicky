@@ -628,11 +628,34 @@ def find_utility_assessment(store: Store, assessment_ref: str) -> dict[str, Any]
     return read_json(manifest_path, {})
 
 
-def stakeholder_agent_list(store: Store, stakeholders: list[dict[str, Any]]) -> Any:
+def stakeholder_agent_list(
+    store: Store, stakeholders: list[dict[str, Any]], replicates: int = 1
+) -> Any:
     try:
         from edsl import Agent, AgentList
     except ImportError as exc:
         raise ZwickyError("EDSL is not installed; install edsl to build utility assessments") from exc
+
+    replicates = max(1, int(replicates))
+
+    def _expand(base_agents: list[Any], key: str) -> list[Any]:
+        """Return ``replicates`` independent draws of each base agent.
+
+        Each draw gets a distinct name (and a ``draw`` trait so EDSL keeps the
+        copies distinct) while leaving ``stakeholder_name`` unchanged, so
+        downstream analysis pools the draws under one stakeholder for a
+        within-segment consistency check.
+        """
+        if replicates == 1:
+            return list(base_agents)
+        expanded = []
+        for draw in range(1, replicates + 1):
+            for base in base_agents:
+                clone = base.duplicate()
+                clone.name = f"{base.name or key}__draw{draw}"
+                clone.traits = {**base.traits, "draw": draw}
+                expanded.append(clone)
+        return expanded
 
     agents = []
     for stakeholder in stakeholders:
@@ -643,25 +666,24 @@ def stakeholder_agent_list(store: Store, stakeholders: list[dict[str, Any]]) -> 
                 loaded = AgentList.git.load(source)
             except Exception as exc:
                 raise ZwickyError(f"Could not load AgentList for stakeholder {stakeholder['id']}: {exc}") from exc
-            agents.extend(list(loaded))
+            agents.extend(_expand(list(loaded), stakeholder["id"]))
             continue
-        agents.append(
-            Agent(
-                name=stakeholder["id"],
-                traits={
-                    "stakeholder_id": stakeholder["id"],
-                    "stakeholder_name": stakeholder["name"],
-                    "stakeholder_description": stakeholder["description"],
-                    "stakeholder_kind": stakeholder.get("kind", "stakeholder"),
-                },
-                instruction=(
-                    "You are evaluating product or feature configurations from the perspective "
-                    "of the stakeholder described in your traits. Assign utility ratings by "
-                    "considering usefulness, willingness to adopt, feasibility concerns, and "
-                    "strategic value for that stakeholder. Explain tradeoffs plainly."
-                ),
-            )
+        base = Agent(
+            name=stakeholder["id"],
+            traits={
+                "stakeholder_id": stakeholder["id"],
+                "stakeholder_name": stakeholder["name"],
+                "stakeholder_description": stakeholder["description"],
+                "stakeholder_kind": stakeholder.get("kind", "stakeholder"),
+            },
+            instruction=(
+                "You are evaluating product or feature configurations from the perspective "
+                "of the stakeholder described in your traits. Assign utility ratings by "
+                "considering usefulness, willingness to adopt, feasibility concerns, and "
+                "strategic value for that stakeholder. Explain tradeoffs plainly."
+            ),
         )
+        agents.extend(_expand([base], stakeholder["id"]))
     return AgentList(agents)
 
 
@@ -684,9 +706,12 @@ def build_utility_assessment(
     all_configs: bool = False,
     mode: str = "rate",
     scale: int = 7,
+    replicates: int = 1,
 ) -> dict[str, Any]:
     if mode != "rate":
         raise ZwickyError("Only utility mode 'rate' is currently supported")
+    if replicates < 1:
+        raise ZwickyError("replicates must be at least 1")
     if scale < 2:
         raise ZwickyError("Utility scale must be at least 2")
     try:
@@ -702,7 +727,7 @@ def build_utility_assessment(
         raise ZwickyError("No configurations available for utility assessment")
 
     labels = value_name_map(store.dimensions())
-    agents = stakeholder_agent_list(store, stakeholders)
+    agents = stakeholder_agent_list(store, stakeholders, replicates=replicates)
     scenarios = ScenarioList(
         [
             Scenario(
@@ -770,6 +795,7 @@ def build_utility_assessment(
         "type": "utility",
         "mode": mode,
         "scale": scale,
+        "replicates": replicates,
         "source": source,
         "agent_list": agent_save["path"],
         "scenario_list": scenario_save["path"],
@@ -808,7 +834,16 @@ def ingest_utility_results(store: Store, assessment_ref: str, results_path: str 
     assessment_dir = utility_assessment_dir(store, manifest["id"])
     source = Path(results_path).expanduser()
     if not source.is_absolute():
-        source = store.workspace_path / source
+        # Resolve relative to the caller's CWD (consistent with add_stakeholder's
+        # --agent-list handling), not the project dir -- otherwise a path the user
+        # typed relative to their shell gets the project dir prepended twice.
+        source = Path.cwd() / source
+    if not source.exists():
+        # Fall back to the absolute results path the build step recorded in the
+        # manifest, so a mistyped/omitted --results still ingests the default output.
+        manifest_results = Path(manifest.get("results", ""))
+        if manifest_results and manifest_results.exists():
+            source = manifest_results
     if not source.exists():
         raise ZwickyError(f"Utility results not found: {source}")
     destination = assessment_dir / "results.ep"
