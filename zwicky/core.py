@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import itertools
 import json
+import math
 import random
 import re
 import shutil
@@ -16,6 +17,7 @@ from .methodology import cli_reference, guide_for_phase, interaction_guidance, m
 
 
 VERDICTS = {"incompatible", "tension", "ok"}
+MAX_MATERIALIZED_CONFIGS = 100_000
 
 
 class ZwickyError(Exception):
@@ -116,6 +118,10 @@ class Store:
         return self.root / "stakeholders.json"
 
     @property
+    def criteria_path(self) -> Path:
+        return self.root / "criteria.json"
+
+    @property
     def edsl_path(self) -> Path:
         return self.root / "edsl"
 
@@ -156,6 +162,12 @@ class Store:
 
     def save_stakeholders(self, stakeholders: list[dict[str, Any]]) -> None:
         write_json(self.stakeholders_path, {"stakeholders": stakeholders})
+
+    def criteria(self) -> list[dict[str, Any]]:
+        return read_json(self.criteria_path, {"criteria": []})["criteria"]
+
+    def save_criteria(self, criteria: list[dict[str, Any]]) -> None:
+        write_json(self.criteria_path, {"criteria": criteria})
 
     def utility_assessments(self) -> list[dict[str, Any]]:
         root = self.utility_path / "assessments"
@@ -265,6 +277,57 @@ def set_cca(store: Store, ref_a: str, ref_b: str, verdict: str, reason: str = ""
     row = {"a": a["id"], "b": b["id"], "verdict": verdict, "reason": reason}
     append_jsonl(store.cca_path, row)
     return row
+
+
+def add_criterion(
+    store: Store,
+    name: str,
+    question: str,
+    direction: str = "maximize",
+    weight: float = 1.0,
+) -> dict[str, Any]:
+    if direction not in {"maximize", "minimize"}:
+        raise ZwickyError("Criterion direction must be maximize or minimize")
+    if weight <= 0:
+        raise ZwickyError("Criterion weight must be positive")
+    criteria = store.criteria()
+    criterion_id = slugify(name).replace("-", "_")
+    if any(item["id"] == criterion_id for item in criteria):
+        raise ZwickyError(f"Criterion already exists: {criterion_id}")
+    criterion = {
+        "id": criterion_id,
+        "name": name,
+        "question": question,
+        "direction": direction,
+        "weight": float(weight),
+    }
+    criteria.append(criterion)
+    store.save_criteria(criteria)
+    return criterion
+
+
+def remove_criterion(store: Store, ref: str) -> dict[str, Any]:
+    criterion_id = slugify(ref).replace("-", "_")
+    matches = [item for item in store.criteria() if item["id"] == criterion_id or item["name"] == ref]
+    if len(matches) != 1:
+        raise ZwickyError(f"Unknown criterion: {ref}")
+    removed = matches[0]
+    store.save_criteria([item for item in store.criteria() if item["id"] != removed["id"]])
+    return removed
+
+
+def selected_criteria(store: Store, refs: list[str] | None) -> list[dict[str, Any]]:
+    criteria = store.criteria()
+    if not refs:
+        return []
+    selected = []
+    for ref in refs:
+        ref_id = slugify(ref).replace("-", "_")
+        matches = [item for item in criteria if item["id"] == ref_id or item["name"] == ref]
+        if len(matches) != 1:
+            raise ZwickyError(f"Unknown criterion: {ref}")
+        selected.append(matches[0])
+    return selected
 
 
 def copy_ep_artifact(source: Path, destination: Path) -> None:
@@ -386,16 +449,117 @@ def iter_feasible_configs(store: Store) -> Any:
     yield from extend(0, [])
 
 
-def generate_configs(store: Store) -> list[dict[str, Any]]:
+def generate_configs(
+    store: Store, max_configs: int = MAX_MATERIALIZED_CONFIGS
+) -> list[dict[str, Any]]:
     validate_config_inputs(store)
+    if max_configs < 1 or max_configs > MAX_MATERIALIZED_CONFIGS:
+        raise ZwickyError(
+            f"max-configs must be between 1 and the safety cap {MAX_MATERIALIZED_CONFIGS:,}"
+        )
 
     old_promising = {cfg["id"]: cfg.get("promising", False) for cfg in store.configs()}
     configs = []
-    for cfg in iter_feasible_configs(store):
+    iterator = iter_feasible_configs(store)
+    for cfg in itertools.islice(iterator, max_configs + 1):
+        if len(configs) == max_configs:
+            raise ZwickyError(
+                f"Feasible universe exceeds the materialization limit of {max_configs:,} configurations; "
+                "nothing was written. Use `sample create` to sample the implicit space, or raise "
+                f"--max-configs only up to the hard safety cap of {MAX_MATERIALIZED_CONFIGS:,}."
+            )
         cfg["promising"] = old_promising.get(cfg["id"], False)
         configs.append(cfg)
     store.save_configs(configs)
     return configs
+
+
+def theoretical_config_count(dimensions: list[dict[str, Any]]) -> int:
+    return math.prod(len(dimension["values"]) for dimension in dimensions) if dimensions else 0
+
+
+def configuration_from_index(
+    dimensions: list[dict[str, Any]],
+    index: int,
+    incompatible: set[str],
+    tensions: dict[str, dict[str, Any]],
+) -> dict[str, Any] | None:
+    chosen: list[str] = []
+    remaining = index
+    for dimension in reversed(dimensions):
+        remaining, value_index = divmod(remaining, len(dimension["values"]))
+        chosen.append(dimension["values"][value_index]["id"])
+    chosen.reverse()
+    if any(pair_key(left, right) in incompatible for left, right in itertools.combinations(chosen, 2)):
+        return None
+    return make_config(chosen, tensions)
+
+
+def implicit_feasible_candidates(
+    store: Store,
+    size: int,
+    rng: random.Random,
+    max_attempts: int | None = None,
+    exclude_ids: set[str] | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Uniformly sample feasible configurations without enumerating the universe.
+
+    Uniform Cartesian indices are drawn without replacement and rejected when
+    their decoded configuration violates an incompatibility. Conditioning a
+    uniform Cartesian draw on feasibility gives a uniform feasible draw.
+    """
+    if size < 1:
+        raise ZwickyError("Implicit candidate size must be positive")
+    dimensions = validate_config_inputs(store)
+    total = theoretical_config_count(dimensions)
+    attempts_limit = max_attempts or max(10_000, size * 1_000)
+    if attempts_limit < size:
+        raise ZwickyError("max-attempts must be at least the requested candidate size")
+    incompatible = incompatible_pair_keys(store)
+    tensions = tension_rows_by_pair(store)
+    excluded = exclude_ids or set()
+    selected: dict[str, dict[str, Any]] = {}
+    attempts = 0
+    seen_indices: set[int] = set()
+
+    if total <= attempts_limit:
+        indices = list(range(total))
+        rng.shuffle(indices)
+        index_iterator = iter(indices)
+    else:
+        def random_indices() -> Any:
+            while len(seen_indices) < total:
+                index = rng.randrange(total)
+                if index not in seen_indices:
+                    yield index
+        index_iterator = random_indices()
+
+    for index in index_iterator:
+        if attempts >= attempts_limit or len(selected) >= size:
+            break
+        seen_indices.add(index)
+        attempts += 1
+        config = configuration_from_index(dimensions, index, incompatible, tensions)
+        if config is not None and config["id"] not in excluded:
+            selected[config["id"]] = config
+
+    exhausted = len(seen_indices) == total
+    diagnostics = {
+        "implicit_space": True,
+        "theoretical_count": total,
+        "attempts": attempts,
+        "max_attempts": attempts_limit,
+        "accepted": len(selected),
+        "acceptance_rate": round(len(selected) / attempts, 6) if attempts else 0,
+        "cartesian_space_exhausted": exhausted,
+        "excluded_configurations": len(excluded),
+    }
+    if len(selected) < size and not exhausted:
+        raise ZwickyError(
+            f"Found only {len(selected):,} feasible unexcluded configurations after {attempts:,} "
+            "uniform Cartesian attempts. Increase --max-attempts; the feasible region may be sparse."
+        )
+    return list(selected.values()), diagnostics
 
 
 def promote_config(store: Store, cfg_id: str, promising: bool) -> dict[str, Any]:
@@ -423,8 +587,12 @@ def config_stats(store: Store) -> dict[str, Any]:
         "cca_gaps": len(cca_gaps(store)),
         "total_possible": total_possible if dimensions else 0,
         "surviving": len(configs),
+        "surviving_scope": "materialized configurations only; this is not an implicit feasible-space count",
+        "materialization_cap": MAX_MATERIALIZED_CONFIGS,
         "promising": sum(1 for cfg in configs if cfg.get("promising")),
         "samples": len(samples),
+        "criteria": len(store.criteria()),
+        "models": len(list((store.root / "models").glob("*/manifest.json"))) if (store.root / "models").exists() else 0,
         "utility_assessments": len(utility_assessments),
     }
 
@@ -501,7 +669,15 @@ def select_coverage_sample(candidates: list[dict[str, Any]], size: int, rng: ran
     return selected
 
 
-def create_sample(store: Store, method: str, size: int, seed: int | None = None, strength: int = 2) -> dict[str, Any]:
+def create_sample(
+    store: Store,
+    method: str,
+    size: int,
+    seed: int | None = None,
+    strength: int = 2,
+    candidate_pool: int | None = None,
+    max_attempts: int | None = None,
+) -> dict[str, Any]:
     if method not in {"random", "coverage"}:
         raise ZwickyError("Unknown sample method; expected random or coverage")
     if size <= 0:
@@ -509,14 +685,18 @@ def create_sample(store: Store, method: str, size: int, seed: int | None = None,
     if method == "coverage" and strength != 2:
         raise ZwickyError("Only coverage strength 2 is currently supported")
 
-    dimensions = validate_config_inputs(store)
-    candidates = list(iter_feasible_configs(store))
+    rng = random.Random(seed)
+    pool_size = size if method == "random" else (candidate_pool or max(1_000, size * 50))
+    if pool_size < size:
+        raise ZwickyError("candidate-pool must be at least the requested sample size")
+    candidates, implicit_diagnostics = implicit_feasible_candidates(
+        store, pool_size, rng, max_attempts=max_attempts
+    )
     if not candidates:
         raise ZwickyError("No feasible configurations available to sample")
-
-    rng = random.Random(seed)
+    dimensions = store.dimensions()
     if method == "random":
-        selected = select_random_sample(candidates, size, rng)
+        selected = candidates[:size]
     else:
         selected = select_coverage_sample(candidates, size, rng)
 
@@ -526,6 +706,7 @@ def create_sample(store: Store, method: str, size: int, seed: int | None = None,
     diagnostics["requested_size"] = size
     diagnostics["actual_size"] = len(selected)
     diagnostics["candidate_count"] = len(candidates)
+    diagnostics.update(implicit_diagnostics)
     if len(selected) < size:
         diagnostics["warning"] = "Requested sample size exceeded feasible candidate count; returned all feasible configurations."
 
@@ -537,8 +718,9 @@ def create_sample(store: Store, method: str, size: int, seed: int | None = None,
         "seed": seed,
         "strength": strength if method == "coverage" else None,
         "candidate_source": {
-            "kind": "all-feasible",
+            "kind": "implicit-uniform" if method == "random" else "implicit-uniform-pool",
             "candidate_count": len(candidates),
+            "requested_pool_size": pool_size,
         },
         "diagnostics": diagnostics,
         "configurations": [
@@ -569,13 +751,26 @@ def find_sample(store: Store, sample_ref: str) -> dict[str, Any]:
 
 def sample_stats(store: Store, sample_ref: str) -> dict[str, Any]:
     sample = find_sample(store, sample_ref)
-    return {
+    summary = {
         "id": sample["id"],
         "method": sample["method"],
         "size": sample["size"],
         "candidate_source": sample["candidate_source"],
         "diagnostics": sample["diagnostics"],
     }
+    for key in (
+        "feature_model",
+        "prior_precision",
+        "model_id",
+        "criterion",
+        "acquisition",
+        "exploration",
+        "diversity",
+        "tradeoffs",
+    ):
+        if key in sample:
+            summary[key] = sample[key]
+    return summary
 
 
 def export_sample(store: Store, sample_ref: str, path: str | Path) -> dict[str, Any]:
@@ -605,6 +800,10 @@ def utility_assessment_id(
     stakeholder_ids: list[str],
     config_ids: list[str],
     source: str,
+    replicates: int = 1,
+    rationale: str = "all",
+    batch_size: int | None = None,
+    criterion_ids: list[str] | None = None,
 ) -> str:
     payload = {
         "mode": mode,
@@ -612,6 +811,10 @@ def utility_assessment_id(
         "stakeholder_ids": stakeholder_ids,
         "config_ids": config_ids,
         "source": source,
+        "replicates": replicates,
+        "rationale": rationale,
+        "batch_size": batch_size,
+        "criterion_ids": criterion_ids or [],
     }
     digest = hashlib.sha1(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
     return f"utility-{digest[:8]}"
@@ -707,11 +910,18 @@ def build_utility_assessment(
     mode: str = "rate",
     scale: int = 7,
     replicates: int = 1,
+    rationale: str = "all",
+    batch_size: int | None = None,
+    criterion_refs: list[str] | None = None,
 ) -> dict[str, Any]:
     if mode != "rate":
         raise ZwickyError("Only utility mode 'rate' is currently supported")
     if replicates < 1:
         raise ZwickyError("replicates must be at least 1")
+    if rationale not in {"none", "all"}:
+        raise ZwickyError("rationale must be 'none' or 'all'")
+    if batch_size is not None and batch_size < 1:
+        raise ZwickyError("batch-size must be at least 1")
     if scale < 2:
         raise ZwickyError("Utility scale must be at least 2")
     try:
@@ -727,6 +937,7 @@ def build_utility_assessment(
         raise ZwickyError("No configurations available for utility assessment")
 
     labels = value_name_map(store.dimensions())
+    criteria = selected_criteria(store, criterion_refs)
     agents = stakeholder_agent_list(store, stakeholders, replicates=replicates)
     scenarios = ScenarioList(
         [
@@ -737,58 +948,92 @@ def build_utility_assessment(
                     "values": [labels.get(value_id, value_id) for value_id in cfg["values"]],
                     "value_ids": cfg["values"],
                     "tensions": cfg.get("tensions", []),
+                    "config_description": config_description(cfg, labels),
                 }
             )
             for cfg in configs
         ]
     )
+    question_specs = criteria or [
+        {
+            "id": "utility",
+            "name": "Overall utility",
+            "question": (
+                "Rate the utility of this complete product or feature configuration for your stakeholder "
+                "perspective. Higher means more useful, attractive, adoptable, or strategically valuable."
+            ),
+            "direction": "maximize",
+            "weight": 1.0,
+        }
+    ]
     questions = []
-    for cfg in configs:
-        q_suffix = cfg["id"].replace("-", "_")
-        description = config_description(cfg, labels)
+    for criterion in question_specs:
+        criterion_id = criterion["id"]
+        low_label = "very low" if criterion["direction"] == "maximize" else "very favorable"
+        high_label = "very high" if criterion["direction"] == "maximize" else "very unfavorable"
         questions.append(
             QuestionLinearScale(
-                question_name=f"utility_{q_suffix}",
-                question_text=(
-                    "Rate the utility of this complete product or feature configuration for your "
-                    "stakeholder perspective. Use the full scale where higher means the configuration "
-                    "is more useful, attractive, adoptable, or strategically valuable.\n\n"
-                    f"{description}"
-                ),
+                question_name=criterion_id,
+                question_text=f'{criterion["question"]}\n\n{{{{ config_description }}}}',
                 question_options=list(range(1, scale + 1)),
-                option_labels={1: "very low utility", scale: "very high utility"},
-                include_comment=True,
+                option_labels={1: low_label, scale: high_label},
+                include_comment=rationale == "all",
             )
         )
-        questions.append(
-            QuestionFreeText(
-                question_name=f"rationale_{q_suffix}",
-                question_text=(
-                    "Explain the rating for this configuration. Name the main strengths, objections, "
-                    "missing details, and any interaction between choices that changes your judgment.\n\n"
-                    f"{description}"
-                ),
+        if rationale == "all":
+            questions.append(
+                QuestionFreeText(
+                    question_name=f"rationale_{criterion_id}",
+                    question_text=(
+                        f'Explain your {criterion["name"]} rating. Name the main drivers and tradeoffs.\n\n'
+                        "{{ config_description }}"
+                    ),
+                )
             )
-        )
     survey = Survey(questions, name="zwicky_configuration_utility")
-    jobs = Jobs(survey=survey, agents=agents)
 
     stakeholder_ids = [stakeholder["id"] for stakeholder in stakeholders]
     config_ids = [cfg["id"] for cfg in configs]
-    assessment_id = utility_assessment_id(mode, scale, stakeholder_ids, config_ids, source)
+    assessment_id = utility_assessment_id(
+        mode,
+        scale,
+        stakeholder_ids,
+        config_ids,
+        source,
+        replicates,
+        rationale,
+        batch_size,
+        [criterion["id"] for criterion in question_specs],
+    )
     assessment_dir = utility_assessment_dir(store, assessment_id)
     assessment_dir.mkdir(parents=True, exist_ok=True)
 
     agent_base = assessment_dir / "agent_list.ep"
     scenario_base = assessment_dir / "scenario_list.ep"
     survey_base = assessment_dir / "survey.ep"
-    jobs_base = assessment_dir / "jobs.ep"
-    results_base = assessment_dir / "results.ep"
+    effective_batch_size = batch_size or len(configs)
+    scenario_batches = [scenarios[index : index + effective_batch_size] for index in range(0, len(scenarios), effective_batch_size)]
+    jobs_bases = [
+        assessment_dir / ("jobs.ep" if len(scenario_batches) == 1 else f"jobs-{index:04d}.ep")
+        for index in range(1, len(scenario_batches) + 1)
+    ]
+    results_bases = [
+        assessment_dir / ("results.ep" if len(scenario_batches) == 1 else f"results-{index:04d}.ep")
+        for index in range(1, len(scenario_batches) + 1)
+    ]
     with redirect_stdout(StringIO()):
         agent_save = agents.git.save(str(agent_base), message="Create utility stakeholder agent list")
         scenario_save = scenarios.git.save(str(scenario_base), message="Create utility configuration scenarios")
         survey_save = survey.git.save(str(survey_base), message="Create utility assessment survey")
-        jobs_save = jobs.git.save(str(jobs_base), message="Create utility assessment jobs")
+        jobs_saves = []
+        for jobs_base, scenario_batch in zip(jobs_bases, scenario_batches):
+            jobs = Jobs(survey=survey, agents=agents, scenarios=ScenarioList(list(scenario_batch)))
+            jobs_saves.append(jobs.git.save(str(jobs_base), message="Create utility assessment jobs"))
+
+    run_commands = [
+        f"edsl run {jobs_base} --output {results_base}"
+        for jobs_base, results_base in zip(jobs_bases, results_bases)
+    ]
 
     manifest = {
         "id": assessment_id,
@@ -796,19 +1041,25 @@ def build_utility_assessment(
         "mode": mode,
         "scale": scale,
         "replicates": replicates,
+        "rationale": rationale,
+        "batch_size": batch_size,
+        "criteria": question_specs,
         "source": source,
         "agent_list": agent_save["path"],
         "scenario_list": scenario_save["path"],
         "survey": survey_save["path"],
-        "jobs": jobs_save["path"],
-        "results": str(results_base),
+        "jobs": [saved["path"] for saved in jobs_saves],
+        "results": [str(path) for path in results_bases],
         "stakeholders": len(stakeholders),
         "agents": len(agents),
         "configurations": len(configs),
         "questions": len(questions),
+        "expected_jobs": len(agents) * len(configs),
+        "shards": len(scenario_batches),
         "configuration_ids": config_ids,
         "save_format": "edsl_git_ep",
-        "run_command": f"edsl run {jobs_base} --output {results_base}",
+        "run_command": run_commands[0] if len(run_commands) == 1 else None,
+        "run_commands": run_commands,
         "run_contract": {
             "owner": "agent",
             "instruction": (
@@ -816,12 +1067,12 @@ def build_utility_assessment(
                 "directly with EDSL in its own environment, save results to the provided "
                 "results path, then return to Zwicky for analysis and reporting."
             ),
-            "jobs": str(jobs_base),
-            "results": str(results_base),
+            "jobs": [str(path) for path in jobs_bases],
+            "results": [str(path) for path in results_bases],
         },
         "next_steps": [
-            f"Run `edsl run {jobs_base} --output {results_base}`.",
-            f"Run `zwicky utility ingest {assessment_id} --results {results_base}`.",
+            "Run each command in `run_commands`.",
+            f"Run `zwicky utility ingest {assessment_id} --results <results.ep> [<more-results.ep> ...]`.",
             "Run `zwicky report template` for report structure, then write the final report in the calling agent's study writeup directory.",
         ],
     }
@@ -829,32 +1080,53 @@ def build_utility_assessment(
     return {**manifest, "manifest": str(assessment_dir / "manifest.json")}
 
 
-def ingest_utility_results(store: Store, assessment_ref: str, results_path: str | Path) -> dict[str, Any]:
+def _result_sources(results_paths: str | Path | list[str | Path]) -> list[Path]:
+    raw_paths = results_paths if isinstance(results_paths, list) else [results_paths]
+    sources: list[Path] = []
+    for raw_path in raw_paths:
+        source = Path(raw_path).expanduser()
+        if not source.is_absolute():
+            source = Path.cwd() / source
+        if source.is_dir() and source.suffix != ".ep":
+            sources.extend(sorted(source.glob("*.ep")))
+        else:
+            sources.append(source)
+    return sources
+
+
+def ingest_utility_results(
+    store: Store, assessment_ref: str, results_path: str | Path | list[str | Path]
+) -> dict[str, Any]:
     manifest = find_utility_assessment(store, assessment_ref)
     assessment_dir = utility_assessment_dir(store, manifest["id"])
-    source = Path(results_path).expanduser()
-    if not source.is_absolute():
-        # Resolve relative to the caller's CWD (consistent with add_stakeholder's
-        # --agent-list handling), not the project dir -- otherwise a path the user
-        # typed relative to their shell gets the project dir prepended twice.
-        source = Path.cwd() / source
-    if not source.exists():
-        # Fall back to the absolute results path the build step recorded in the
-        # manifest, so a mistyped/omitted --results still ingests the default output.
-        manifest_results = Path(manifest.get("results", ""))
-        if manifest_results and manifest_results.exists():
-            source = manifest_results
-    if not source.exists():
-        raise ZwickyError(f"Utility results not found: {source}")
-    destination = assessment_dir / "results.ep"
-    if source.resolve() != destination.resolve():
-        copy_ep_artifact(source, destination)
-    manifest["results"] = str(destination)
+    sources = _result_sources(results_path)
+    missing = [str(source) for source in sources if not source.exists()]
+    if missing:
+        raise ZwickyError(f"Utility results not found: {', '.join(missing)}")
+    if not sources:
+        raise ZwickyError("No utility result packages found")
+
+    destinations = [Path(path) for path in manifest.get("ingested_results", [])]
+    known_sources = {path.resolve() for path in destinations if path.exists()}
+    for source in sources:
+        if source.resolve() in known_sources:
+            continue
+        next_index = len(destinations) + 1
+        destination = assessment_dir / (
+            "results.ep"
+            if manifest.get("shards", 1) == 1
+            else f"results-{next_index:04d}.ep"
+        )
+        if source.resolve() != destination.resolve():
+            copy_ep_artifact(source, destination)
+        destinations.append(destination)
+        known_sources.add(destination.resolve())
+    manifest["ingested_results"] = [str(path) for path in destinations]
     write_json(assessment_dir / "manifest.json", manifest)
     analysis = analyze_utility_results(store, manifest["id"])
     return {
         "assessment": manifest["id"],
-        "results": str(destination),
+        "results": [str(path) for path in destinations],
         "analysis": analysis["path"],
         "rows": analysis["rows"],
     }
@@ -871,6 +1143,16 @@ def coerce_score(value: Any) -> float | None:
     return None
 
 
+def result_value(row: dict[str, Any], key: str) -> Any:
+    """Read either a plain EDSL column or its namespaced representation."""
+    if key in row:
+        return row[key]
+    for candidate, value in row.items():
+        if candidate.rsplit(".", 1)[-1] == key:
+            return value
+    return None
+
+
 def analyze_utility_rows(store: Store, manifest: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]:
     labels = value_name_map(store.dimensions())
     configs = {cfg["id"]: cfg for cfg in selected_configurations(store, manifest.get("source") if manifest.get("source") != "all-configs" else None, manifest.get("source") == "all-configs")[1]}
@@ -878,37 +1160,111 @@ def analyze_utility_rows(store: Store, manifest: dict[str, Any], rows: list[dict
     stakeholder_summaries: dict[str, dict[str, Any]] = {}
     value_rollups: dict[str, list[float]] = {}
     scale = manifest.get("scale", 7)
+    criteria = manifest.get("criteria") or [
+        {"id": "utility", "name": "Overall utility", "direction": "maximize", "weight": 1.0}
+    ]
+    criteria_by_id = {criterion["id"]: criterion for criterion in criteria}
+
+    observations: list[dict[str, Any]] = []
+    long_rows = [row for row in rows if result_value(row, "config_id")]
+    if long_rows:
+        for row in long_rows:
+            for criterion in criteria:
+                criterion_id = criterion["id"]
+                score = coerce_score(result_value(row, criterion_id))
+                if score is None:
+                    continue
+                observations.append(
+                    {
+                        "config_id": result_value(row, "config_id"),
+                        "criterion_id": criterion_id,
+                        "stakeholder": result_value(row, "stakeholder_name") or result_value(row, "agent_name") or result_value(row, "agent_instruction") or "Stakeholder",
+                        "agent_id": result_value(row, "agent_name") or result_value(row, "agent_id"),
+                        "score": score,
+                        "rationale": result_value(row, f"rationale_{criterion_id}") or result_value(row, f"{criterion_id}_comment") or (result_value(row, "rationale") if criterion_id == "utility" else "") or "",
+                    }
+                )
+    else:
+        # Compatibility with utility assessments created before configurations
+        # became scenarios and each configuration had its own pair of questions.
+        for config_id in manifest.get("configuration_ids", []):
+            question = f"utility_{config_id.replace('-', '_')}"
+            rationale_question = f"rationale_{config_id.replace('-', '_')}"
+            for row in rows:
+                score = coerce_score(row.get(question))
+                if score is None:
+                    continue
+                observations.append(
+                    {
+                        "config_id": config_id,
+                        "criterion_id": "utility",
+                        "stakeholder": row.get("stakeholder_name") or row.get("agent_name") or row.get("agent_instruction") or "Stakeholder",
+                        "agent_id": row.get("agent_name") or row.get("agent_id"),
+                        "score": score,
+                        "rationale": row.get(rationale_question, ""),
+                    }
+                )
+
+    observations_by_config: dict[str, list[dict[str, Any]]] = {}
+    for observation in observations:
+        observations_by_config.setdefault(observation["config_id"], []).append(observation)
 
     for config_id in manifest.get("configuration_ids", []):
-        question = f"utility_{config_id.replace('-', '_')}"
-        rationale_question = f"rationale_{config_id.replace('-', '_')}"
         scored_rows = []
-        scores = []
         rationales = []
-        for row in rows:
-            score = coerce_score(row.get(question))
-            if score is None:
-                continue
-            stakeholder = row.get("stakeholder_name") or row.get("agent_name") or row.get("agent_instruction") or "Stakeholder"
-            scores.append(score)
-            scored_rows.append({"stakeholder": stakeholder, "score": score, "rationale": row.get(rationale_question, "")})
-            if row.get(rationale_question):
-                rationales.append({"stakeholder": stakeholder, "text": row[rationale_question]})
+        criterion_scores: dict[str, list[float]] = {criterion["id"]: [] for criterion in criteria}
+        stakeholder_criterion_scores: dict[str, dict[str, list[float]]] = {}
+        for observation in observations_by_config.get(config_id, []):
+            score = observation["score"]
+            stakeholder = observation["stakeholder"]
+            criterion_id = observation["criterion_id"]
+            criterion_scores.setdefault(criterion_id, []).append(score)
+            stakeholder_criterion_scores.setdefault(stakeholder, {}).setdefault(criterion_id, []).append(score)
+            scored_rows.append({"stakeholder": stakeholder, "agent_id": observation["agent_id"], "criterion_id": criterion_id, "score": score, "rationale": observation["rationale"]})
+            if observation["rationale"]:
+                rationales.append({"stakeholder": stakeholder, "criterion_id": criterion_id, "text": observation["rationale"]})
+
+        criterion_means = {
+            criterion_id: round(sum(scores) / len(scores), 4)
+            for criterion_id, scores in criterion_scores.items()
+            if scores
+        }
+        weighted_parts = []
+        for criterion_id, mean in criterion_means.items():
+            criterion = criteria_by_id[criterion_id]
+            oriented = mean if criterion["direction"] == "maximize" else scale + 1 - mean
+            weighted_parts.append((oriented, float(criterion.get("weight", 1.0))))
+        mean_score = (
+            round(sum(score * weight for score, weight in weighted_parts) / sum(weight for _, weight in weighted_parts), 4)
+            if weighted_parts
+            else None
+        )
+
+        for stakeholder, stakeholder_scores in stakeholder_criterion_scores.items():
+            parts = []
+            for criterion_id, scores in stakeholder_scores.items():
+                mean = sum(scores) / len(scores)
+                criterion = criteria_by_id[criterion_id]
+                oriented = mean if criterion["direction"] == "maximize" else scale + 1 - mean
+                parts.append((oriented, float(criterion.get("weight", 1.0))))
+            composite = sum(score * weight for score, weight in parts) / sum(weight for _, weight in parts)
             stakeholder_summary = stakeholder_summaries.setdefault(
                 stakeholder,
                 {"stakeholder": stakeholder, "scores": [], "top_configurations": []},
             )
-            stakeholder_summary["scores"].append({"config_id": config_id, "score": score})
+            stakeholder_summary["scores"].append({"config_id": config_id, "score": round(composite, 4)})
         cfg = configs.get(config_id, {"id": config_id, "values": []})
         for value_id in cfg.get("values", []):
-            value_rollups.setdefault(value_id, []).extend(scores)
-        mean_score = round(sum(scores) / len(scores), 4) if scores else None
+            if mean_score is not None:
+                value_rollups.setdefault(value_id, []).append(mean_score)
         config_summaries.append(
             {
                 "config_id": config_id,
                 "values": [labels.get(value_id, value_id) for value_id in cfg.get("values", [])],
+                "value_ids": cfg.get("values", []),
                 "mean_score": mean_score,
-                "ratings": len(scores),
+                "criterion_means": criterion_means,
+                "ratings": len(observations_by_config.get(config_id, [])),
                 "by_stakeholder": scored_rows,
                 "rationales": rationales,
             }
@@ -932,12 +1288,23 @@ def analyze_utility_rows(store: Store, manifest: dict[str, Any], rows: list[dict
         for value_id, scores in value_rollups.items()
     ]
     value_summaries.sort(key=lambda item: (-(item["mean_score"] or -1), item["label"]))
+    expected_jobs = manifest.get("expected_jobs", manifest.get("agents", 0) * len(manifest.get("configuration_ids", [])))
+    expected_scores = expected_jobs * len(criteria)
     return {
         "assessment": manifest["id"],
         "mode": manifest.get("mode", "rate"),
         "scale": scale,
         "rows": len(rows),
-        "top_configurations": config_summaries,
+        "scores": observations,
+        "expected_jobs": expected_jobs,
+        "expected_scores": expected_scores,
+        "completed_jobs": len({(item["config_id"], item["agent_id"], item["stakeholder"]) for item in observations}),
+        "completed_scores": len(observations),
+        "completion_rate": round(len(observations) / expected_scores, 4) if expected_scores else None,
+        "criteria": criteria,
+        "top_configurations": config_summaries[:100],
+        "configuration_count": len(config_summaries),
+        "ranking": config_summaries,
         "stakeholders": sorted(stakeholder_summaries.values(), key=lambda item: item["stakeholder"]),
         "value_rollups": value_summaries,
     }
@@ -954,20 +1321,152 @@ def analyze_utility_results(store: Store, assessment_ref: str, results: Any | No
     manifest = find_utility_assessment(store, assessment_ref)
     assessment_dir = utility_assessment_dir(store, manifest["id"])
     if results is None:
-        results_path = Path(manifest.get("results", assessment_dir / "results.ep"))
-        if not results_path.exists():
+        result_paths = [Path(path) for path in manifest.get("ingested_results", [])]
+        if not result_paths:
+            configured = manifest.get("results", [str(assessment_dir / "results.ep")])
+            result_paths = [Path(path) for path in (configured if isinstance(configured, list) else [configured])]
+            result_paths = [path for path in result_paths if path.exists()]
+        if not result_paths:
             raise ZwickyError(
                 f"No utility results found for assessment {manifest['id']}; run the EDSL jobs package, "
                 f"then use `zwicky utility ingest {manifest['id']} --results <results.ep>`"
             )
-        results = Results.git.load(results_path)
-    rows = results.to_dicts()
+        rows = []
+        for results_path in result_paths:
+            rows.extend(Results.git.load(results_path).to_dicts())
+    else:
+        rows = results.to_dicts()
     analysis = analyze_utility_rows(store, manifest, rows)
     analysis_path = assessment_dir / "analysis.json"
+    ranking = analysis.pop("ranking")
+    scores = analysis.pop("scores")
+    ranking_path = assessment_dir / "ranking.jsonl"
+    scores_path = assessment_dir / "scores.jsonl"
+    write_jsonl(ranking_path, ranking)
+    write_jsonl(scores_path, scores)
+    analysis["ranking"] = str(ranking_path)
+    analysis["scores"] = str(scores_path)
     write_json(analysis_path, analysis)
     manifest["analysis"] = str(analysis_path)
     write_json(assessment_dir / "manifest.json", manifest)
     return {"assessment": manifest["id"], "path": str(analysis_path), "rows": len(rows)}
+
+
+def utility_ranking(store: Store, assessment_ref: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    manifest = find_utility_assessment(store, assessment_ref)
+    analysis_path = utility_assessment_dir(store, manifest["id"]) / "analysis.json"
+    if not analysis_path.exists():
+        raise ZwickyError(f"Analyze utility assessment {manifest['id']} before requesting a frontier")
+    analysis = read_json(analysis_path, {})
+    ranking_path = Path(analysis.get("ranking", ""))
+    if not ranking_path.exists():
+        raise ZwickyError(f"Utility ranking not found for assessment {manifest['id']}")
+    return manifest, read_jsonl(ranking_path)
+
+
+def pareto_frontier(
+    store: Store,
+    assessment_ref: str,
+    criterion_refs: list[str],
+) -> dict[str, Any]:
+    if len(criterion_refs) < 2:
+        raise ZwickyError("Pareto analysis requires at least two criteria")
+    manifest, ranking = utility_ranking(store, assessment_ref)
+    available = {item["id"]: item for item in manifest.get("criteria", [])}
+    criterion_ids = []
+    criteria = []
+    for ref in criterion_refs:
+        ref_id = slugify(ref).replace("-", "_")
+        matches = [item for item in available.values() if item["id"] == ref_id or item["name"] == ref]
+        if len(matches) != 1:
+            raise ZwickyError(f"Criterion not found in assessment: {ref}")
+        criterion_ids.append(matches[0]["id"])
+        criteria.append(matches[0])
+
+    candidates = [row for row in ranking if all(cid in row.get("criterion_means", {}) for cid in criterion_ids)]
+
+    def dominates(left: dict[str, Any], right: dict[str, Any]) -> bool:
+        weakly_better = True
+        strictly_better = False
+        for criterion in criteria:
+            left_score = left["criterion_means"][criterion["id"]]
+            right_score = right["criterion_means"][criterion["id"]]
+            if criterion["direction"] == "maximize":
+                weakly_better &= left_score >= right_score
+                strictly_better |= left_score > right_score
+            else:
+                weakly_better &= left_score <= right_score
+                strictly_better |= left_score < right_score
+        return weakly_better and strictly_better
+
+    # Maintain only the current skyline. This is typically O(n × frontier-size)
+    # rather than comparing every pair, which matters for exhaustive 10K+ runs.
+    frontier_rows: list[dict[str, Any]] = []
+    for candidate in candidates:
+        if any(dominates(existing, candidate) for existing in frontier_rows):
+            continue
+        frontier_rows = [existing for existing in frontier_rows if not dominates(candidate, existing)]
+        frontier_rows.append(candidate)
+    frontier_ids = {candidate["config_id"] for candidate in frontier_rows}
+    points = [
+        {
+            "config_id": row["config_id"],
+            "values": row.get("values", []),
+            "value_ids": row.get("value_ids", []),
+            "mean_score": row.get("mean_score"),
+            "scores": {criterion_id: row["criterion_means"][criterion_id] for criterion_id in criterion_ids},
+            "frontier": row["config_id"] in frontier_ids,
+        }
+        for row in candidates
+    ]
+    return {
+        "assessment": manifest["id"],
+        "criteria": criteria,
+        "configurations": len(points),
+        "frontier_count": len(frontier_ids),
+        "points": points,
+    }
+
+
+def select_frontier_portfolio(
+    store: Store,
+    assessment_ref: str,
+    criterion_refs: list[str],
+    size: int,
+) -> dict[str, Any]:
+    if size < 1:
+        raise ZwickyError("Portfolio size must be positive")
+    frontier = pareto_frontier(store, assessment_ref, criterion_refs)
+    candidates = [point for point in frontier["points"] if point["frontier"]]
+    if not candidates:
+        raise ZwickyError("No completely scored configurations are available for a portfolio")
+
+    def distance(left: dict[str, Any], right: dict[str, Any]) -> int:
+        left_values = set(left.get("value_ids", []))
+        right_values = set(right.get("value_ids", []))
+        return len(left_values ^ right_values) // 2
+
+    selected = [max(candidates, key=lambda point: (point.get("mean_score") or 0, point["config_id"]))]
+    remaining = [point for point in candidates if point["config_id"] != selected[0]["config_id"]]
+    while remaining and len(selected) < size:
+        chosen = max(
+            remaining,
+            key=lambda point: (
+                min(distance(point, existing) for existing in selected),
+                point.get("mean_score") or 0,
+                point["config_id"],
+            ),
+        )
+        selected.append(chosen)
+        remaining.remove(chosen)
+    return {
+        "assessment": assessment_ref,
+        "criteria": frontier["criteria"],
+        "requested_size": size,
+        "size": len(selected),
+        "frontier_count": frontier["frontier_count"],
+        "configurations": selected,
+    }
 
 
 def build_edsl_flow(store: Store) -> dict[str, Any]:

@@ -47,10 +47,13 @@ Zwicky is responsible for local bookkeeping and consistency:
 - defining the problem
 - recording dimensions and values
 - recording cross-consistency judgments
+- rendering auditable cross-consistency matrices
 - generating feasible configurations
 - creating assessment samples
+- defining multi-criterion evaluation measures
 - building EDSL `.ep` artifacts
 - ingesting and analyzing EDSL utility results
+- calculating Pareto frontiers and diverse frontier portfolios
 - returning report guidance and templates
 
 Zwicky is not responsible for:
@@ -91,9 +94,200 @@ zwicky -C <project-dir> utility ingest <utility-id> --results <results.ep>
 zwicky -C <project-dir> utility analyze <utility-id>
 ```
 
+For exhaustive digital-twin scoring, configurations are EDSL scenarios and
+Zwicky creates one job per agent/configuration pair. Use shards when the full
+space is large, and omit rationales for a cheap first-pass screen:
+
+```bash
+zwicky -C <project-dir> utility build \
+  --all-configs \
+  --scale 7 \
+  --rationale none \
+  --batch-size 250
+```
+
+Run every command returned in `run_commands`, then ingest all result packages
+together or incrementally:
+
+```bash
+zwicky -C <project-dir> utility ingest <utility-id> \
+  --results <results-0001.ep> <results-0002.ep>
+zwicky -C <project-dir> utility analyze <utility-id>
+```
+
+Do not sample merely because the configuration count sounds large. If scoring
+all feasible configurations with digital twins is affordable, prefer
+`--all-configs`. Use coverage or model-aware samples when exhaustive evaluation
+is genuinely too costly.
+
+Do not assume `config generate` is a harmless counting operation. It
+materializes surviving configurations in memory and `.zwicky/configs.jsonl`.
+Zwicky enforces a hard cap of 100,000 and writes nothing when the requested
+limit is exceeded:
+
+```bash
+zwicky -C <project-dir> config generate --max-configs 10000
+```
+
+Sampling operates on the implicit Cartesian space and does not require
+`config generate`. Random sampling draws uniform Cartesian indices and rejects
+incompatible configurations. Coverage, D-optimal, and Bayesian methods optimize
+within a bounded implicit pool:
+
+```bash
+zwicky -C <project-dir> sample create \
+  --method coverage \
+  --size 100 \
+  --candidate-pool 5000 \
+  --max-attempts 500000 \
+  --seed 123
+```
+
+Always report theoretical count, pool size, attempts, acceptance rate, and
+whether the Cartesian space was exhausted. A larger candidate pool searches
+more broadly but costs memory and time; rejection sampling can struggle when
+the feasible region is extremely sparse.
+
+When scoring is costly, use the adaptive loop rather than treating each sample
+as unrelated:
+
+```bash
+# Information-efficient initial batch
+zwicky -C <project-dir> sample create \
+  --method d-optimal \
+  --features main-plus-pairwise \
+  --candidate-pool 10000 \
+  --size 200
+
+# After scoring and analyzing that sample
+zwicky -C <project-dir> model fit \
+  --assessment <utility-initial> \
+  --criterion <criterion-id> \
+  --features main-plus-pairwise
+
+# Unscored parallel follow-up batch
+zwicky -C <project-dir> sample create \
+  --method bayesian \
+  --surrogate <model-id> \
+  --acquisition ucb \
+  --candidate-pool 10000 \
+  --exploration 1.5 \
+  --diversity 0.25 \
+  --size 100
+
+# Refit after scoring the follow-up
+zwicky -C <project-dir> model fit \
+  --assessment <utility-initial> <utility-followup> \
+  --criterion <criterion-id> \
+  --features main-plus-pairwise
+```
+
+Always surface the model and acquisition tradeoffs returned by Zwicky:
+
+- D-optimality improves estimability but may reduce intuitive pair coverage.
+- Pairwise features capture more interactions but require more observations and
+  rely more heavily on the prior when data are sparse.
+- Thompson sampling balances exploration implicitly and varies by seed.
+- UCB makes exploration explicit through `--exploration`.
+- Uncertainty sampling learns the surface without pursuing predicted utility.
+- Batch diversity spreads morphological choices but can sacrifice immediate
+  predicted score.
+
+Read the sample or model artifact's `tradeoffs` and `diagnostics` fields before
+running the next assessment. Report feature count, rows per feature, fit error,
+posterior uncertainty, coverage, and estimated exploitation cost. Do not call a
+Bayesian batch optimal; describe which acquisition policy and parameter values
+produced it.
+
 Zwicky intentionally has no `edsl run`, `edsl report`, `utility run`, or
 `utility report` command. The calling agent owns execution, waiting, retries,
 credentials, and any UI-specific workflow.
+
+## Cross-Consistency Visualization
+
+After recording CCA judgments, render the block-triangular matrix:
+
+```bash
+zwicky -C <project-dir> cca plot \
+  --output writeup/cca.svg \
+  --mode assessment
+```
+
+Use `assessment` mode while working because it shows unassessed pairs. Use
+`results` mode in reports when the reader mainly needs incompatibilities and
+tensions. The SVG contains hover tooltips, and the neighboring `.cca.json`
+file preserves the plotted judgments and reasons.
+
+## Multi-Criterion And Pareto Workflow
+
+Evaluation criteria are not morphological dimensions. Add them only after the
+feasible design space has been constructed:
+
+```bash
+zwicky -C <project-dir> criteria add "Purchase intent" \
+  --question "How likely are you to purchase this configuration?" \
+  --direction maximize \
+  --weight 2
+
+zwicky -C <project-dir> criteria add "Operational complexity" \
+  --question "How operationally complex is this configuration?" \
+  --direction minimize
+```
+
+Build and analyze a criterion-based twin assessment:
+
+```bash
+zwicky -C <project-dir> utility build \
+  --all-configs \
+  --criteria purchase-intent,operational-complexity \
+  --rationale none \
+  --batch-size 250
+
+edsl run <jobs.ep> --output <results.ep>
+zwicky -C <project-dir> utility ingest <utility-id> --results <results.ep>
+zwicky -C <project-dir> utility analyze <utility-id>
+```
+
+Weights affect the composite summary ranking. They do not affect Pareto
+membership. Pareto dominance uses each criterion's raw mean and its declared
+`maximize` or `minimize` direction.
+
+Render a two-criterion frontier:
+
+```bash
+zwicky -C <project-dir> utility plot <utility-id> \
+  --type pareto \
+  --x purchase-intent \
+  --y operational-complexity \
+  --output writeup/pareto.svg
+```
+
+Select a morphologically diverse portfolio from the nondominated frontier:
+
+```bash
+zwicky -C <project-dir> utility portfolio <utility-id> \
+  --criteria purchase-intent,operational-complexity \
+  --size 8
+```
+
+Do not describe a Pareto configuration as universally optimal. Explain the
+tradeoff it represents and why it belongs in the recommended portfolio.
+
+## Reproducible Examples
+
+The repository includes two deterministic examples that exercise CCA,
+exhaustive synthetic-twin scoring, multi-criterion analysis, Pareto plots, and
+frontier portfolios without remote credentials. They also exercise a D-optimal
+initial batch, Bayesian surrogate fit, UCB follow-up batch, and accumulated
+refit with tradeoff diagnostics:
+
+```bash
+python examples/run_demos.py --example all --output /tmp/zwicky-demos
+```
+
+Use `--example hot-dog` for a product-design example or `--example shelter` for
+a policy-design example. Their synthetic scores are test fixtures for the
+workflow, not empirical findings and not evidence for real decisions.
 
 ## Report Boundary
 
@@ -113,7 +307,9 @@ writeup/report.md
 
 The final report should explain the context and methodology for a reader with no
 prior exposure to the project. Use Zwicky IDs as audit references, not as the
-main narrative.
+main narrative. When criterion results exist, report raw criterion tradeoffs,
+the Pareto frontier, and the rationale for portfolio selection rather than only
+the weighted composite ranking.
 
 ## Path Guardrails
 

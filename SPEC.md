@@ -51,6 +51,8 @@ bookkeeping directory `.zwicky/`:
 - `.zwicky/configs.jsonl` — the surviving configurations (rewritten on generate)
 - `.zwicky/samples.jsonl` — reproducible assessment plans sampled from feasible configurations
 - `.zwicky/stakeholders.json` — registered stakeholder names, kinds, descriptions, and optional AgentList references
+- `.zwicky/criteria.json` — criterion questions, directions, and ranking weights
+- `.zwicky/models/*` — Bayesian surrogate parameters, predictions, diagnostics, and tradeoffs
 - `.zwicky/edsl/*.ep` — git-backed EDSL packages for stakeholder evaluation artifacts
 - `.zwicky/utility/assessments/*` — git-backed EDSL packages, results, and analysis for configuration utility assessments
 
@@ -95,7 +97,7 @@ zwicky cca set <valA> <valB> --verdict incompatible|tension|ok --reason "..."
 zwicky cca list
 zwicky cca gaps                   # unjudged cross-dimension pairs
 
-zwicky config generate
+zwicky config generate [--max-configs <n-at-most-100000>]
 zwicky config list [--promising]
 zwicky config show <cfg_id>
 zwicky config promote <cfg_id> [--unpromote]
@@ -103,10 +105,16 @@ zwicky config stats
 
 zwicky sample create --method random --size <n> [--seed <seed>]
 zwicky sample create --method coverage --size <n> [--strength 2] [--seed <seed>]
+zwicky sample create --method d-optimal --size <n> [--features main-effects|main-plus-pairwise]
+zwicky sample create --method bayesian --size <n> --surrogate <model-id> [--acquisition thompson|ucb|uncertainty]
 zwicky sample list
 zwicky sample show <sample-id>
 zwicky sample stats <sample-id>
 zwicky sample export <sample-id> --path assessment.json
+
+zwicky model fit --assessment <utility-id> [<more-utility-ids> ...] --criterion <criterion>
+zwicky model list
+zwicky model show <model-id>
 
 zwicky report guide
 zwicky report template

@@ -57,6 +57,34 @@ zwicky -C bottle config list --human
 zwicky -C bottle config stats
 ```
 
+## Complete Examples
+
+For a book-length introduction covering the mathematical logic, CLI workflow,
+adaptive Bayesian sampling, Pareto analysis, and worked examples, open the
+[Read the interactive Morphological Analysis tutorial](https://expectedparrot.github.io/zwicky/),
+or view its [HTML source](docs/index.html) in this repository.
+
+Generate two self-contained demonstration projects with synthetic digital-twin
+scores. No remote jobs or credentials are required; the deterministic scores
+exist to exercise the complete local workflow and are not research findings.
+
+```bash
+python examples/run_demos.py --example all --output /tmp/zwicky-demos
+```
+
+Available examples:
+
+- `hot-dog` — 72 feasible product concepts, three consumer twins, purchase
+  intent, operational complexity, and novelty.
+- `shelter` — 216 feasible policy configurations, three stakeholder twins,
+  protection, deployment time, program cost, and equity.
+
+Each project contains generated EDSL job packages and a `writeup/` directory
+with its CCA matrix, two Pareto frontiers, JSON audit data, complete analysis,
+an eight-concept diverse frontier portfolio, and `adaptive-summary.json`. The
+adaptive summary records a D-optimal initial batch, fitted Bayesian surrogate,
+UCB follow-up batch, accumulated refit, diagnostics, and explicit tradeoffs.
+
 ## Commands
 
 ```text
@@ -70,6 +98,10 @@ zwicky -C <project-dir> stakeholders add --name "Customers" --description "..." 
 zwicky -C <project-dir> stakeholders list
 zwicky -C <project-dir> stakeholders rm <name>
 
+zwicky -C <project-dir> criteria add <name> --question "..." [--direction maximize|minimize] [--weight 1]
+zwicky -C <project-dir> criteria list
+zwicky -C <project-dir> criteria rm <name>
+
 zwicky -C <project-dir> dim add <name> --values a,b,c
 zwicky -C <project-dir> dim list
 zwicky -C <project-dir> dim rm <name>
@@ -80,8 +112,9 @@ zwicky -C <project-dir> value rm  <dim> <value>
 zwicky -C <project-dir> cca set <valA> <valB> --verdict incompatible|tension|ok --reason "..."
 zwicky -C <project-dir> cca list
 zwicky -C <project-dir> cca gaps
+zwicky -C <project-dir> cca plot --output cca.svg [--mode assessment|results]
 
-zwicky -C <project-dir> config generate
+zwicky -C <project-dir> config generate [--max-configs 100000]
 zwicky -C <project-dir> config list [--promising]
 zwicky -C <project-dir> config show <cfg_id>
 zwicky -C <project-dir> config promote <cfg_id> [--unpromote]
@@ -89,23 +122,46 @@ zwicky -C <project-dir> config stats
 
 zwicky -C <project-dir> sample create --method random --size <n> [--seed <seed>]
 zwicky -C <project-dir> sample create --method coverage --size <n> [--strength 2] [--seed <seed>]
+zwicky -C <project-dir> sample create --method d-optimal --size <n> [--features main-effects|main-plus-pairwise]
+zwicky -C <project-dir> sample create --method bayesian --size <n> --surrogate <model-id> [--acquisition thompson|ucb|uncertainty]
 zwicky -C <project-dir> sample list
 zwicky -C <project-dir> sample show <sample-id>
 zwicky -C <project-dir> sample stats <sample-id>
 zwicky -C <project-dir> sample export <sample-id> --path assessment.json
+
+zwicky -C <project-dir> model fit --assessment <utility-id> [<more-utility-ids> ...] --criterion <criterion> [--features main-effects|main-plus-pairwise]
+zwicky -C <project-dir> model list
+zwicky -C <project-dir> model show <model-id>
 
 zwicky -C <project-dir> report guide
 zwicky -C <project-dir> report template
 
 zwicky -C <project-dir> edsl build
 
-zwicky -C <project-dir> utility build --sample <sample-id> [--scale 7]
-zwicky -C <project-dir> utility build --all-configs [--scale 7]
-zwicky -C <project-dir> utility ingest <utility-id> --results <results.ep>
+zwicky -C <project-dir> utility build --sample <sample-id> [--scale 7] [--criteria criterion-a,criterion-b]
+zwicky -C <project-dir> utility build --all-configs [--scale 7] [--batch-size 250] [--rationale none|all]
+zwicky -C <project-dir> utility ingest <utility-id> --results <results.ep> [<more-results.ep> ...]
 zwicky -C <project-dir> utility analyze <utility-id>
+zwicky -C <project-dir> utility plot <utility-id> --type pareto --x <criterion> --y <criterion> --output pareto.svg
+zwicky -C <project-dir> utility portfolio <utility-id> --criteria a,b,c --size 8
 ```
 
 All commands emit JSON unless `--human` is supplied.
+
+## Cross-Consistency Visualization
+
+Render the block-triangular CCA matrix as a self-contained SVG:
+
+```bash
+zwicky -C bottle cca plot --output cca.svg --mode assessment
+zwicky -C bottle cca plot --output cca-report.svg --mode results
+```
+
+Assessment mode shows incompatible, tension, OK, and unassessed pairs. Results
+mode emphasizes only incompatibilities and tensions for a cleaner report
+figure. Hovering over a matrix cell shows its values, verdict, and recorded
+reason. Each plot also writes a neighboring `.cca.json` file containing the
+same audit data.
 
 After `zwicky init`, prefer `zwicky -C <project-dir> ...` for later commands.
 This avoids path mistakes in agents that run parallel shell calls from changing
@@ -168,6 +224,13 @@ belong to the calling agent.
 reproducible assessment plan from that universe for a person, model, survey, or
 experiment to evaluate later.
 
+`config generate` materializes feasible configurations in memory and on disk,
+so it has a hard safety cap of 100,000 and writes nothing when the cap would be
+exceeded. Sampling does not require materialization. It draws uniform Cartesian
+indices, decodes them into configurations, rejects incompatible draws, and
+reports attempts and acceptance rate. This permits random sampling from spaces
+with billions of theoretical combinations.
+
 ```bash
 zwicky -C bottle sample create --method random --size 20 --seed 123
 zwicky -C bottle sample create --method coverage --size 20 --strength 2 --seed 123
@@ -179,11 +242,82 @@ cross-dimension value pairs as possible. Samples report value coverage,
 pairwise coverage, candidate count, and actual size. They do not score or rank
 the configurations.
 
+Random sampling selects directly from the implicit feasible draws. Coverage,
+D-optimal, and Bayesian methods optimize over a bounded implicit pool controlled
+by `--candidate-pool`; `--max-attempts` controls how many Cartesian draws may be
+used to fill it. Larger pools search more broadly but require more memory and
+computation. Sparse feasible regions may require more attempts.
+
 Export a sample for downstream assessment:
 
 ```bash
 zwicky -C bottle sample export sample-a1b2c3d4 --path assessment.json
 ```
+
+## Adaptive Bayesian Sampling
+
+Use a D-optimal initial design when exhaustive twin scoring is too expensive and
+no utility results exist yet:
+
+```bash
+zwicky sample create \
+  --method d-optimal \
+  --features main-plus-pairwise \
+  --candidate-pool 10000 \
+  --size 200 \
+  --seed 123
+```
+
+After scoring and analyzing that sample, fit an interpretable Bayesian linear
+surrogate for one criterion:
+
+```bash
+zwicky model fit \
+  --assessment utility-initial \
+  --criterion purchase-intent \
+  --features main-plus-pairwise \
+  --prior-precision 1
+```
+
+Select an unscored follow-up batch:
+
+```bash
+zwicky sample create \
+  --method bayesian \
+  --surrogate model-123 \
+  --acquisition ucb \
+  --candidate-pool 10000 \
+  --exploration 1.5 \
+  --diversity 0.25 \
+  --size 100 \
+  --seed 456
+```
+
+Then score the follow-up and refit with accumulated evidence:
+
+```bash
+zwicky model fit \
+  --assessment utility-initial utility-followup \
+  --criterion purchase-intent \
+  --features main-plus-pairwise
+```
+
+Available acquisitions expose different tradeoffs:
+
+- `thompson` draws one plausible utility surface, providing a stochastic
+  balance between high predictions and uncertain alternatives.
+- `ucb` adds an explicit uncertainty bonus. Increase `--exploration` to favor
+  less-known configurations.
+- `uncertainty` ignores predicted utility and selects for information gain.
+- `--diversity` rewards morphological distance within a parallel batch, at the
+  possible cost of lower immediate predicted utility.
+
+D-optimal samples, model manifests, and Bayesian samples include a `tradeoffs`
+object and diagnostics. These report feature count, estimable rank, rows per
+feature, prior influence, fit error, posterior uncertainty, coverage, and the
+estimated predicted-score concession made for exploration and diversity.
+Low-order Bayesian linear models are interpretable and efficient, but can miss
+higher-order or discontinuous interactions.
 
 ## Stakeholder Evaluation With EDSL
 
@@ -235,17 +369,66 @@ alone.
 ## Configuration Utility With EDSL
 
 `zwicky utility` evaluates complete feasible configurations. It uses registered
-stakeholders or imported EDSL AgentLists as digital twins, builds an EDSL survey
-over either a sample or the full generated configuration set, and asks each
-agent to rate each configuration on a utility scale with rationale text.
+stakeholders or imported EDSL AgentLists as digital twins and creates one EDSL
+job per agent/configuration pair. Configurations are EDSL scenarios, so large
+spaces produce long-form results instead of surveys with one column per
+configuration.
+
+Define explicit criteria when the evaluation has important tradeoffs. Direction
+controls Pareto dominance and composite orientation; weights affect the summary
+ranking but never determine frontier membership.
 
 ```bash
-zwicky utility build --sample sample-a1b2c3d4 --scale 7
+zwicky criteria add "Purchase intent" \
+  --question "How likely are you to purchase this configuration?"
+zwicky criteria add "Operational complexity" \
+  --question "How operationally complex is this configuration?" \
+  --direction minimize
+```
+
+```bash
+zwicky utility build --sample sample-a1b2c3d4 --scale 7 \
+  --criteria purchase-intent,operational-complexity
 edsl run /path/to/jobs.ep --output /path/to/results.ep
 zwicky utility ingest utility-a1b2c3d4 --results /path/to/results.ep
 zwicky utility analyze utility-a1b2c3d4
 zwicky report template
 ```
+
+For exhaustive parallel scoring, omit rationales on the first pass and shard
+the configuration space into independently runnable jobs packages:
+
+```bash
+zwicky utility build --all-configs --scale 7 --rationale none --batch-size 250
+```
+
+The returned `run_commands` contains one `edsl run` command per shard. After
+running them, ingest all result packages in one command. A directory containing
+`.ep` packages can also be supplied.
+
+```bash
+zwicky utility ingest utility-a1b2c3d4 --results results-0001.ep results-0002.ep
+```
+
+After analysis, render a self-contained SVG Pareto frontier. Hover over a point
+for its scores and complete configuration. Dominated alternatives are faded and
+only frontier configurations are labeled.
+
+```bash
+zwicky utility plot utility-a1b2c3d4 \
+  --type pareto \
+  --x purchase-intent \
+  --y operational-complexity \
+  --output writeup/pareto.svg
+
+zwicky utility portfolio utility-a1b2c3d4 \
+  --criteria purchase-intent,operational-complexity \
+  --size 8
+```
+
+Portfolio selection operates only on the nondominated frontier. It starts with
+the highest composite-scoring configuration, then greedily favors different
+morphological value combinations so the result is not a set of near-duplicates.
 
 `utility build` returns the exact `edsl run ... --output ...` command and the
 expected `results.ep` path. The driving agent should normally run EDSL directly,
@@ -258,9 +441,11 @@ Utility artifacts are stored under
 - `agent_list.ep`: the stakeholder/digital-twin agents used for the assessment
 - `scenario_list.ep`: the sampled or full configurations being assessed
 - `survey.ep`: rating and rationale questions for complete configurations
-- `jobs.ep`: the EDSL jobs package to run
-- `results.ep`: saved by the agent's EDSL run and recorded with `utility ingest`
-- `analysis.json`: top configurations, stakeholder summaries, and value rollups
+- `jobs.ep` or `jobs-*.ep`: independently runnable EDSL job packages
+- `results.ep` or `results-*.ep`: result packages recorded with `utility ingest`
+- `scores.jsonl`: normalized long-form twin/configuration scores
+- `ranking.jsonl`: the complete configuration ranking
+- `analysis.json`: top 100 configurations, completion statistics, stakeholder summaries, and value rollups
 
 The calling agent should use `analysis.json` plus `zwicky report template` to
 write the final narrative into its study report.
@@ -276,6 +461,8 @@ is stored under `<name>/.zwicky/`:
 - `configs.jsonl`: generated surviving configurations
 - `samples.jsonl`: reproducible assessment plans sampled from feasible configurations
 - `stakeholders.json`: registered stakeholders and optional AgentList references
+- `criteria.json`: named scoring criteria, direction, and optional ranking weight
+- `models/*`: Bayesian surrogate manifests, posterior parameters, predictions, diagnostics, and tradeoffs
 - `utility/assessments/*`: EDSL-backed configuration utility assessments
 
 End users should not normally edit `.zwicky/` by hand. Reports and other

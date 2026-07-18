@@ -8,6 +8,7 @@ from pathlib import Path
 
 from zwicky.core import (
     Store,
+    add_dimension,
     analyze_utility_results,
     build_utility_assessment,
     create_sample,
@@ -15,6 +16,7 @@ from zwicky.core import (
     iter_feasible_configs,
     report_template,
     set_cca,
+    ZwickyError,
 )
 
 
@@ -59,6 +61,33 @@ def test_iter_feasible_configs_matches_generate_configs(tmp_path: Path) -> None:
     )
 
 
+def test_cca_plot_writes_triangular_svg_and_data(tmp_path: Path) -> None:
+    project, _ = build_small_project(tmp_path)
+
+    plotted = run_cli(
+        project,
+        "cca",
+        "plot",
+        "--output",
+        "writeup/cca.svg",
+        "--mode",
+        "assessment",
+    )
+
+    output = project / "writeup" / "cca.svg"
+    data = project / "writeup" / "cca.cca.json"
+    assert plotted["path"] == str(output)
+    assert plotted["dimensions"] == 3
+    assert plotted["counts"]["incompatible"] == 1
+    assert plotted["counts"]["tension"] == 1
+    assert output.read_text(encoding="utf-8").startswith("<?xml")
+    payload = json.loads(data.read_text(encoding="utf-8"))
+    assert {item["reason"] for item in payload["judgments"]} == {
+        "Filter needs inline path",
+        "Needs safety messaging",
+    }
+
+
 def test_random_sample_is_reproducible_and_exportable(tmp_path: Path) -> None:
     project, store = build_small_project(tmp_path)
 
@@ -67,7 +96,10 @@ def test_random_sample_is_reproducible_and_exportable(tmp_path: Path) -> None:
 
     assert first["id"] == second["id"]
     assert first["size"] == 4
-    assert first["candidate_source"]["candidate_count"] == 10
+    assert first["candidate_source"]["kind"] == "implicit-uniform"
+    assert first["candidate_source"]["candidate_count"] == 4
+    assert first["diagnostics"]["theoretical_count"] == 12
+    assert first["diagnostics"]["implicit_space"] is True
     assert len(store.samples()) == 1
     assert run_cli(project, "status")["stats"]["samples"] == 1
 
@@ -75,6 +107,35 @@ def test_random_sample_is_reproducible_and_exportable(tmp_path: Path) -> None:
     payload = json.loads((project / "assessment.json").read_text(encoding="utf-8"))
     assert exported["sample"] == first["id"]
     assert payload["id"] == first["id"]
+
+
+def test_implicit_random_sample_handles_ten_billion_configurations(tmp_path: Path) -> None:
+    store = Store.create("huge", "Sample a huge implicit space", tmp_path)
+    for index in range(10):
+        add_dimension(store, f"Dimension {index}", [f"Value {value}" for value in range(10)])
+
+    sample = create_sample(store, "random", size=25, seed=99, max_attempts=100)
+
+    assert sample["size"] == 25
+    assert sample["diagnostics"]["theoretical_count"] == 10_000_000_000
+    assert sample["diagnostics"]["attempts"] == 25
+    assert sample["diagnostics"]["acceptance_rate"] == 1
+    assert len({config["id"] for config in sample["configurations"]}) == 25
+
+
+def test_config_generation_refuses_to_write_past_cap(tmp_path: Path) -> None:
+    store = Store.create("capped", "Protect materialization", tmp_path)
+    for index in range(4):
+        add_dimension(store, f"Dimension {index}", [f"Value {value}" for value in range(5)])
+
+    try:
+        generate_configs(store, max_configs=50)
+    except ZwickyError as exc:
+        assert "materialization limit of 50" in str(exc)
+        assert "nothing was written" in str(exc)
+    else:
+        raise AssertionError("Expected the materialization cap to reject the universe")
+    assert store.configs() == []
 
 
 def test_coverage_sample_reports_pair_coverage(tmp_path: Path) -> None:
@@ -129,6 +190,41 @@ def test_utility_assessment_builds_from_sample(tmp_path: Path) -> None:
     assert "preview" not in assessment
 
 
+def test_utility_assessment_shards_scenario_jobs(tmp_path: Path) -> None:
+    project, store = build_small_project(tmp_path)
+    run_cli(
+        project,
+        "stakeholders",
+        "add",
+        "--name",
+        "Customer",
+        "--description",
+        "Buyer choosing a configuration.",
+    )
+    sample = create_sample(store, "coverage", size=3, seed=17)
+
+    assessment = run_cli(
+        project,
+        "utility",
+        "build",
+        "--sample",
+        sample["id"],
+        "--rationale",
+        "none",
+        "--batch-size",
+        "2",
+    )
+
+    assessment_path = project / ".zwicky" / "utility" / "assessments" / assessment["id"]
+    assert assessment["questions"] == 1
+    assert assessment["shards"] == 2
+    assert assessment["expected_jobs"] == 3
+    assert assessment["run_command"] is None
+    assert len(assessment["run_commands"]) == 2
+    assert (assessment_path / "jobs-0001.ep").exists()
+    assert (assessment_path / "jobs-0002.ep").exists()
+
+
 def test_utility_analysis_and_report_from_results(tmp_path: Path) -> None:
     project, store = build_small_project(tmp_path)
     run_cli(
@@ -168,3 +264,141 @@ def test_utility_analysis_and_report_from_results(tmp_path: Path) -> None:
     assert template["target_file"] == "writeup/report.md"
     assert "## Stakeholder Utility Findings" in template["template"]
     assert assessment["id"] in template["template"]
+
+
+def test_utility_analysis_accepts_long_scenario_rows(tmp_path: Path) -> None:
+    project, store = build_small_project(tmp_path)
+    run_cli(
+        project,
+        "stakeholders",
+        "add",
+        "--name",
+        "Customer",
+        "--description",
+        "Buyer choosing a configuration.",
+    )
+    sample = create_sample(store, "coverage", size=2, seed=19)
+    assessment = build_utility_assessment(store, sample_ref=sample["id"], scale=5, rationale="none")
+    cfg_a, cfg_b = assessment["configuration_ids"]
+
+    class FakeResults:
+        def to_dicts(self):
+            return [
+                {
+                    "scenario.config_id": cfg_a,
+                    "answer.utility": 5,
+                    "agent.stakeholder_name": "Customer",
+                    "agent.agent_name": "customer-1",
+                },
+                {
+                    "scenario.config_id": cfg_b,
+                    "answer.utility": 2,
+                    "agent.stakeholder_name": "Customer",
+                    "agent.agent_name": "customer-1",
+                },
+            ]
+
+    analyzed = analyze_utility_results(store, assessment["id"], results=FakeResults())
+    analysis = json.loads(Path(analyzed["path"]).read_text(encoding="utf-8"))
+    assessment_path = Path(analyzed["path"]).parent
+    assert analysis["top_configurations"][0]["config_id"] == cfg_a
+    assert analysis["completed_jobs"] == 2
+    assert analysis["completion_rate"] == 1
+    assert Path(analysis["ranking"]) == assessment_path / "ranking.jsonl"
+    assert Path(analysis["scores"]) == assessment_path / "scores.jsonl"
+
+
+def test_multi_criterion_pareto_plot_and_portfolio(tmp_path: Path) -> None:
+    project, store = build_small_project(tmp_path)
+    run_cli(
+        project,
+        "stakeholders",
+        "add",
+        "--name",
+        "Customer",
+        "--description",
+        "Buyer choosing a configuration.",
+    )
+    run_cli(
+        project,
+        "criteria",
+        "add",
+        "Purchase intent",
+        "--question",
+        "How likely are you to purchase this configuration?",
+    )
+    run_cli(
+        project,
+        "criteria",
+        "add",
+        "Operational complexity",
+        "--question",
+        "How operationally complex is this configuration?",
+        "--direction",
+        "minimize",
+    )
+    sample = create_sample(store, "coverage", size=4, seed=23)
+    assessment = build_utility_assessment(
+        store,
+        sample_ref=sample["id"],
+        scale=7,
+        rationale="none",
+        criterion_refs=["purchase_intent", "operational_complexity"],
+    )
+    assert [item["id"] for item in assessment["criteria"]] == [
+        "purchase_intent",
+        "operational_complexity",
+    ]
+    assert assessment["questions"] == 2
+    config_ids = assessment["configuration_ids"]
+    score_pairs = [(7, 6), (6, 3), (4, 5), (5, 2)]
+
+    class FakeResults:
+        def to_dicts(self):
+            return [
+                {
+                    "scenario.config_id": config_id,
+                    "answer.purchase_intent": purchase,
+                    "answer.operational_complexity": complexity,
+                    "agent.stakeholder_name": "Customer",
+                    "agent.agent_name": "customer-1",
+                }
+                for config_id, (purchase, complexity) in zip(config_ids, score_pairs)
+            ]
+
+    analyzed = analyze_utility_results(store, assessment["id"], results=FakeResults())
+    analysis = json.loads(Path(analyzed["path"]).read_text(encoding="utf-8"))
+    assert analysis["completed_scores"] == 8
+    assert analysis["completion_rate"] == 1
+    assert analysis["top_configurations"][0]["criterion_means"]
+
+    plotted = run_cli(
+        project,
+        "utility",
+        "plot",
+        assessment["id"],
+        "--type",
+        "pareto",
+        "--x",
+        "purchase-intent",
+        "--y",
+        "operational-complexity",
+        "--output",
+        "writeup/pareto.svg",
+    )
+    assert plotted["frontier_count"] == 3
+    assert (project / "writeup" / "pareto.svg").exists()
+    assert (project / "writeup" / "pareto.pareto.json").exists()
+
+    portfolio = run_cli(
+        project,
+        "utility",
+        "portfolio",
+        assessment["id"],
+        "--criteria",
+        "purchase-intent,operational-complexity",
+        "--size",
+        "2",
+    )
+    assert portfolio["size"] == 2
+    assert all(item["frontier"] for item in portfolio["configurations"])

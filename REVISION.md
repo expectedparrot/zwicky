@@ -1,5 +1,26 @@
 # Zwicky Revision Plan
 
+## Current Status
+
+The sampling foundation, model-aware design, and first adaptive evaluation loop
+are implemented. Zwicky now supports categorical main-effects and
+main-plus-pairwise features, regularized greedy D-optimal initial samples,
+criterion-specific Bayesian linear surrogates, pooled refits across multiple
+utility assessments, and unscored follow-up batches using Thompson sampling,
+UCB, or uncertainty sampling. Artifacts explicitly report coverage and
+information tradeoffs, feature count, rows per feature, prior influence, fit
+error, posterior uncertainty, exploration, diversity, and estimated
+exploitation cost.
+
+Configuration materialization is capped at 100,000 records. Random sampling
+draws uniform mixed-radix Cartesian indices and rejects incompatible choices,
+so it does not enumerate the universe. Coverage, D-optimal, Bayesian, and model
+prediction workflows use bounded implicit candidate pools with attempt and
+acceptance diagnostics.
+
+Future extensions may add exchange improvement, nonlinear/combinatorial
+surrogates, expected improvement, and Pareto-aware acquisition.
+
 ## Boundary
 
 Zwicky should remain a small, auditable consistency engine. It constructs a

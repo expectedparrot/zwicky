@@ -10,6 +10,7 @@ from . import __version__
 from .core import (
     Store,
     ZwickyError,
+    add_criterion,
     add_dimension,
     add_stakeholder,
     add_value,
@@ -26,14 +27,24 @@ from .core import (
     ingest_utility_results,
     promote_config,
     remove_dimension,
+    remove_criterion,
     remove_stakeholder,
     remove_value,
     report_guidance,
     report_template,
     sample_stats,
+    select_frontier_portfolio,
     set_cca,
 )
 from .methodology import cli_reference, guide_for_phase, interaction_guidance, method_brief, report_writing_guidance
+from .modeling import (
+    create_bayesian_sample,
+    create_d_optimal_sample,
+    find_model,
+    fit_bayesian_model,
+    model_manifests,
+)
+from .visualization import plot_cca, plot_pareto
 
 
 def emit(data: Any, human: bool = False) -> None:
@@ -65,6 +76,28 @@ def _display_value(value: Any) -> str:
 
 def format_human(data: Any) -> str:
     if isinstance(data, dict):
+        if "tradeoffs" in data:
+            lines = []
+            for key in ("id", "method", "type", "criterion", "feature_model", "acquisition", "size"):
+                if key in data:
+                    value = data[key]
+                    if isinstance(value, dict):
+                        value = value.get("name") or value.get("id") or value
+                    lines.append(f"{key.replace('_', ' ').title()}: {value}")
+            diagnostics = data.get("diagnostics", {})
+            if diagnostics:
+                lines.extend(["", "Diagnostics:"])
+                lines.extend(f"- {key.replace('_', ' ')}: {value}" for key, value in diagnostics.items())
+            lines.extend(["", "Tradeoffs:"])
+            for key, value in data["tradeoffs"].items():
+                if key == "warnings" and isinstance(value, list):
+                    lines.extend(f"- warning: {warning}" for warning in value)
+                elif isinstance(value, dict):
+                    lines.append(f"- {key.replace('_', ' ')}:")
+                    lines.extend(f"  - {nested_key.replace('_', ' ')}: {nested_value}" for nested_key, nested_value in value.items())
+                else:
+                    lines.append(f"- {key.replace('_', ' ')}: {value}")
+            return "\n".join(lines)
         if "next_command" in data:
             guidance = data.get("guidance", {})
             lines = [
@@ -170,6 +203,20 @@ def build_parser() -> argparse.ArgumentParser:
     stakeholders_rm.add_argument("name")
     stakeholders_rm.add_argument("--human", action="store_true")
 
+    criteria = sub.add_parser("criteria")
+    criteria_sub = criteria.add_subparsers(dest="criteria_command", required=True)
+    criteria_add = criteria_sub.add_parser("add")
+    criteria_add.add_argument("name")
+    criteria_add.add_argument("--question", required=True)
+    criteria_add.add_argument("--direction", choices=["maximize", "minimize"], default="maximize")
+    criteria_add.add_argument("--weight", type=float, default=1.0)
+    criteria_add.add_argument("--human", action="store_true")
+    criteria_list = criteria_sub.add_parser("list")
+    criteria_list.add_argument("--human", action="store_true")
+    criteria_rm = criteria_sub.add_parser("rm")
+    criteria_rm.add_argument("name")
+    criteria_rm.add_argument("--human", action="store_true")
+
     dim = sub.add_parser("dim")
     dim_sub = dim.add_subparsers(dest="dim_command", required=True)
     dim_add = dim_sub.add_parser("add")
@@ -205,10 +252,16 @@ def build_parser() -> argparse.ArgumentParser:
     cca_list.add_argument("--human", action="store_true")
     cca_gaps_cmd = cca_sub.add_parser("gaps")
     cca_gaps_cmd.add_argument("--human", action="store_true")
+    cca_plot = cca_sub.add_parser("plot")
+    cca_plot.add_argument("--output", required=True)
+    cca_plot.add_argument("--mode", choices=["assessment", "results"], default="assessment")
+    cca_plot.add_argument("--cell-size", type=float, default=0.34)
+    cca_plot.add_argument("--human", action="store_true")
 
     config = sub.add_parser("config")
     config_sub = config.add_subparsers(dest="config_command", required=True)
     config_generate = config_sub.add_parser("generate")
+    config_generate.add_argument("--max-configs", type=int, default=100_000)
     config_generate.add_argument("--human", action="store_true")
     config_list = config_sub.add_parser("list")
     config_list.add_argument("--promising", action="store_true")
@@ -226,10 +279,26 @@ def build_parser() -> argparse.ArgumentParser:
     sample = sub.add_parser("sample")
     sample_sub = sample.add_subparsers(dest="sample_command", required=True)
     sample_create = sample_sub.add_parser("create")
-    sample_create.add_argument("--method", required=True, choices=["random", "coverage"])
+    sample_create.add_argument("--method", required=True, choices=["random", "coverage", "d-optimal", "bayesian"])
     sample_create.add_argument("--size", required=True, type=int)
     sample_create.add_argument("--seed", type=int)
     sample_create.add_argument("--strength", type=int, default=2)
+    sample_create.add_argument("--features", choices=["main-effects", "main-plus-pairwise"], default="main-effects")
+    sample_create.add_argument("--prior-precision", type=float, default=1.0)
+    sample_create.add_argument("--surrogate", help="Fitted model id required by Bayesian sampling.")
+    sample_create.add_argument("--acquisition", choices=["thompson", "ucb", "uncertainty"], default="thompson")
+    sample_create.add_argument("--exploration", type=float, default=1.0)
+    sample_create.add_argument("--diversity", type=float, default=0.2)
+    sample_create.add_argument(
+        "--candidate-pool",
+        type=int,
+        help="Bounded implicit feasible candidate pool for coverage, D-optimal, or Bayesian selection.",
+    )
+    sample_create.add_argument(
+        "--max-attempts",
+        type=int,
+        help="Maximum uniform Cartesian draws used to find feasible candidates.",
+    )
     sample_create.add_argument("--human", action="store_true")
     sample_list = sample_sub.add_parser("list")
     sample_list.add_argument("--human", action="store_true")
@@ -243,6 +312,22 @@ def build_parser() -> argparse.ArgumentParser:
     sample_export.add_argument("sample_id")
     sample_export.add_argument("--path", required=True)
     sample_export.add_argument("--human", action="store_true")
+
+    model = sub.add_parser("model")
+    model_sub = model.add_subparsers(dest="model_command", required=True)
+    model_fit = model_sub.add_parser("fit")
+    model_fit.add_argument("--assessment", required=True, nargs="+")
+    model_fit.add_argument("--criterion", required=True)
+    model_fit.add_argument("--features", choices=["main-effects", "main-plus-pairwise"], default="main-effects")
+    model_fit.add_argument("--prior-precision", type=float, default=1.0)
+    model_fit.add_argument("--prediction-pool", type=int, default=10_000)
+    model_fit.add_argument("--max-attempts", type=int)
+    model_fit.add_argument("--human", action="store_true")
+    model_list = model_sub.add_parser("list")
+    model_list.add_argument("--human", action="store_true")
+    model_show = model_sub.add_parser("show")
+    model_show.add_argument("model_id")
+    model_show.add_argument("--human", action="store_true")
 
     report = sub.add_parser("report")
     report_sub = report.add_subparsers(dest="report_command", required=True)
@@ -272,14 +357,41 @@ def build_parser() -> argparse.ArgumentParser:
         default=1,
         help="Independent draws per stakeholder (for a within-segment consistency check).",
     )
+    utility_build.add_argument(
+        "--criteria",
+        help="Comma-separated criterion ids or names; omit for legacy overall utility.",
+    )
+    utility_build.add_argument(
+        "--rationale",
+        choices=["none", "all"],
+        default="all",
+        help="Collect no rationale or a rationale for every score.",
+    )
+    utility_build.add_argument(
+        "--batch-size",
+        type=int,
+        help="Maximum configurations per independently runnable EDSL jobs package.",
+    )
     utility_build.add_argument("--human", action="store_true")
     utility_analyze = utility_sub.add_parser("analyze")
     utility_analyze.add_argument("assessment_id")
     utility_analyze.add_argument("--human", action="store_true")
     utility_ingest = utility_sub.add_parser("ingest")
     utility_ingest.add_argument("assessment_id")
-    utility_ingest.add_argument("--results", required=True)
+    utility_ingest.add_argument("--results", required=True, nargs="+")
     utility_ingest.add_argument("--human", action="store_true")
+    utility_plot = utility_sub.add_parser("plot")
+    utility_plot.add_argument("assessment_id")
+    utility_plot.add_argument("--type", choices=["pareto"], required=True)
+    utility_plot.add_argument("--x", required=True)
+    utility_plot.add_argument("--y", required=True)
+    utility_plot.add_argument("--output", required=True)
+    utility_plot.add_argument("--human", action="store_true")
+    utility_portfolio = utility_sub.add_parser("portfolio")
+    utility_portfolio.add_argument("assessment_id")
+    utility_portfolio.add_argument("--criteria", required=True)
+    utility_portfolio.add_argument("--size", required=True, type=int)
+    utility_portfolio.add_argument("--human", action="store_true")
 
     return parser
 
@@ -343,6 +455,8 @@ def run(args: argparse.Namespace) -> Any:
                     "surviving": 0,
                     "promising": 0,
                     "samples": 0,
+                    "criteria": 0,
+                    "models": 0,
                     "utility_assessments": 0,
                 },
             }
@@ -358,6 +472,13 @@ def run(args: argparse.Namespace) -> Any:
             return store.stakeholders()
         if args.stakeholders_command == "rm":
             return remove_stakeholder(store, args.name)
+    if args.command == "criteria":
+        if args.criteria_command == "add":
+            return add_criterion(store, args.name, args.question, args.direction, args.weight)
+        if args.criteria_command == "list":
+            return store.criteria()
+        if args.criteria_command == "rm":
+            return remove_criterion(store, args.name)
     if args.command == "dim":
         if args.dim_command == "add":
             return add_dimension(store, args.name, values_arg(args.values))
@@ -377,9 +498,11 @@ def run(args: argparse.Namespace) -> Any:
             return store.cca()
         if args.cca_command == "gaps":
             return cca_gaps(store)
+        if args.cca_command == "plot":
+            return plot_cca(store, args.output, args.mode, args.cell_size)
     if args.command == "config":
         if args.config_command == "generate":
-            return generate_configs(store)
+            return generate_configs(store, args.max_configs)
         if args.config_command == "list":
             configs = store.configs()
             if args.promising:
@@ -396,7 +519,39 @@ def run(args: argparse.Namespace) -> Any:
             return config_stats(store)
     if args.command == "sample":
         if args.sample_command == "create":
-            return create_sample(store, args.method, args.size, args.seed, args.strength)
+            if args.method in {"random", "coverage"}:
+                return create_sample(
+                    store,
+                    args.method,
+                    args.size,
+                    args.seed,
+                    args.strength,
+                    args.candidate_pool,
+                    args.max_attempts,
+                )
+            if args.method == "d-optimal":
+                return create_d_optimal_sample(
+                    store,
+                    args.size,
+                    args.features,
+                    args.seed,
+                    args.prior_precision,
+                    args.candidate_pool,
+                    args.max_attempts,
+                )
+            if not args.surrogate:
+                raise ZwickyError("Bayesian sampling requires --surrogate <model-id>")
+            return create_bayesian_sample(
+                store,
+                args.size,
+                args.surrogate,
+                args.acquisition,
+                args.exploration,
+                args.diversity,
+                args.seed,
+                args.candidate_pool,
+                args.max_attempts,
+            )
         if args.sample_command == "list":
             return [
                 {
@@ -414,6 +569,21 @@ def run(args: argparse.Namespace) -> Any:
             return sample_stats(store, args.sample_id)
         if args.sample_command == "export":
             return export_sample(store, args.sample_id, args.path)
+    if args.command == "model":
+        if args.model_command == "fit":
+            return fit_bayesian_model(
+                store,
+                args.assessment,
+                args.criterion,
+                args.features,
+                args.prior_precision,
+                args.prediction_pool,
+                args.max_attempts,
+            )
+        if args.model_command == "list":
+            return model_manifests(store)
+        if args.model_command == "show":
+            return find_model(store, args.model_id)
     if args.command == "report":
         if args.report_command == "guide":
             return report_guidance(store)
@@ -431,11 +601,20 @@ def run(args: argparse.Namespace) -> Any:
                 mode=args.mode,
                 scale=args.scale,
                 replicates=args.replicates,
+                rationale=args.rationale,
+                batch_size=args.batch_size,
+                criterion_refs=values_arg(args.criteria),
             )
         if args.utility_command == "ingest":
             return ingest_utility_results(store, args.assessment_id, args.results)
         if args.utility_command == "analyze":
             return analyze_utility_results(store, args.assessment_id)
+        if args.utility_command == "plot":
+            return plot_pareto(store, args.assessment_id, args.x, args.y, args.output)
+        if args.utility_command == "portfolio":
+            return select_frontier_portfolio(
+                store, args.assessment_id, values_arg(args.criteria), args.size
+            )
     raise ZwickyError("Unhandled command")
 
 
