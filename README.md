@@ -138,10 +138,15 @@ zwicky -C <project-dir> report template
 
 zwicky -C <project-dir> edsl build
 
-zwicky -C <project-dir> utility build --sample <sample-id> [--scale 7] [--criteria criterion-a,criterion-b]
+zwicky -C <project-dir> utility build --sample <sample-id> [--scale 7] [--criteria criterion-a,criterion-b] [--instruction TEXT] [--rationale-question TEXT] [--low-label TEXT] [--high-label TEXT]
 zwicky -C <project-dir> utility build --all-configs [--scale 7] [--batch-size 250] [--rationale none|all]
 zwicky -C <project-dir> utility ingest <utility-id> --results <results.ep> [<more-results.ep> ...]
 zwicky -C <project-dir> utility analyze <utility-id>
+zwicky -C <project-dir> utility preview <utility-id> [--examples 2] [--output preview.json]
+zwicky -C <project-dir> utility compare <utility-id> --configs <id-a> <id-b> [<id-c> ...] [--output comparison.json]
+zwicky -C <project-dir> utility disagreement <utility-id> [--limit 20] [--output disagreement.json]
+zwicky -C <project-dir> utility sensitivity <utility-id> [--criteria a,b,c] [--draws 1000] [--seed 123] [--output sensitivity.json]
+zwicky -C <project-dir> utility shortlist <utility-id> --criteria a,b,c --size 6 [--output shortlist.json]
 zwicky -C <project-dir> utility plot <utility-id> --type pareto --x <criterion> --y <criterion> --output pareto.svg
 zwicky -C <project-dir> utility portfolio <utility-id> --criteria a,b,c --size 8
 ```
@@ -211,6 +216,24 @@ its own study structure, normally `writeup/report.md`.
 zwicky report guide
 zwicky report template
 ```
+
+The text passed to `criteria add --question` is the exact valuation question
+placed before each configuration. `utility build` supplies smart defaults for
+the shared agent instruction, rationale prompt, and direction-aware endpoint
+labels. Override them when the study needs more specific framing:
+
+```bash
+zwicky utility build --sample sample-a1b2c3d4 \
+  --criteria purchase-intent \
+  --instruction "Evaluate each concept as a weekday lunch purchase." \
+  --rationale-question "What primarily explains your {criterion} score?" \
+  --low-label "Definitely would not buy" \
+  --high-label "Definitely would buy"
+```
+
+`{criterion}` in `--rationale-question` expands to the criterion's display
+name. The resolved prompt settings are stored in `manifest.json` and contribute
+to the assessment ID, so changing the wording creates a distinct assessment.
 
 `report guide` returns writing rules, available evidence, recommended sections,
 and EP-agent study layout expectations. `report template` returns a Markdown
@@ -446,6 +469,31 @@ Utility artifacts are stored under
 - `scores.jsonl`: normalized long-form twin/configuration scores
 - `ranking.jsonl`: the complete configuration ranking
 - `analysis.json`: top 100 configurations, completion statistics, stakeholder summaries, and value rollups
+
+After analysis, build a structured evidence handoff for the separate agent that
+writes the final report:
+
+```bash
+zwicky utility preview utility-a1b2c3d4
+zwicky utility compare utility-a1b2c3d4 --configs config-a config-b config-c
+zwicky utility disagreement utility-a1b2c3d4
+zwicky utility sensitivity utility-a1b2c3d4 \
+  --criteria purchase-intent,operational-complexity,novelty \
+  --draws 1000 --seed 123
+zwicky utility shortlist utility-a1b2c3d4 \
+  --criteria purchase-intent,operational-complexity,novelty --size 6
+zwicky guide
+zwicky report guide
+```
+
+These commands persist JSON under
+`.zwicky/utility/assessments/<utility-id>/decision/`. The preview records exact
+rendered prompts and execution counts; comparison creates side-by-side concept
+cards; disagreement identifies the largest stakeholder gaps; sensitivity
+reports win share and rank range across sampled weights; and shortlist records
+an explained, morphologically diverse selection from the Pareto frontier.
+Zwicky exposes these artifacts to the report-writing agent through `guide` and
+`report guide` but does not write the narrative report.
 
 The calling agent should use `analysis.json` plus `zwicky report template` to
 write the final narrative into its study report.

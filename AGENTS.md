@@ -94,6 +94,50 @@ zwicky -C <project-dir> utility ingest <utility-id> --results <results.ep>
 zwicky -C <project-dir> utility analyze <utility-id>
 ```
 
+After analysis, follow `zwicky guide` to create the decision handoff. The normal
+sequence is:
+
+```bash
+zwicky -C <project-dir> utility preview <utility-id>
+zwicky -C <project-dir> utility compare <utility-id> \
+  --configs <id-a> <id-b> <id-c>
+zwicky -C <project-dir> utility disagreement <utility-id>
+zwicky -C <project-dir> utility sensitivity <utility-id> \
+  --criteria a,b,c --draws 1000 --seed 123
+zwicky -C <project-dir> utility shortlist <utility-id> \
+  --criteria a,b,c --size 6
+zwicky -C <project-dir> report guide
+```
+
+The artifacts are JSON files under the assessment's `decision/` directory.
+Read the exact paths from `guide.decision_handoff` or
+`report guide.available_evidence.decision_handoff`. Use them as evidence for
+the final report: preview for study provenance, comparison for finalist concept
+cards, disagreement for segment differences, sensitivity for weight stability,
+and shortlist for the explained recommendation set. Zwicky does not write the
+final narrative report.
+
+Before building, inspect the exact criterion questions. The text supplied with
+`criteria add --question` is the valuation prompt shown for every
+configuration. Zwicky provides defaults for the shared agent instruction,
+rationale prompt, and scale endpoints; override them when the research design
+requires specific wording:
+
+```bash
+zwicky -C <project-dir> utility build \
+  --sample <sample-id> \
+  --criteria purchase-intent \
+  --instruction "Evaluate each concept as a weekday lunch purchase." \
+  --rationale-question "What primarily explains your {criterion} score?" \
+  --low-label "Definitely would not buy" \
+  --high-label "Definitely would buy"
+```
+
+Treat prompt wording as part of the assessment design. Report non-default
+wording, and do not compare assessment rounds as though they used an identical
+instrument when their prompt settings differ. The resolved settings are stored
+in the utility manifest.
+
 For exhaustive digital-twin scoring, configurations are EDSL scenarios and
 Zwicky creates one job per agent/configuration pair. Use shards when the full
 space is large, and omit rationales for a cheap first-pass screen:

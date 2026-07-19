@@ -121,10 +121,15 @@ zwicky report template
 
 zwicky edsl build
 
-zwicky utility build --sample <sample-id> [--scale 7]
-zwicky utility build --all-configs [--scale 7]
+zwicky utility build --sample <sample-id> [--scale 7] [--instruction TEXT] [--rationale-question TEXT] [--low-label TEXT] [--high-label TEXT]
+zwicky utility build --all-configs [--scale 7] [--instruction TEXT] [--rationale-question TEXT] [--low-label TEXT] [--high-label TEXT]
 zwicky utility ingest <utility-id> --results <results.ep>
 zwicky utility analyze <utility-id>
+zwicky utility preview <utility-id> [--examples 2] [--output preview.json]
+zwicky utility compare <utility-id> --configs <id-a> <id-b> [<id-c> ...]
+zwicky utility disagreement <utility-id> [--limit 20]
+zwicky utility sensitivity <utility-id> [--criteria a,b,c] [--draws 1000] [--seed 123]
+zwicky utility shortlist <utility-id> --criteria a,b,c --size 6
 ```
 
 All commands emit JSON by default; add `--human` for readable text. Values can be
@@ -188,6 +193,14 @@ numeric utility scale and provides a rationale.
 generated feasible configuration instead of a sample. The build result includes
 a `run_command` such as `edsl run <jobs.ep> --output <results.ep>`.
 
+Criterion questions are stored verbatim and become the primary linear-scale
+valuation prompts. Utility builds provide default agent instructions, rationale
+wording, and direction-aware endpoint labels. `--instruction`,
+`--rationale-question`, `--low-label`, and `--high-label` override those shared
+defaults. `{criterion}` in a rationale prompt expands to the criterion display
+name. Resolved prompt settings are persisted in the assessment manifest and are
+included in assessment identity.
+
 The primary execution boundary is agent-owned: the driving agent runs the
 returned EDSL command directly in the environment where credentials, remote
 inference choices, waiting, retries, and UI-specific workflows are already
@@ -203,6 +216,7 @@ Each assessment stores:
 - `jobs.ep` — EDSL jobs package
 - `results.ep` — EDSL results saved by the driving agent and recorded with `utility ingest`
 - `analysis.json` — built-in Zwicky analysis after `utility analyze`
+- `decision/*.json` — prompt preview, finalist comparison, stakeholder disagreement, weight sensitivity, and explained shortlist artifacts for the report-writing handoff
 
 `zwicky utility analyze` summarizes mean utility by configuration,
 stakeholder-specific top configurations, and value-level rollups. `zwicky

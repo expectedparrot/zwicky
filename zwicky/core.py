@@ -18,6 +18,15 @@ from .methodology import cli_reference, guide_for_phase, interaction_guidance, m
 
 VERDICTS = {"incompatible", "tension", "ok"}
 MAX_MATERIALIZED_CONFIGS = 100_000
+DEFAULT_UTILITY_AGENT_INSTRUCTION = (
+    "You are evaluating product or feature configurations from the perspective "
+    "of the stakeholder described in your traits. Assign utility ratings by "
+    "considering usefulness, willingness to adopt, feasibility concerns, and "
+    "strategic value for that stakeholder. Explain tradeoffs plainly."
+)
+DEFAULT_UTILITY_RATIONALE_QUESTION = (
+    "Explain your {criterion} rating. Name the main drivers and tradeoffs."
+)
 
 
 class ZwickyError(Exception):
@@ -804,6 +813,7 @@ def utility_assessment_id(
     rationale: str = "all",
     batch_size: int | None = None,
     criterion_ids: list[str] | None = None,
+    prompt_settings: dict[str, Any] | None = None,
 ) -> str:
     payload = {
         "mode": mode,
@@ -815,6 +825,7 @@ def utility_assessment_id(
         "rationale": rationale,
         "batch_size": batch_size,
         "criterion_ids": criterion_ids or [],
+        "prompt_settings": prompt_settings or {},
     }
     digest = hashlib.sha1(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
     return f"utility-{digest[:8]}"
@@ -832,7 +843,10 @@ def find_utility_assessment(store: Store, assessment_ref: str) -> dict[str, Any]
 
 
 def stakeholder_agent_list(
-    store: Store, stakeholders: list[dict[str, Any]], replicates: int = 1
+    store: Store,
+    stakeholders: list[dict[str, Any]],
+    replicates: int = 1,
+    instruction: str | None = None,
 ) -> Any:
     try:
         from edsl import Agent, AgentList
@@ -869,7 +883,11 @@ def stakeholder_agent_list(
                 loaded = AgentList.git.load(source)
             except Exception as exc:
                 raise ZwickyError(f"Could not load AgentList for stakeholder {stakeholder['id']}: {exc}") from exc
-            agents.extend(_expand(list(loaded), stakeholder["id"]))
+            loaded_agents = list(loaded)
+            if instruction is not None:
+                for agent in loaded_agents:
+                    agent.instruction = instruction
+            agents.extend(_expand(loaded_agents, stakeholder["id"]))
             continue
         base = Agent(
             name=stakeholder["id"],
@@ -879,12 +897,7 @@ def stakeholder_agent_list(
                 "stakeholder_description": stakeholder["description"],
                 "stakeholder_kind": stakeholder.get("kind", "stakeholder"),
             },
-            instruction=(
-                "You are evaluating product or feature configurations from the perspective "
-                "of the stakeholder described in your traits. Assign utility ratings by "
-                "considering usefulness, willingness to adopt, feasibility concerns, and "
-                "strategic value for that stakeholder. Explain tradeoffs plainly."
-            ),
+            instruction=instruction or DEFAULT_UTILITY_AGENT_INSTRUCTION,
         )
         agents.extend(_expand([base], stakeholder["id"]))
     return AgentList(agents)
@@ -913,6 +926,10 @@ def build_utility_assessment(
     rationale: str = "all",
     batch_size: int | None = None,
     criterion_refs: list[str] | None = None,
+    instruction: str | None = None,
+    rationale_question: str | None = None,
+    low_label: str | None = None,
+    high_label: str | None = None,
 ) -> dict[str, Any]:
     if mode != "rate":
         raise ZwickyError("Only utility mode 'rate' is currently supported")
@@ -924,6 +941,14 @@ def build_utility_assessment(
         raise ZwickyError("batch-size must be at least 1")
     if scale < 2:
         raise ZwickyError("Utility scale must be at least 2")
+    for option, value in {
+        "instruction": instruction,
+        "rationale-question": rationale_question,
+        "low-label": low_label,
+        "high-label": high_label,
+    }.items():
+        if value is not None and not value.strip():
+            raise ZwickyError(f"--{option} cannot be empty")
     try:
         from edsl import Jobs, QuestionFreeText, QuestionLinearScale, Scenario, ScenarioList, Survey
     except ImportError as exc:
@@ -938,7 +963,12 @@ def build_utility_assessment(
 
     labels = value_name_map(store.dimensions())
     criteria = selected_criteria(store, criterion_refs)
-    agents = stakeholder_agent_list(store, stakeholders, replicates=replicates)
+    agents = stakeholder_agent_list(
+        store,
+        stakeholders,
+        replicates=replicates,
+        instruction=instruction,
+    )
     scenarios = ScenarioList(
         [
             Scenario(
@@ -967,33 +997,58 @@ def build_utility_assessment(
         }
     ]
     questions = []
+    resolved_criterion_prompts = []
     for criterion in question_specs:
         criterion_id = criterion["id"]
-        low_label = "very low" if criterion["direction"] == "maximize" else "very favorable"
-        high_label = "very high" if criterion["direction"] == "maximize" else "very unfavorable"
+        effective_low_label = low_label or (
+            "very low" if criterion["direction"] == "maximize" else "very favorable"
+        )
+        effective_high_label = high_label or (
+            "very high" if criterion["direction"] == "maximize" else "very unfavorable"
+        )
         questions.append(
             QuestionLinearScale(
                 question_name=criterion_id,
                 question_text=f'{criterion["question"]}\n\n{{{{ config_description }}}}',
                 question_options=list(range(1, scale + 1)),
-                option_labels={1: low_label, scale: high_label},
+                option_labels={1: effective_low_label, scale: effective_high_label},
                 include_comment=rationale == "all",
             )
         )
         if rationale == "all":
+            rationale_text = rationale_question or DEFAULT_UTILITY_RATIONALE_QUESTION
+            rationale_text = rationale_text.replace("{criterion}", criterion["name"])
             questions.append(
                 QuestionFreeText(
                     question_name=f"rationale_{criterion_id}",
                     question_text=(
-                        f'Explain your {criterion["name"]} rating. Name the main drivers and tradeoffs.\n\n'
-                        "{{ config_description }}"
+                        f"{rationale_text}\n\n{{{{ config_description }}}}"
                     ),
                 )
             )
+        else:
+            rationale_text = None
+        resolved_criterion_prompts.append(
+            {
+                "criterion_id": criterion_id,
+                "question": criterion["question"],
+                "rationale_question": rationale_text,
+                "low_label": effective_low_label,
+                "high_label": effective_high_label,
+            }
+        )
     survey = Survey(questions, name="zwicky_configuration_utility")
 
     stakeholder_ids = [stakeholder["id"] for stakeholder in stakeholders]
     config_ids = [cfg["id"] for cfg in configs]
+    prompt_settings = {
+        "instruction": instruction or DEFAULT_UTILITY_AGENT_INSTRUCTION,
+        "rationale_question": rationale_question or DEFAULT_UTILITY_RATIONALE_QUESTION,
+        "low_label": low_label,
+        "high_label": high_label,
+        "scale_labels_use_direction_defaults": low_label is None and high_label is None,
+        "resolved_criteria": resolved_criterion_prompts,
+    }
     assessment_id = utility_assessment_id(
         mode,
         scale,
@@ -1004,6 +1059,7 @@ def build_utility_assessment(
         rationale,
         batch_size,
         [criterion["id"] for criterion in question_specs],
+        prompt_settings,
     )
     assessment_dir = utility_assessment_dir(store, assessment_id)
     assessment_dir.mkdir(parents=True, exist_ok=True)
@@ -1044,6 +1100,7 @@ def build_utility_assessment(
         "rationale": rationale,
         "batch_size": batch_size,
         "criteria": question_specs,
+        "prompt_settings": prompt_settings,
         "source": source,
         "agent_list": agent_save["path"],
         "scenario_list": scenario_save["path"],
@@ -1588,6 +1645,59 @@ def value_name_map(dimensions: list[dict[str, Any]]) -> dict[str, str]:
     }
 
 
+def decision_handoff_summary(store: Store) -> dict[str, Any]:
+    assessments = []
+    for manifest in store.utility_assessments():
+        assessment_dir = utility_assessment_dir(store, manifest["id"])
+        decision_dir = assessment_dir / "decision"
+        artifacts = sorted(str(path) for path in decision_dir.glob("*.json")) if decision_dir.exists() else []
+        artifact_names = [Path(path).name for path in artifacts]
+        analysis_path = assessment_dir / "analysis.json"
+        ranking = read_jsonl(assessment_dir / "ranking.jsonl") if analysis_path.exists() else []
+        criteria = [row["id"] for row in manifest.get("criteria", [])]
+        criteria_arg = ",".join(criteria)
+        top_ids = [row["config_id"] for row in ranking[:3]]
+        missing_commands = []
+        if "preview.json" not in artifact_names:
+            missing_commands.append(f"zwicky utility preview {manifest['id']} --human")
+        if not analysis_path.exists():
+            if manifest.get("ingested_results"):
+                missing_commands.append(f"zwicky utility analyze {manifest['id']}")
+            else:
+                missing_commands.extend(manifest.get("run_commands", []))
+                missing_commands.append(
+                    f"zwicky utility ingest {manifest['id']} --results <results.ep> [<more-results.ep> ...]"
+                )
+        else:
+            if "disagreement.json" not in artifact_names:
+                missing_commands.append(f"zwicky utility disagreement {manifest['id']} --human")
+            if len(criteria) >= 2 and not any(name.startswith("sensitivity-") for name in artifact_names):
+                missing_commands.append(
+                    f"zwicky utility sensitivity {manifest['id']} --criteria {criteria_arg} --human"
+                )
+            if len(top_ids) >= 2 and not any(name.startswith("comparison-") for name in artifact_names):
+                missing_commands.append(
+                    f"zwicky utility compare {manifest['id']} --configs {' '.join(top_ids)} --human"
+                )
+            if len(criteria) >= 2 and not any(name.startswith("shortlist-") for name in artifact_names):
+                missing_commands.append(
+                    f"zwicky utility shortlist {manifest['id']} --criteria {criteria_arg} --size 6 --human"
+                )
+        assessments.append(
+            {
+                "assessment": manifest["id"],
+                "analysis": str(analysis_path) if analysis_path.exists() else None,
+                "decision_artifacts": artifacts,
+                "next_artifact_commands": missing_commands,
+                "ready_for_report_agent": analysis_path.exists() and not missing_commands,
+            }
+        )
+    return {
+        "purpose": "Structured evidence handoff for the separate agent that writes the final report.",
+        "assessments": assessments,
+    }
+
+
 def report_guidance(store: Store) -> dict[str, Any]:
     project = store.project()
     stats = config_stats(store)
@@ -1626,6 +1736,7 @@ def report_guidance(store: Store) -> dict[str, Any]:
             "stakeholders": len(store.stakeholders()),
             "utility_assessments": len(utility_assessments),
             "analyzed_utility_assessments": [assessment["id"] for assessment in analyzed_utility],
+            "decision_handoff": decision_handoff_summary(store),
         },
         "recommended_sections": [
             "Summary",
@@ -1657,6 +1768,11 @@ def report_guidance(store: Store) -> dict[str, Any]:
             "zwicky -C <project-dir> config list --promising",
             "zwicky -C <project-dir> sample list",
             "zwicky -C <project-dir> utility analyze <utility-id>",
+            "zwicky -C <project-dir> utility preview <utility-id>",
+            "zwicky -C <project-dir> utility compare <utility-id> --configs <id-a> <id-b>",
+            "zwicky -C <project-dir> utility disagreement <utility-id>",
+            "zwicky -C <project-dir> utility sensitivity <utility-id> --criteria a,b,c",
+            "zwicky -C <project-dir> utility shortlist <utility-id> --criteria a,b,c --size 6",
             "zwicky -C <project-dir> report template",
         ],
     }
@@ -1686,6 +1802,13 @@ def report_template(store: Store) -> dict[str, Any]:
         for sample in samples
     ) or "- [No assessment sample yet.]"
     utility_lines = "\n".join(f"- `{assessment_id}`: see `.zwicky/utility/assessments/{assessment_id}/analysis.json`" for assessment_id in analyzed) or "- [No ingested utility analysis yet.]"
+    handoff = decision_handoff_summary(store)
+    decision_paths = [
+        path
+        for assessment in handoff["assessments"]
+        for path in assessment["decision_artifacts"]
+    ]
+    decision_lines = "\n".join(f"- `{path}`" for path in decision_paths) or "- [No decision handoff artifacts yet. Follow `zwicky guide`.]"
     template = f"""---
 title: "{project.get('name', 'Feature Design Report')}"
 date: [YYYY-MM-DD]
@@ -1737,7 +1860,11 @@ Utility analyses:
 
 {utility_lines}
 
-[Summarize top-rated configurations, disagreement across stakeholders, value-level patterns, and the rationales behind high and low scores. Do not report unexplained averages without interpretation.]
+Decision handoff artifacts:
+
+{decision_lines}
+
+[Use the comparison, disagreement, sensitivity, and shortlist artifacts to summarize leading configurations, stakeholder differences, weight stability, value-level patterns, and rationales.]
 
 ## Recommended Concepts
 
@@ -1819,6 +1946,18 @@ def guide(store: Store) -> dict[str, Any]:
     elif samples and stakeholders and not utility_assessments:
         phase = "evaluate_utility"
         command = f"zwicky utility build --sample {samples[-1]['id']}"
+    elif utility_assessments:
+        handoff = decision_handoff_summary(store)
+        latest_handoff = handoff["assessments"][-1]
+        if latest_handoff["next_artifact_commands"]:
+            phase = "review_utility"
+            command = latest_handoff["next_artifact_commands"][0]
+        elif not any(cfg.get("promising") for cfg in configs):
+            phase = "select_promising"
+            command = "zwicky config promote <cfg_id>"
+        else:
+            phase = "complete"
+            command = "zwicky report guide"
     elif not any(cfg.get("promising") for cfg in configs):
         phase = "select_promising"
         command = "zwicky config promote <cfg_id>"
@@ -1834,4 +1973,5 @@ def guide(store: Store) -> dict[str, Any]:
         "report_writing": report_writing_guidance(),
         "guidance": guide_for_phase(phase),
         "stats": config_stats(store),
+        "decision_handoff": decision_handoff_summary(store),
     }

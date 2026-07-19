@@ -2,6 +2,18 @@
 
 ## Current Status
 
+Utility assessment prompts are configurable without giving up smart defaults.
+`criteria add --question` remains the exact criterion prompt, while `utility
+build` accepts overrides for the shared agent instruction, rationale question,
+and low/high scale labels. Resolved settings are stored in the manifest and
+included in the assessment ID.
+
+Analyzed assessments now produce a structured decision handoff without writing
+the final report. Preview, comparison, disagreement, weight-sensitivity, and
+explained-shortlist commands persist JSON evidence under each assessment and
+are surfaced by `zwicky guide` and `zwicky report guide` for the downstream
+report-writing agent.
+
 The sampling foundation, model-aware design, and first adaptive evaluation loop
 are implemented. Zwicky now supports categorical main-effects and
 main-plus-pairwise features, regularized greedy D-optimal initial samples,

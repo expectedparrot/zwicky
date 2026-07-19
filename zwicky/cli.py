@@ -36,6 +36,13 @@ from .core import (
     select_frontier_portfolio,
     set_cca,
 )
+from .decision import (
+    compare_configurations,
+    create_shortlist,
+    disagreement_analysis,
+    utility_preview,
+    weight_sensitivity,
+)
 from .methodology import cli_reference, guide_for_phase, interaction_guidance, method_brief, report_writing_guidance
 from .modeling import (
     create_bayesian_sample,
@@ -372,6 +379,25 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="Maximum configurations per independently runnable EDSL jobs package.",
     )
+    utility_build.add_argument(
+        "--instruction",
+        help="Exact shared instruction for the evaluation agents; omit for Zwicky's default.",
+    )
+    utility_build.add_argument(
+        "--rationale-question",
+        help=(
+            "Exact rationale prompt placed before the configuration; "
+            "{criterion} expands to the criterion name."
+        ),
+    )
+    utility_build.add_argument(
+        "--low-label",
+        help="Label for the lowest scale point; omit for the direction-aware default.",
+    )
+    utility_build.add_argument(
+        "--high-label",
+        help="Label for the highest scale point; omit for the direction-aware default.",
+    )
     utility_build.add_argument("--human", action="store_true")
     utility_analyze = utility_sub.add_parser("analyze")
     utility_analyze.add_argument("assessment_id")
@@ -392,6 +418,34 @@ def build_parser() -> argparse.ArgumentParser:
     utility_portfolio.add_argument("--criteria", required=True)
     utility_portfolio.add_argument("--size", required=True, type=int)
     utility_portfolio.add_argument("--human", action="store_true")
+    utility_preview_cmd = utility_sub.add_parser("preview")
+    utility_preview_cmd.add_argument("assessment_id")
+    utility_preview_cmd.add_argument("--examples", type=int, default=2)
+    utility_preview_cmd.add_argument("--output")
+    utility_preview_cmd.add_argument("--human", action="store_true")
+    utility_compare = utility_sub.add_parser("compare")
+    utility_compare.add_argument("assessment_id")
+    utility_compare.add_argument("--configs", nargs="+", required=True)
+    utility_compare.add_argument("--output")
+    utility_compare.add_argument("--human", action="store_true")
+    utility_disagreement = utility_sub.add_parser("disagreement")
+    utility_disagreement.add_argument("assessment_id")
+    utility_disagreement.add_argument("--limit", type=int, default=20)
+    utility_disagreement.add_argument("--output")
+    utility_disagreement.add_argument("--human", action="store_true")
+    utility_sensitivity = utility_sub.add_parser("sensitivity")
+    utility_sensitivity.add_argument("assessment_id")
+    utility_sensitivity.add_argument("--criteria")
+    utility_sensitivity.add_argument("--draws", type=int, default=1000)
+    utility_sensitivity.add_argument("--seed", type=int, default=123)
+    utility_sensitivity.add_argument("--output")
+    utility_sensitivity.add_argument("--human", action="store_true")
+    utility_shortlist = utility_sub.add_parser("shortlist")
+    utility_shortlist.add_argument("assessment_id")
+    utility_shortlist.add_argument("--criteria", required=True)
+    utility_shortlist.add_argument("--size", required=True, type=int)
+    utility_shortlist.add_argument("--output")
+    utility_shortlist.add_argument("--human", action="store_true")
 
     return parser
 
@@ -604,6 +658,10 @@ def run(args: argparse.Namespace) -> Any:
                 rationale=args.rationale,
                 batch_size=args.batch_size,
                 criterion_refs=values_arg(args.criteria),
+                instruction=args.instruction,
+                rationale_question=args.rationale_question,
+                low_label=args.low_label,
+                high_label=args.high_label,
             )
         if args.utility_command == "ingest":
             return ingest_utility_results(store, args.assessment_id, args.results)
@@ -614,6 +672,29 @@ def run(args: argparse.Namespace) -> Any:
         if args.utility_command == "portfolio":
             return select_frontier_portfolio(
                 store, args.assessment_id, values_arg(args.criteria), args.size
+            )
+        if args.utility_command == "preview":
+            return utility_preview(store, args.assessment_id, args.examples, args.output)
+        if args.utility_command == "compare":
+            return compare_configurations(store, args.assessment_id, args.configs, args.output)
+        if args.utility_command == "disagreement":
+            return disagreement_analysis(store, args.assessment_id, args.limit, args.output)
+        if args.utility_command == "sensitivity":
+            return weight_sensitivity(
+                store,
+                args.assessment_id,
+                values_arg(args.criteria),
+                args.draws,
+                args.seed,
+                args.output,
+            )
+        if args.utility_command == "shortlist":
+            return create_shortlist(
+                store,
+                args.assessment_id,
+                values_arg(args.criteria),
+                args.size,
+                args.output,
             )
     raise ZwickyError("Unhandled command")
 

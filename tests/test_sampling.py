@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import subprocess
 import sys
@@ -13,10 +14,16 @@ from zwicky.core import (
     build_utility_assessment,
     create_sample,
     generate_configs,
+    guide,
     iter_feasible_configs,
     report_template,
     set_cca,
     ZwickyError,
+)
+from zwicky.decision import (
+    create_shortlist,
+    utility_preview,
+    weight_sensitivity,
 )
 
 
@@ -225,6 +232,107 @@ def test_utility_assessment_shards_scenario_jobs(tmp_path: Path) -> None:
     assert (assessment_path / "jobs-0002.ep").exists()
 
 
+def test_utility_prompt_overrides_are_persisted_and_written_to_edsl(tmp_path: Path) -> None:
+    from edsl import AgentList, Survey
+
+    project, store = build_small_project(tmp_path)
+    run_cli(
+        project,
+        "stakeholders",
+        "add",
+        "--name",
+        "Customer",
+        "--description",
+        "Buyer choosing a weekday lunch.",
+    )
+    run_cli(
+        project,
+        "criteria",
+        "add",
+        "Purchase intent",
+        "--question",
+        "At a price of $8, how likely are you to buy this for lunch?",
+    )
+    sample = create_sample(store, "coverage", size=2, seed=29)
+    instruction = "Evaluate each concept as a weekday lunch purchase."
+    rationale_question = "What primarily explains your {criterion} score?"
+    assessment = run_cli(
+        project,
+        "utility",
+        "build",
+        "--sample",
+        sample["id"],
+        "--criteria",
+        "purchase_intent",
+        "--instruction",
+        instruction,
+        "--rationale-question",
+        rationale_question,
+        "--low-label",
+        "Definitely would not buy",
+        "--high-label",
+        "Definitely would buy",
+    )
+
+    assert assessment["prompt_settings"]["instruction"] == instruction
+    assert assessment["prompt_settings"]["rationale_question"] == rationale_question
+    assert assessment["prompt_settings"]["scale_labels_use_direction_defaults"] is False
+    assert assessment["prompt_settings"]["resolved_criteria"] == [
+        {
+            "criterion_id": "purchase_intent",
+            "question": "At a price of $8, how likely are you to buy this for lunch?",
+            "rationale_question": "What primarily explains your Purchase intent score?",
+            "low_label": "Definitely would not buy",
+            "high_label": "Definitely would buy",
+        }
+    ]
+    assessment_path = project / ".zwicky" / "utility" / "assessments" / assessment["id"]
+    agents = AgentList.git.load(assessment_path / "agent_list.ep")
+    survey = Survey.git.load(assessment_path / "survey.ep")
+    assert agents[0].instruction == instruction
+    assert survey.questions[0].question_text == (
+        "At a price of $8, how likely are you to buy this for lunch?\n\n"
+        "{{ config_description }}"
+    )
+    assert survey.questions[0].option_labels == {
+        1: "Definitely would not buy",
+        7: "Definitely would buy",
+    }
+    assert survey.questions[1].question_text == (
+        "What primarily explains your Purchase intent score?\n\n"
+        "{{ config_description }}"
+    )
+
+
+def test_utility_prompt_defaults_remain_direction_aware(tmp_path: Path) -> None:
+    from edsl import Survey
+
+    project, store = build_small_project(tmp_path)
+    run_cli(project, "stakeholders", "add", "--name", "Operator", "--description", "Operator")
+    run_cli(
+        project,
+        "criteria",
+        "add",
+        "Complexity",
+        "--question",
+        "How operationally complex is this configuration?",
+        "--direction",
+        "minimize",
+    )
+    sample = create_sample(store, "random", size=2, seed=31)
+    assessment = build_utility_assessment(
+        store,
+        sample_ref=sample["id"],
+        criterion_refs=["complexity"],
+    )
+    assessment_path = project / ".zwicky" / "utility" / "assessments" / assessment["id"]
+    survey = Survey.git.load(assessment_path / "survey.ep")
+    assert survey.questions[0].option_labels == {1: "very favorable", 7: "very unfavorable"}
+    assert survey.questions[1].question_text.startswith(
+        "Explain your Complexity rating. Name the main drivers and tradeoffs."
+    )
+
+
 def test_utility_analysis_and_report_from_results(tmp_path: Path) -> None:
     project, store = build_small_project(tmp_path)
     run_cli(
@@ -402,3 +510,113 @@ def test_multi_criterion_pareto_plot_and_portfolio(tmp_path: Path) -> None:
     )
     assert portfolio["size"] == 2
     assert all(item["frontier"] for item in portfolio["configurations"])
+
+
+def test_decision_handoff_artifacts_cover_full_utility_loop(tmp_path: Path) -> None:
+    project, store = build_small_project(tmp_path)
+    for name, description in (
+        ("Buyers", "Customers choosing a product."),
+        ("Operators", "Operators responsible for delivery."),
+    ):
+        run_cli(project, "stakeholders", "add", "--name", name, "--description", description)
+    run_cli(
+        project,
+        "criteria",
+        "add",
+        "Appeal",
+        "--question",
+        "How appealing is this configuration?",
+        "--weight",
+        "2",
+    )
+    run_cli(
+        project,
+        "criteria",
+        "add",
+        "Effort",
+        "--question",
+        "How much operational effort does this require?",
+        "--direction",
+        "minimize",
+    )
+    sample = create_sample(store, "coverage", size=4, seed=37)
+    assessment = build_utility_assessment(
+        store,
+        sample_ref=sample["id"],
+        criterion_refs=["appeal", "effort"],
+        rationale="all",
+    )
+    preview = utility_preview(store, assessment["id"], examples=2)
+    assert preview["expected_interviews"] == 8
+    assert preview["expected_numeric_scores"] == 16
+    assert len(preview["examples"]) == 2
+    assert "How appealing" in preview["examples"][0]["questions"][0]["rendered_question"]
+    assert Path(preview["artifact"]).exists()
+
+    config_ids = assessment["configuration_ids"]
+    buyer_scores = [(7, 5), (6, 2), (3, 1), (5, 6)]
+    operator_scores = [(3, 6), (5, 2), (4, 1), (2, 7)]
+
+    class FakeResults:
+        def to_dicts(self):
+            rows = []
+            for stakeholder, scores in (("Buyers", buyer_scores), ("Operators", operator_scores)):
+                for config_id, (appeal, effort) in zip(config_ids, scores):
+                    rows.append(
+                        {
+                            "scenario.config_id": config_id,
+                            "answer.appeal": appeal,
+                            "answer.rationale_appeal": f"{stakeholder} appeal reason",
+                            "answer.effort": effort,
+                            "answer.rationale_effort": f"{stakeholder} effort reason",
+                            "agent.stakeholder_name": stakeholder,
+                            "agent.agent_name": stakeholder.lower(),
+                        }
+                    )
+            return rows
+
+    analyze_utility_results(store, assessment["id"], results=FakeResults())
+    comparison = run_cli(
+        project,
+        "utility",
+        "compare",
+        assessment["id"],
+        "--configs",
+        *config_ids[:2],
+    )
+    assert len(comparison["configurations"]) == 2
+    assert comparison["differing_dimensions"]
+    assert set(comparison["configurations"][0]["stakeholder_scores"]) == {"Buyers", "Operators"}
+
+    disagreement = run_cli(
+        project,
+        "utility",
+        "disagreement",
+        assessment["id"],
+        "--limit",
+        "3",
+    )
+    assert len(disagreement["most_divisive"]) == 3
+    assert disagreement["most_divisive"][0]["stakeholder_range"] > 0
+
+    sensitivity = weight_sensitivity(
+        store,
+        assessment["id"],
+        ["appeal", "effort"],
+        draws=200,
+        seed=41,
+    )
+    assert math.isclose(sum(row["win_share"] for row in sensitivity["configurations"]), 1, abs_tol=1e-5)
+    assert all(row["best_rank"] <= row["worst_rank"] for row in sensitivity["configurations"])
+
+    shortlist = create_shortlist(store, assessment["id"], ["appeal", "effort"], size=2)
+    assert shortlist["size"] == 2
+    assert shortlist["configurations"][0]["why_included"]
+    assert shortlist["configurations"][1]["minimum_distance_to_earlier_selection"] is not None
+    decision_dir = project / ".zwicky" / "utility" / "assessments" / assessment["id"] / "decision"
+    assert {"preview.json", "disagreement.json"}.issubset({path.name for path in decision_dir.iterdir()})
+    guided = guide(store)
+    handoff = guided["decision_handoff"]["assessments"][0]
+    assert handoff["ready_for_report_agent"] is True
+    assert handoff["next_artifact_commands"] == []
+    assert len(handoff["decision_artifacts"]) == 5

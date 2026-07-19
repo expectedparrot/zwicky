@@ -22,7 +22,7 @@
     .equation{overflow-x:auto;margin:22px 0;padding:18px 22px;text-align:center;background:#f0eee7;border-left:4px solid var(--accent);font:18px/1.6 "Cambria Math",Cambria,Georgia,serif}.equation .sub{display:block;color:var(--muted);font:13px/1.4 Inter,system-ui,sans-serif}
     .callout{margin:24px 0;padding:18px 22px;background:var(--soft);border-left:5px solid var(--accent);border-radius:4px}.callout.warning{background:var(--amber-soft);border-color:var(--amber)}.callout.danger{background:var(--red-soft);border-color:var(--red)}.callout.blue{background:#e8efff;border-color:var(--blue)}
     table{width:100%;margin:20px 0 28px;border-collapse:collapse;font:14px/1.45 Inter,system-ui,sans-serif}th,td{padding:11px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}th{color:#173a3a;background:#eeece5;font-weight:750}tr:hover td{background:#faf8f0}
-    figure{margin:30px 0 36px;padding:20px;background:var(--panel);border:1px solid var(--rule);border-radius:8px}figure svg{display:block;width:100%;height:auto}figcaption{margin-top:14px;color:var(--muted);font:13px/1.45 Inter,system-ui,sans-serif}
+    figure{margin:30px 0 36px;padding:20px;background:var(--panel);border:1px solid var(--rule);border-radius:8px}figure svg{display:block;width:100%;height:auto}.pareto-embed{display:block;width:100%;height:auto;aspect-ratio:900/620;border:0}figcaption{margin-top:14px;color:var(--muted);font:13px/1.45 Inter,system-ui,sans-serif}
     .cca-scroll{overflow-x:auto;padding:4px}.cca-matrix{width:auto;min-width:720px;margin:0;border-collapse:collapse;table-layout:fixed}.cca-matrix th,.cca-matrix td{padding:0;border:1px solid #777;background:#f8f9f5}.cca-matrix tr:hover td{background:inherit}.cca-matrix .corner{width:290px;border:0;background:#fff}.cca-matrix .dim-top{height:38px;text-align:center;background:#bbb;font-weight:800;border-color:#333}.cca-matrix .value-top{width:42px;height:145px;vertical-align:bottom;background:#fff}.cca-matrix .value-top span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);padding:8px 0;font-weight:500}.cca-matrix .row-dim{width:130px;padding:10px;background:#bbb;font-weight:800;border-color:#333}.cca-matrix .row-value{width:160px;padding:8px 10px;background:#fff;font-weight:500}.cca-matrix .cross{width:42px;height:42px;text-align:center;font:800 20px Inter,system-ui,sans-serif}.cca-matrix .masked{background:#ccc}.cca-matrix .tension{background:#ffb300}.cca-matrix .incompatible{background:#ef5350}.cca-matrix .ok{background:#80cbc4}.cca-matrix .section-left{border-left:2.5px solid #303030}.cca-matrix tr.section-top>*{border-top:2.5px solid #303030}.cca-legend{display:flex;flex-wrap:wrap;gap:18px;margin:15px 4px 0;font:12px Inter,system-ui,sans-serif}.cca-key{display:inline-flex;align-items:center;gap:7px}.cca-swatch{width:18px;height:18px;border:1px solid #666}
     .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:var(--measure)}.card{padding:18px;background:var(--panel);border:1px solid var(--rule);border-radius:8px}.card h4{margin-top:0}.chapter-number{color:var(--accent);font-size:.55em;vertical-align:.35em}
     footer{margin-top:90px;padding-top:28px;color:var(--muted);border-top:2px solid var(--ink);font:13px/1.5 Inter,system-ui,sans-serif}
@@ -120,14 +120,14 @@ zwicky -C hot-dog cca plot --output writeup/cca.svg --mode assessment</code></pr
       <div id="cca-demo" class="cca-scroll" role="img" aria-label="Value-level triangular cross-consistency matrix"></div>
       <figcaption>Every white or colored square is an actual cross-value cell. Gray blocks are same-dimension or duplicate comparisons. Hover over a judgment for its recorded reason.</figcaption>
     </figure>
-    <div class="callout danger"><strong>Do not use incompatibility as a dislike button.</strong> If a pair is merely costly, unusual, or difficult, record a tension or leave preference to scoring.</div>
+    <p>Reserve <em>incompatible</em> for combinations that cannot coherently coexist. Costly, unusual, or difficult pairs belong under <em>tension</em> or later preference scoring.</p>
   </section>
 
   <section id="feasible">
     <h2><span class="chapter-number">04</span> Feasible configurations</h2>
     <div class="equation">F = {c ∈ Ω : no pair in c belongs to I}<span class="sub">I is the set of incompatible value pairs.</span></div>
     <p>Zwicky can materialize F with early pruning: as soon as a partial configuration contains an incompatible pair, its remaining branch is abandoned. Materialization means constructing the surviving records in memory and writing them to <code>.zwicky/configs.jsonl</code>.</p>
-    <div class="callout danger"><strong>Hard materialization boundary.</strong> Zwicky refuses to generate more than 100,000 configurations. It reads only one record beyond the requested limit to detect overflow, writes nothing when the limit is exceeded, and directs the user to implicit sampling. Early pruning reduces impossible branches; it does not make billions of feasible records safe to store.</div>
+    <div class="callout"><strong>Materialization limit.</strong> Zwicky generates at most 100,000 configurations. It reads one record beyond the requested limit to detect overflow and writes nothing when the limit is exceeded. Larger spaces remain available through implicit sampling.</div>
     <pre><code>zwicky -C hot-dog config generate
 # Optional lower ceiling; the hard ceiling is always 100,000:
 zwicky -C hot-dog config generate --max-configs 10000
@@ -160,7 +160,7 @@ zwicky -C hot-dog config list --human</code></pre>
     <p>The “D” refers to the <strong>determinant</strong> of a statistical model’s information matrix. The name is less important than the idea. If every sampled Veggie sausage also uses a Gluten-free bun, the resulting scores cannot tell us whether an observed change came from Veggie or Gluten-free. Those two effects are confounded. A D-optimal design seeks a set of configurations in which the feature columns vary independently enough to separate their effects.</p>
     <p>For a main-effects model, it tries to create informative contrasts such as Classic versus Pretzel while varying the other choices across the batch. For a main-plus-pairwise model, it must also distinguish interactions—for example, whether Pretzel has an extra benefit specifically when paired with Beef. Each proposed configuration is encoded as a row of model features. The algorithm repeatedly adds the row that most enlarges the model’s information volume.</p>
     <div class="callout"><strong>Concrete example.</strong> With a four-run budget, four concepts that vary bun and sausage independently—Classic/Beef, Classic/Veggie, Pretzel/Beef, and Pretzel/Veggie—can estimate both bun and sausage differences. Choosing Classic/Beef twice and Pretzel/Veggie twice cannot cleanly separate the bun effect from the sausage effect. D-optimality favors the first pattern.</div>
-    <p>D-optimal does <em>not</em> mean “the best products.” No scores are needed, and it does not predict winners. It means “a useful set of experiments for the feature model named in <code>--features</code>.” If the real world contains important three-way interactions but the model contains only main effects, the design will not optimize learning about those omitted interactions.</p>
+    <p>D-optimality selects a useful set of experiments for the feature model named in <code>--features</code>; it does not rank products. A main-effects design targets main effects, while a main-plus-pairwise design also targets two-way interactions.</p>
     <h4>Bayesian: learn, then adapt the next batch</h4>
     <p>Bayesian sampling begins only after some configurations have scores. Zwicky fits a surrogate—a deliberately simpler approximation to the expensive scoring process—and calculates both a predicted score and uncertainty for unevaluated candidates. An acquisition policy then ranks candidates. It may favor predicted winners (exploitation), uncertain regions (exploration), or a mixture.</p>
     <p>For example, after twelve hot dogs are scored, the surrogate may predict that Pretzel + Beef concepts are strong but already well understood, while Gluten-free + Veggie concepts have uncertain outcomes. A high-exploration policy samples the uncertain region; a high-exploitation policy refines the promising Pretzel + Beef region. This method can become efficient over several rounds, but early model errors can steer later samples, so results and uncertainty should be reviewed between rounds.</p>
@@ -184,12 +184,116 @@ zwicky sample create --method d-optimal \
   --size 100 --seed 123
 zwicky sample stats sample-123 --human</code></pre>
     <p>Random sampling selects directly from accepted implicit draws. Coverage, D-optimal, and Bayesian methods first draw a bounded feasible candidate pool and then optimize within that pool. Their result is therefore conditional on the pool; increasing <code>--candidate-pool</code> improves search breadth while increasing time and memory.</p>
-    <div class="callout warning"><strong>Tradeoff to surface.</strong> “Large space” is not itself a reason to sample. Ten thousand cheap digital-twin scores may be simpler than a sophisticated sampler. State the evaluation budget that made sampling worthwhile.</div>
+    <p>The choice between exhaustive scoring and sampling depends on evaluation cost. When ten thousand scores are inexpensive, exhaustive evaluation may be simpler; higher per-configuration costs make sampling more valuable.</p>
   </section>
 
   <section id="twins">
     <h2><span class="chapter-number">06</span> Parallel digital-twin scoring</h2>
-    <p>A twin is an EDSL agent or imported AgentList. Zwicky creates one scenario per configuration and one job per agent–configuration pair. With A agents and N configurations there are A×N jobs; criterion questions live inside each job.</p>
+    <p>After defining and sampling the feasible design space, we still need evidence about which complete configurations may work well. In this workflow, we ask <strong>AI-generated synthetic personas</strong> to evaluate them. Each persona is instructed to answer from a specified stakeholder perspective—for example, a price-sensitive customer, a street-cart operator, or a traditional hot-dog buyer. We call these simulated evaluators <em>digital twins</em>.</p>
+    <h3>What Expected Parrot and EDSL do</h3>
+    <p><a href="https://www.expectedparrot.com/" target="_blank" rel="noopener">Expected Parrot</a> develops tools for research with AI agents and human respondents. Its open-source <a href="https://docs.expectedparrot.com/en/latest/" target="_blank" rel="noopener">Expected Parrot Domain-Specific Language (EDSL)</a> is a Python framework for defining questions, surveys, personas, language models, scenarios, and reproducible results. Zwicky designs the morphological assessment; EDSL turns that design into executable AI interviews.</p>
+    <table><thead><tr><th>EDSL object</th><th>Meaning in this tutorial</th><th>Hot-dog example</th></tr></thead><tbody>
+      <tr><td><strong>Agent</strong></td><td>One synthetic respondent. Its traits or persona tell the language model whose perspective to simulate.</td><td>“A budget-conscious commuter buying lunch from a street cart.”</td></tr>
+      <tr><td><strong>AgentList</strong></td><td>A collection of agents evaluated together. It may be created from Zwicky stakeholders or imported from an existing <code>.ep</code> package.</td><td>Twenty commuter personas plus ten food-service operator personas.</td></tr>
+      <tr><td><strong>Scenario</strong></td><td>The changing context inserted into otherwise identical questions. Zwicky makes each complete configuration a scenario.</td><td>Classic bun + Veggie sausage + Onions + Street cart.</td></tr>
+      <tr><td><strong>Question</strong></td><td>A typed prompt with a validated answer format, such as a 1–7 scale or free text.</td><td>Purchase intent on a seven-point scale.</td></tr>
+      <tr><td><strong>Survey</strong></td><td>The set of criterion and rationale questions asked for every scenario.</td><td>Purchase intent, novelty, complexity, and reasons.</td></tr>
+      <tr><td><strong>Jobs package</strong></td><td>The executable combination of a Survey, AgentList, ScenarioList, and language model settings. EDSL expands it into individual AI interviews.</td><td>All selected personas × all sampled hot dogs.</td></tr>
+      <tr><td><strong>Results</strong></td><td>The structured responses plus provenance such as agent, scenario, question, and model.</td><td>One persona’s scores and explanations for one hot dog.</td></tr>
+    </tbody></table>
+    <p>An <code>.ep</code> file is a saved EDSL artifact. It is not a prose prompt pasted into a chat window: it is a reusable package describing the agents, questions, scenarios, or executable jobs so the assessment can be inspected, run, saved, and analyzed consistently.</p>
+    <h3>What question does an AI persona answer?</h3>
+    <p>First define criteria with questions that a respondent can answer from the information shown. Zwicky inserts the complete configuration description beneath each criterion question. For example:</p>
+    <div class="card"><h4>Question as presented for one interview</h4><p><strong>Stakeholder description:</strong> A budget-conscious commuter who buys quick weekday lunches.</p><p><strong>Question:</strong> How likely would you be to purchase this configuration?</p><p><strong>Configuration ID:</strong> config-a1b2c3d4</p><p><strong>Values:</strong><br>• Pretzel<br>• Veggie<br>• Slaw<br>• Street cart</p><p><strong>Known tensions:</strong><br>• No recorded tensions.</p><p><strong>Answer:</strong> Select 1–7, where 1 is very low and 7 is very high.</p><p><strong>Follow-up:</strong> Explain your Purchase intent rating. Name the main drivers and tradeoffs.</p></div>
+    <p>Zwicky represents that interview with ordinary EDSL objects. The following abbreviated Python shows the generated question text and object relationships:</p>
+    <pre><code>from edsl import (
+    Agent, AgentList, Jobs,
+    QuestionFreeText, QuestionLinearScale,
+    Scenario, ScenarioList, Survey,
+)
+
+agents = AgentList([
+    Agent(
+        name="budget-commuters",
+        traits={
+            "stakeholder_id": "budget-commuters",
+            "stakeholder_name": "Budget commuters",
+            "stakeholder_description": (
+                "Budget-conscious commuters who buy quick weekday lunches."
+            ),
+            "stakeholder_kind": "customer segment",
+        },
+        instruction=(
+            "You are evaluating product or feature configurations from "
+            "the perspective of the stakeholder described in your traits."
+        ),
+    )
+])
+
+configurations = ScenarioList([
+    Scenario({
+        "config_id": "config-a1b2c3d4",
+        "config_description": (
+            "Configuration ID: config-a1b2c3d4\n\n"
+            "Values:\n- Pretzel\n- Veggie\n- Slaw\n- Street cart\n\n"
+            "Known tensions:\n- No recorded tensions."
+        ),
+    })
+])
+
+purchase_intent = QuestionLinearScale(
+    question_name="purchase_intent",
+    question_text=(
+        "How likely would you be to purchase this configuration?\n\n"
+        "{{ config_description }}"
+    ),
+    question_options=[1, 2, 3, 4, 5, 6, 7],
+    option_labels={1: "very low", 7: "very high"},
+    include_comment=True,
+)
+
+purchase_reason = QuestionFreeText(
+    question_name="rationale_purchase_intent",
+    question_text=(
+        "Explain your Purchase intent rating. "
+        "Name the main drivers and tradeoffs.\n\n"
+        "{{ config_description }}"
+    ),
+)
+
+survey = Survey(
+    [purchase_intent, purchase_reason],
+    name="zwicky_configuration_utility",
+)
+
+jobs = Jobs(
+    survey=survey,
+    agents=agents,
+    scenarios=configurations,
+)</code></pre>
+    <p>The <code>{{ config_description }}</code> placeholder is filled from each Scenario at execution time. Adding scenarios repeats the same questions for every selected configuration; adding agents repeats them for every persona. The Jobs object is therefore the complete executable study design.</p>
+    <p>The persona, question wording, scale anchors, and configuration description define the evaluation context. “How likely would you be to purchase this for a weekday lunch at the stated price?” identifies a perspective, behavior, and occasion. Include price as a dimension or scenario field when the question refers to it.</p>
+    <h3>Customizing the evaluation wording</h3>
+    <p>The text supplied to <code>criteria add --question</code> is used verbatim as the primary valuation question. Zwicky supplies defaults for the shared agent instruction, rationale question, and scale endpoint labels. Each can be overridden when building the assessment:</p>
+    <pre><code>zwicky -C hot-dog utility build \
+  --sample sample-123 \
+  --criteria purchase-intent \
+  --instruction "Evaluate each concept as a weekday lunch purchase." \
+  --rationale-question "What primarily explains your {criterion} score?" \
+  --low-label "Definitely would not buy" \
+  --high-label "Definitely would buy"</code></pre>
+    <p><code>{criterion}</code> expands to the criterion’s display name, so the example becomes “What primarily explains your Purchase intent score?” The configuration description is appended automatically. These resolved settings are saved in the assessment manifest and contribute to its ID; two assessments with different wording are separate artifacts.</p>
+    <h3>How the scoring experiment is assembled</h3>
+    <ol>
+      <li><strong>Register perspectives.</strong> Add stakeholder descriptions or import a previously constructed EDSL AgentList. Several agents per segment can represent varied synthetic personas; repeating an identical vague persona is not equivalent to recruiting more people.</li>
+      <li><strong>Select configurations.</strong> Use all feasible configurations when affordable, or a random, coverage, D-optimal, or adaptive sample.</li>
+      <li><strong>Define criteria.</strong> Each criterion supplies a question, direction (<em>maximize</em> or <em>minimize</em>), and optional weight.</li>
+      <li><strong>Build artifacts.</strong> Zwicky writes the AgentList, ScenarioList, Survey, and one or more Jobs packages.</li>
+      <li><strong>Run AI interviews.</strong> EDSL sends the appropriate persona, question, and configuration to a language model and records the structured response.</li>
+      <li><strong>Ingest and analyze.</strong> Zwicky joins responses back to configuration and stakeholder IDs, checks completion, computes criterion summaries, and retains rationales and disagreement.</li>
+    </ol>
+    <div class="equation">evaluation units = agents × configurations<span class="sub">Questions are asked within each agent–configuration interview. With A agents, N configurations, and K scored criteria, expect A×N interviews and A×N×K numeric scores.</span></div>
+    <p>For example, 12 personas evaluating 40 sampled configurations produce 480 agent–configuration interviews. With three criteria, that is 1,440 numeric ratings, plus rationale responses if requested. EDSL can schedule these interviews asynchronously.</p>
     <pre><code>zwicky -C hot-dog stakeholders add \
   --name "Traditionalists" \
   --description "Buyers who prefer familiar combinations and value." \
@@ -199,30 +303,83 @@ zwicky -C hot-dog utility build \
   --all-configs \
   --criteria purchase-intent,operational-complexity,novelty \
   --rationale none --batch-size 250</code></pre>
-    <p>The returned <code>run_commands</code> contains independently runnable shards:</p>
+    <p><code>utility build</code> does not call a language model. It creates the assessment packages and returns commands for running them. A batch size of 250 places at most 250 configuration scenarios in each independently runnable shard. Sharding makes large runs easier to parallelize, retry, and ingest incrementally; it does not change the questions or scoring logic.</p>
+    <h3>The execution handoff: <code>edsl run</code></h3>
+    <p>The returned <code>run_commands</code> contain independently runnable shards:</p>
     <pre><code>edsl run jobs-0001.ep --output results-0001.ep
 edsl run jobs-0002.ep --output results-0002.ep
 
 zwicky utility ingest utility-123 \
   --results results-0001.ep results-0002.ep
 zwicky utility analyze utility-123</code></pre>
-    <div class="callout"><strong>Execution boundary.</strong> Zwicky builds, ingests, and analyzes EDSL artifacts. The calling agent owns credentials, remote execution, waiting, retries, and final report writing.</div>
-    <p>For a large screen use <code>--rationale none</code>. Reassess finalists with <code>--rationale all</code> to separate ranking throughput from qualitative explanation.</p>
+    <div class="callout blue"><strong><code>edsl run</code> is the execution step.</strong> The preceding Zwicky commands modify local project state and assemble the study. Running <code>edsl run jobs-0001.ep</code> loads the saved agents, scenarios, and survey; selects the configured or default language model; executes the AI interviews; and writes an EDSL Results package. This step requires the relevant EDSL/Expected Parrot or model-provider credentials and can consume inference credits or incur model-provider cost.</div>
+    <p>The <code>--output results-0001.ep</code> argument gives the completed Results package an explicit path. Zwicky does not execute this command automatically: the person or calling agent running the study controls model selection, credentials, execution mode, retries, and timing. Once every shard has a result package, <code>zwicky utility ingest</code> imports them and <code>zwicky utility analyze</code> calculates the comparisons.</p>
+    <h3>How ratings become comparisons</h3>
+    <p>On a seven-point maximize criterion such as purchase intent, 1 means very low and 7 means very high. On a minimize criterion such as operational complexity, the response scale describes increasing complexity, so Zwicky reverses it for composite summaries: a raw 2 becomes an oriented 6. Raw scores remain available. Zwicky then reports means by configuration and stakeholder, disagreement, completion, value-level patterns, rationales, and—when several criteria are present—Pareto trade-offs.</p>
+    <p>The analysis includes the number and diversity of agents, completion rates, dispersion across personas, model and prompt provenance, and written rationales. Consistent questions and evaluation conditions make configurations directly comparable; replication helps characterize small score differences.</p>
+    <p>For a large first-pass screen use <code>--rationale none</code> to reduce token use and latency. Reassess a smaller set of finalists with <code>--rationale all</code>; the explanations can reveal missing assumptions, unexpected interactions, and reasons that an average score conceals.</p>
   </section>
 
   <section id="criteria">
     <h2><span class="chapter-number">07</span> Multiple criteria</h2>
-    <p>Criteria evaluate complete configurations and therefore live outside the morphological box. Each has a direction and optional weight:</p>
+    <h3>Dimensions describe; criteria evaluate</h3>
+    <p>A morphological <em>dimension</em> is a choice used to construct a configuration: bun, sausage, topping, or service style. A <em>criterion</em> is a question used to evaluate the completed configuration: purchase intent, operational complexity, novelty, margin, accessibility, or deployment time. Dimensions define what a concept <em>is</em>; criteria measure how it <em>performs</em>.</p>
+    <p>This separation matters because the same value can help one objective and hurt another. Premium plated service might raise purchase appeal while also increasing operational complexity. Combining those judgments into the morphological box would hide the trade-off. Zwicky instead preserves one score per criterion and configuration.</p>
+    <div class="equation">configuration → one complete concept<br>criterion → one evaluative question about that concept</div>
+    <h3>Defining the questions</h3>
+    <p>Each criterion has four fields:</p>
+    <table><thead><tr><th>Field</th><th>Purpose</th><th>Example</th></tr></thead><tbody>
+      <tr><td><strong>Name</strong></td><td>Human-readable label used in tables and plots.</td><td>Purchase intent</td></tr>
+      <tr><td><strong>Question</strong></td><td>Exact valuation prompt presented before the complete configuration.</td><td>How likely would you be to purchase this configuration?</td></tr>
+      <tr><td><strong>Direction</strong></td><td>Whether larger raw values are better (<code>maximize</code>) or worse (<code>minimize</code>).</td><td>Maximize intent; minimize complexity.</td></tr>
+      <tr><td><strong>Weight</strong></td><td>Relative contribution to the optional composite summary.</td><td>Purchase intent receives weight 2.</td></tr>
+    </tbody></table>
     <pre><code>zwicky criteria add "Purchase intent" \
   --question "How likely would you be to purchase this configuration?" \
   --direction maximize --weight 2
 
 zwicky criteria add "Operational complexity" \
   --question "How operationally complex is this configuration?" \
-  --direction minimize --weight 1</code></pre>
-    <p>For a 1…L scale, a minimize criterion is oriented as L+1−y. The composite is:</p>
+  --direction minimize --weight 1
+
+zwicky criteria add "Novelty" \
+  --question "How novel and differentiated is this configuration?" \
+  --direction maximize --weight 1
+
+zwicky criteria list --human</code></pre>
+    <p>The question should name the construct being rated and provide enough context for a consistent judgment. “How good is this?” collapses several ideas into one response. Purchase intent, operational complexity, and novelty produce separate answers that can later be compared, weighted, or plotted.</p>
+    <h3>What gets scored</h3>
+    <p>When the assessment is built with three criteria, every agent–configuration interview contains three linear-scale questions. On a seven-point scale, one synthetic commuter evaluating one hot dog might return:</p>
+    <table><thead><tr><th>Criterion</th><th>Direction</th><th>Raw answer</th><th>Interpretation</th></tr></thead><tbody>
+      <tr><td>Purchase intent</td><td>maximize</td><td>6</td><td>High stated likelihood of purchase.</td></tr>
+      <tr><td>Operational complexity</td><td>minimize</td><td>2</td><td>Relatively low complexity.</td></tr>
+      <tr><td>Novelty</td><td>maximize</td><td>5</td><td>Moderately differentiated.</td></tr>
+    </tbody></table>
+    <p>If 12 agents evaluate the same concept, Zwicky retains all 12 answers and computes a mean for each criterion. It also keeps stakeholder-specific means, dispersion, and rationales, so the aggregate can be traced back to the individual evaluations.</p>
+    <div class="equation">ȳ<sub>ck</sub> = (1/A) Σ<sub>a=1</sub><sup>A</sup> y<sub>ack</sub><span class="sub">Mean score for configuration c and criterion k across A agents.</span></div>
+    <p>The assessment selects criteria explicitly:</p>
+    <pre><code>zwicky utility build \
+  --sample sample-123 \
+  --criteria purchase-intent,operational-complexity,novelty \
+  --scale 7</code></pre>
+    <p>Omitting <code>--criteria</code> creates a single default “Overall utility” question. Explicit criteria are more useful when the decision contains recognizable trade-offs.</p>
+    <h3>Putting maximize and minimize criteria on one orientation</h3>
+    <p>Purchase intent and novelty already point upward: 7 is better than 1. Complexity points downward: 1 is better than 7. Zwicky preserves the raw answer, then reverses minimize criteria when calculating a composite. For a scale from 1 through L:</p>
+    <div class="equation">o(y)=y &nbsp; for maximize<br>o(y)=L+1−y &nbsp; for minimize</div>
+    <p>On a seven-point scale, an operational-complexity mean of 2.5 becomes an oriented value of 8−2.5=5.5. A complexity mean of 6 becomes an oriented value of 2. After orientation, larger numbers consistently mean better performance.</p>
+    <h3>What weights do</h3>
+    <p>The composite score is a weighted average of the oriented criterion means:</p>
     <div class="equation">U(c) = [Σ<sub>k</sub> w<sub>k</sub>o<sub>k</sub>(ȳ<sub>ck</sub>)] / [Σ<sub>k</sub>w<sub>k</sub>]<span class="sub">o(y)=y for maximize and L+1−y for minimize.</span></div>
-    <p>Weights affect the summary ranking, not Pareto membership. Raw criterion means remain available for later reweighting.</p>
+    <p>With weights 2 for purchase intent, 1 for complexity, and 1 for novelty, a one-point change in purchase intent contributes twice as much to the numerator as a one-point change in either other criterion. Dividing by the total weight keeps the composite on the original 1–7 scale.</p>
+    <h4>Worked comparison</h4>
+    <table><thead><tr><th>Concept</th><th>Intent ↑</th><th>Complexity ↓</th><th>Oriented complexity ↑</th><th>Novelty ↑</th><th>Weighted composite</th></tr></thead><tbody>
+      <tr><td>A</td><td>6.2</td><td>2.5</td><td>5.5</td><td>3.8</td><td>(2×6.2 + 5.5 + 3.8)/4 = <strong>5.43</strong></td></tr>
+      <tr><td>B</td><td>5.6</td><td>1.8</td><td>6.2</td><td>5.9</td><td>(2×5.6 + 6.2 + 5.9)/4 = <strong>5.83</strong></td></tr>
+      <tr><td>C</td><td>6.5</td><td>5.5</td><td>2.5</td><td>6.2</td><td>(2×6.5 + 2.5 + 6.2)/4 = <strong>5.43</strong></td></tr>
+    </tbody></table>
+    <p>Concept B ranks first under these weights because its low complexity and high novelty compensate for lower purchase intent. Increasing the purchase-intent weight could change that order. Zwicky therefore retains the raw criterion means so alternative weights can be examined without rerunning the interviews.</p>
+    <h3>Composite ranking versus Pareto reasoning</h3>
+    <p>A composite answers: “Which configuration scores highest under these particular weights?” Pareto analysis asks a different question: “Which configurations remain efficient without specifying exchange rates between criteria?” Weights affect the composite ranking but do not affect Pareto membership. The next chapter uses the separate criterion means to construct that frontier.</p>
   </section>
 
   <section id="pareto">
@@ -243,6 +400,21 @@ zwicky criteria add "Operational complexity" \
 zwicky utility portfolio utility-123 \
   --criteria purchase-intent,operational-complexity,novelty \
   --size 8</code></pre>
+    <h3>Worked Pareto plots</h3>
+    <p>The following charts are generated by the worked demos using <code>zwicky utility plot</code>. Colored, labeled points lie on the frontier; gray points are dominated for the two displayed criteria. Hover over a point to see its configuration ID, full morphological values, and criterion scores.</p>
+    <figure>
+      <object class="pareto-embed" type="image/svg+xml" data="assets/hot-dog-pareto.svg" aria-label="Hot-dog Pareto frontier for purchase intent and operational complexity">
+        <a href="assets/hot-dog-pareto.svg">Open the hot-dog Pareto plot</a>
+      </object>
+      <figcaption><strong>Product example:</strong> purchase intent versus operational complexity. Moving right improves purchase intent; moving toward lower complexity improves operations. The frontier preserves the efficient compromises between them.</figcaption>
+    </figure>
+    <figure>
+      <object class="pareto-embed" type="image/svg+xml" data="assets/shelter-pareto.svg" aria-label="Shelter-policy Pareto frontier for deployment time and equity">
+        <a href="assets/shelter-pareto.svg">Open the shelter Pareto plot</a>
+      </object>
+      <figcaption><strong>Policy example:</strong> deployment time versus equity. This frontier shows how the same method applies when both axes represent public-policy criteria rather than product attributes.</figcaption>
+    </figure>
+    <p>Pareto membership is specific to the criteria on the axes. Replotting purchase intent against novelty, or protection against program cost, can produce a different frontier. The portfolio command extends this idea to three or more selected criteria before choosing a morphologically diverse set of finalists.</p>
     <p>Portfolio selection begins with the highest composite-scoring frontier point, then favors morphological Hamming distance. This reduces near-duplicates.</p>
   </section>
 
@@ -254,7 +426,7 @@ zwicky utility portfolio utility-123 \
     <p>A main-plus-pairwise model also includes cross-dimension interactions:</p>
     <div class="equation">x<sub>ab</sub>(c) = 𝟙(v<sub>a</sub>∈c)·𝟙(v<sub>b</sub>∈c)</div>
     <p>The example has 54 pair features and 67 nominal features total. This can represent “Pretzel works particularly well with Slaw,” but requires more evidence.</p>
-    <div class="callout warning"><strong>Model tradeoff.</strong> Main effects are efficient and interpretable but miss interactions. Pairwise models capture richer structure but become prior-driven when observations are sparse. Neither represents arbitrary three-way discontinuities.</div>
+    <p>Main effects are efficient and interpretable. Pairwise models capture richer structure and require more observations. Three-way and higher-order patterns require correspondingly richer feature models.</p>
   </section>
 
   <section id="doptimal">
@@ -270,32 +442,70 @@ zwicky utility portfolio utility-123 \
   --candidate-pool 10000 \
   --prior-precision 1 \
   --size 200 --seed 123 --human</code></pre>
-    <p>The artifact reports feature count, rank, rows per feature, determinant gain, value coverage, pair coverage, and underdetermination warnings.</p>
-    <div class="callout warning"><strong>Read the diagnostics, not just the label.</strong> A 30-row D-optimal design cannot fully identify hundreds of pairwise coefficients merely because it is called optimal. “Optimal” means best according to this objective among the candidates considered; it does not remove the need for an adequate evaluation budget.</div>
-    <div class="callout"><strong>Interpret comparatively.</strong> Determinant gain is comparable only for the same feature schema and prior. Pair coverage answers a different question: whether visible feasible value pairs are exercised.</div>
+    <p>The artifact reports feature count, rank, rows per feature, determinant gain, value coverage, pair coverage, and underdetermination diagnostics.</p>
+    <p>Sample size determines how much of the feature model can be identified: a 30-row design cannot fully estimate hundreds of pairwise coefficients. Determinant gain is comparable for designs using the same feature schema and prior, while pair coverage reports how many feasible value pairs are exercised.</p>
   </section>
 
   <section id="bayes">
     <h2><span class="chapter-number">11</span> Bayesian linear surrogate</h2>
-    <p>For one criterion, Zwicky fits:</p>
+    <h3>Why fit a surrogate?</h3>
+    <p>Suppose 80 of several thousand feasible hot dogs have received purchase-intent scores. We could simply rank those 80, but that says nothing about the unscored configurations. A <em>surrogate</em> is a fast statistical approximation to the expensive evaluator. It learns patterns from scored configurations, predicts scores for new ones, and attaches uncertainty to each prediction.</p>
+    <p>The surrogate does not call the digital twins again. It operates on the data already returned by the utility assessment. For one criterion at a time, Zwicky takes each configuration’s mean score as the target <em>y</em> and its categorical feature row as <em>x</em>. With main effects, the prediction is an intercept plus contributions from the selected morphological values:</p>
+    <div class="equation">predicted score = intercept + bun effect + sausage effect + topping effect + service effect</div>
+    <p>With <code>main-plus-pairwise</code>, the prediction can also include terms such as Pretzel × Slaw. These interaction terms let a combination perform differently from the sum of its individual value effects.</p>
+    <h3>A small numerical example</h3>
+    <p>Consider an illustrative fitted main-effects model:</p>
+    <table><thead><tr><th>Term active for this configuration</th><th>Estimated contribution</th></tr></thead><tbody>
+      <tr><td>Intercept</td><td>3.4</td></tr>
+      <tr><td>Pretzel bun</td><td>+0.5</td></tr>
+      <tr><td>Veggie sausage</td><td>−0.2</td></tr>
+      <tr><td>Slaw topping</td><td>+0.4</td></tr>
+      <tr><td>Street-cart service</td><td>+0.1</td></tr>
+      <tr><td><strong>Predicted purchase intent</strong></td><td><strong>4.2</strong></td></tr>
+    </tbody></table>
+    <p>The arithmetic is 3.4 + 0.5 − 0.2 + 0.4 + 0.1 = 4.2. If Pretzel × Slaw has a +0.3 interaction in a pairwise model, the prediction becomes 4.5. Zwicky’s full categorical encoding uses regularization and a generalized inverse, so individual coefficients are best read as a jointly fitted decomposition; configuration-level predictions are the primary output.</p>
+    <p>Now suppose this concept has predicted mean 4.5 and epistemic standard deviation 0.8. Another familiar concept has mean 5.1 and epistemic standard deviation 0.3. The second currently looks stronger; the first is less certain and may be more informative to evaluate. Chapter 12 uses exactly this mean–uncertainty distinction to choose the next batch.</p>
+    <h3>The Bayesian model</h3>
+    <p>Let β contain all intercept, value, and optional pairwise coefficients. Before observing scores, Zwicky places a zero-centered Gaussian prior on β. The prior precision α controls shrinkage: larger α pulls effects more strongly toward zero. Observed scores are modeled as the linear prediction plus Gaussian residual noise with variance σ²:</p>
     <div class="equation">β ~ N(0, α<sup>−1</sup>I), &nbsp;&nbsp; y|β ~ N(Xβ, σ²I)</div>
-    <p>The Gaussian posterior is:</p>
+    <p>After observing the feature matrix X and score vector y, Bayes’ rule produces another Gaussian distribution over the coefficients:</p>
     <div class="equation">Σ = (αI + X<sup>T</sup>X/σ²)<sup>−1</sup><br>μ = ΣX<sup>T</sup>y/σ²</div>
-    <p>For a new configuration x:</p>
+    <p>The posterior mean μ is the fitted coefficient vector. The posterior covariance Σ describes which effects remain uncertain and how their uncertainties move together. Zwicky estimates σ² from the training residuals, with a small floor to keep the model numerically stable.</p>
+    <p>For a new configuration with feature row x:</p>
     <div class="equation">E[y|x]=x<sup>T</sup>μ<br>Var<sub>epistemic</sub>[y|x]=x<sup>T</sup>Σx<br>Var<sub>predictive</sub>[y|x]=x<sup>T</sup>Σx+σ²</div>
-    <p>Epistemic uncertainty describes uncertainty about the fitted surface and can shrink with informative evidence. Noise σ² remains in predictive uncertainty.</p>
+    <p>The predicted mean is the estimated score. <em>Epistemic uncertainty</em> measures uncertainty about the fitted response surface and shrinks when informative configurations are scored. <em>Predictive uncertainty</em> also includes residual variation σ², so it is larger. Acquisition policies use epistemic uncertainty because it identifies where another evaluation can teach the surrogate.</p>
+    <h3>What <code>model fit</code> does</h3>
+    <ol>
+      <li>Read the analyzed configuration means for the selected criterion.</li>
+      <li>Reconstruct the main-effect or main-plus-pairwise feature matrix.</li>
+      <li>Estimate residual noise and calculate the posterior mean and covariance.</li>
+      <li>Draw a bounded implicit pool of feasible configurations without enumerating the full space.</li>
+      <li>Write a predicted mean, epistemic standard deviation, and predictive standard deviation for every configuration in that pool.</li>
+      <li>Save the model parameters, predictions, training IDs, and fit diagnostics as an auditable model artifact.</li>
+    </ol>
     <pre><code>zwicky model fit \
   --assessment utility-initial \
   --criterion purchase-intent \
   --features main-plus-pairwise \
   --prior-precision 1 \
   --prediction-pool 10000 --human</code></pre>
+    <p>Here <code>--prediction-pool 10000</code> means “draw up to 10,000 feasible candidates and predict them,” not “materialize the entire morphological space.” A larger pool gives the subsequent acquisition step a broader search set and requires more feature-matrix memory and computation.</p>
     <p>After a follow-up, pool analyzed assessments:</p>
     <pre><code>zwicky model fit \
   --assessment utility-initial utility-followup \
   --criterion purchase-intent \
   --features main-plus-pairwise</code></pre>
-    <div class="callout danger"><strong>Fit is not truth.</strong> RMSE and R² describe observed scores under this representation. Inspect uncertainty, rows per feature, prior influence, and omitted interactions.</div>
+    <p>Pooling combines scores for configurations evaluated in different rounds and averages repeated scores for the same configuration. Re-fitting updates both predictions and uncertainty before the next acquisition batch.</p>
+    <h3>Reading the output</h3>
+    <table><thead><tr><th>Output</th><th>Interpretation</th></tr></thead><tbody>
+      <tr><td><code>mean</code></td><td>Posterior predicted criterion score for a candidate.</td></tr>
+      <tr><td><code>epistemic_std</code></td><td>Uncertainty about the estimated response surface at that candidate.</td></tr>
+      <tr><td><code>predictive_std</code></td><td>Epistemic uncertainty plus estimated score noise.</td></tr>
+      <tr><td><code>rmse</code></td><td>Typical in-sample residual size, in criterion-scale units.</td></tr>
+      <tr><td><code>r_squared</code></td><td>Fraction of observed score variation represented in-sample.</td></tr>
+      <tr><td><code>rows_per_feature</code></td><td>Training configurations divided by nominal feature count.</td></tr>
+      <tr><td><code>noise_variance</code></td><td>Estimated residual variation not represented by the fitted feature terms.</td></tr>
+    </tbody></table>
   </section>
 
   <section id="acquisition">
@@ -340,7 +550,7 @@ open /tmp/zwicky-demos/hot-dog/writeup/cca.svg
 open /tmp/zwicky-demos/hot-dog/writeup/pareto-purchase-intent-operational-complexity.svg
 python -m json.tool /tmp/zwicky-demos/hot-dog/writeup/adaptive-summary.json</code></pre>
     <p>The demo creates a D-optimal initial batch, synthetic scores, a purchase-intent surrogate, a UCB follow-up with exploration 1.25 and diversity 0.25, a pooled refit, and a separate exhaustive assessment for Pareto plots.</p>
-    <div class="callout warning"><strong>Interpretation.</strong> A point on the purchase–complexity frontier is efficient only for those two synthetic means. Novelty, segment disagreement, missing operational constraints, and the fictional score generator still matter.</div>
+    <p>The plotted frontier uses purchase intent and operational complexity. Adding novelty or segment-specific criteria can change frontier membership.</p>
   </section>
 
   <section id="shelter">
@@ -360,7 +570,32 @@ open /tmp/zwicky-demos/shelter/writeup/pareto-deployment-time-equity.svg</code><
 
   <section id="reporting">
     <h2><span class="chapter-number">15</span> Reporting, judgment, and audit</h2>
-    <p>Zwicky stores evidence and returns structure; it does not write the final report.</p>
+    <p>Zwicky stores evidence and returns structure; a separate agent writes the final report. The bridge between analysis and report writing is a set of focused decision artifacts generated under each utility assessment.</p>
+    <h3>Build the decision handoff</h3>
+    <pre><code>zwicky utility preview utility-123 --examples 2
+
+zwicky utility compare utility-123 \
+  --configs config-a config-b config-c
+
+zwicky utility disagreement utility-123 --limit 20
+
+zwicky utility sensitivity utility-123 \
+  --criteria purchase-intent,operational-complexity,novelty \
+  --draws 1000 --seed 123
+
+zwicky utility shortlist utility-123 \
+  --criteria purchase-intent,operational-complexity,novelty \
+  --size 6</code></pre>
+    <table><thead><tr><th>Artifact</th><th>What it contains</th><th>How the report agent uses it</th></tr></thead><tbody>
+      <tr><td><code>preview.json</code></td><td>Exact rendered questions, agent traits and instructions, scale labels, execution counts, shards, and run commands.</td><td>Describe the assessment design and prompt provenance.</td></tr>
+      <tr><td><code>comparison-*.json</code></td><td>Side-by-side morphological selections, criterion means, composites, stakeholder scores, rationales, differing dimensions, and Pareto status.</td><td>Write readable finalist concept cards and comparisons.</td></tr>
+      <tr><td><code>disagreement.json</code></td><td>Score dispersion and the largest gaps between stakeholder segment means for each configuration and criterion.</td><td>Identify broadly supported and segment-dependent concepts.</td></tr>
+      <tr><td><code>sensitivity-*.json</code></td><td>Baseline rank, win share, mean rank, and best/worst rank across reproducible draws of criterion weights.</td><td>Explain whether the recommendation is stable across priorities.</td></tr>
+      <tr><td><code>shortlist-*.json</code></td><td>An explained selection from the Pareto frontier, beginning with the composite leader and then adding morphologically distinct alternatives.</td><td>Structure the recommended concept set and its principal trade-offs.</td></tr>
+    </tbody></table>
+    <p>These files are written under <code>.zwicky/utility/assessments/&lt;utility-id&gt;/decision/</code>. An optional <code>--output</code> path exports a copy into the calling workflow’s preferred evidence directory.</p>
+    <h3>Let <code>guide</code> manage completeness</h3>
+    <p><code>zwicky guide</code> lists the decision artifacts already present and returns the next missing command. When the handoff is complete, <code>ready_for_report_agent</code> becomes true. The reporting agent then calls:</p>
     <pre><code>zwicky -C &lt;project&gt; report guide
 zwicky -C &lt;project&gt; report template
 
@@ -375,7 +610,7 @@ writeup/report.md</code></pre>
       <tr><td>Coverage and estimated exploitation cost</td><td>Quantifies breadth and score sacrifice.</td></tr>
     </tbody></table>
     <p>Separate facts, assumptions, compatibility judgments, evaluation evidence, model assumptions, acquisition policy, and recommendations. Describe Pareto points as efficient tradeoffs, not universal optima.</p>
-    <div class="callout danger"><strong>Avoid false precision.</strong> A posterior mean of 5.83 is conditional on an encoding, prior, criterion prompt, twin population, and result set. Preserve enough context to challenge every one of those choices.</div>
+    <p>Record the encoding, prior, criterion prompts, twin population, and result set alongside posterior estimates so the analysis can be reproduced and revised.</p>
   </section>
 
   <section id="reference">
@@ -414,15 +649,23 @@ zwicky model show &lt;model-id&gt; --human</code></pre>
 zwicky criteria add &lt;name&gt; --question "..." \
   --direction maximize|minimize --weight &lt;w&gt;
 zwicky utility build --sample &lt;sample-id&gt;|--all-configs \
-  --criteria a,b,c --scale 7 --rationale none|all --batch-size &lt;n&gt;
+  --criteria a,b,c --scale 7 --rationale none|all --batch-size &lt;n&gt; \
+  [--instruction "..."] [--rationale-question "..."] \
+  [--low-label "..."] [--high-label "..."]
 edsl run &lt;jobs.ep&gt; --output &lt;results.ep&gt;
 zwicky utility ingest &lt;utility-id&gt; --results &lt;results.ep&gt; [&lt;more-results&gt; ...]
 zwicky utility analyze &lt;utility-id&gt;
+zwicky utility preview &lt;utility-id&gt; [--examples &lt;n&gt;] [--output preview.json]
+zwicky utility compare &lt;utility-id&gt; --configs &lt;id-a&gt; &lt;id-b&gt; [&lt;id-c&gt; ...]
+zwicky utility disagreement &lt;utility-id&gt; [--limit &lt;n&gt;]
+zwicky utility sensitivity &lt;utility-id&gt; \
+  [--criteria a,b,c] [--draws &lt;n&gt;] [--seed &lt;seed&gt;]
+zwicky utility shortlist &lt;utility-id&gt; --criteria a,b,c --size &lt;n&gt;
 zwicky utility plot &lt;utility-id&gt; --type pareto \
   --x &lt;criterion&gt; --y &lt;criterion&gt; --output pareto.svg
 zwicky utility portfolio &lt;utility-id&gt; --criteria a,b,c --size &lt;n&gt;</code></pre>
   </section>
-  <footer><p><strong>Path discipline:</strong> use <code>zwicky -C &lt;visible-project-directory&gt; …</code>. Do not run commands from inside <code>.zwicky/</code> or edit its bookkeeping files directly.</p><p>The worked demo scores are deterministic synthetic fixtures, not empirical research findings.</p></footer>
+  <footer><p><strong>Path discipline:</strong> use <code>zwicky -C &lt;visible-project-directory&gt; …</code>. Run commands from the visible project directory; <code>.zwicky/</code> contains Zwicky’s internal bookkeeping.</p><p>The worked demos use deterministic score fixtures for reproducibility.</p></footer>
 </article></main>
 <script>
 (function buildCcaDemo(){
