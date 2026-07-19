@@ -19,10 +19,11 @@ from .methodology import cli_reference, guide_for_phase, interaction_guidance, m
 VERDICTS = {"incompatible", "tension", "ok"}
 MAX_MATERIALIZED_CONFIGS = 100_000
 DEFAULT_UTILITY_AGENT_INSTRUCTION = (
-    "You are evaluating product or feature configurations from the perspective "
-    "of the stakeholder described in your traits. Assign utility ratings by "
-    "considering usefulness, willingness to adopt, feasibility concerns, and "
-    "strategic value for that stakeholder. Explain tradeoffs plainly."
+    "Evaluate only the assigned questions for each product or feature configuration. "
+    "Use the perspective, role, and expertise described in your traits. Consumer "
+    "personas should judge preferences as consumers; domain experts should apply "
+    "their professional knowledge to operational, technical, financial, or other "
+    "specialist criteria. Use the full response scale and explain tradeoffs plainly."
 )
 DEFAULT_UTILITY_RATIONALE_QUESTION = (
     "Explain your {criterion} rating. Name the main drivers and tradeoffs."
@@ -294,6 +295,7 @@ def add_criterion(
     question: str,
     direction: str = "maximize",
     weight: float = 1.0,
+    evaluator_refs: list[str] | None = None,
 ) -> dict[str, Any]:
     if direction not in {"maximize", "minimize"}:
         raise ZwickyError("Criterion direction must be maximize or minimize")
@@ -303,6 +305,19 @@ def add_criterion(
     criterion_id = slugify(name).replace("-", "_")
     if any(item["id"] == criterion_id for item in criteria):
         raise ZwickyError(f"Criterion already exists: {criterion_id}")
+    evaluator_ids = []
+    if evaluator_refs:
+        stakeholders = store.stakeholders()
+        for ref in evaluator_refs:
+            ref_id = slugify(ref)
+            matches = [
+                item for item in stakeholders
+                if item["id"] == ref_id or item["name"] == ref
+            ]
+            if len(matches) != 1:
+                raise ZwickyError(f"Unknown evaluator stakeholder: {ref}")
+            if matches[0]["id"] not in evaluator_ids:
+                evaluator_ids.append(matches[0]["id"])
     criterion = {
         "id": criterion_id,
         "name": name,
@@ -310,6 +325,8 @@ def add_criterion(
         "direction": direction,
         "weight": float(weight),
     }
+    if evaluator_ids:
+        criterion["evaluators"] = evaluator_ids
     criteria.append(criterion)
     store.save_criteria(criteria)
     return criterion
@@ -963,11 +980,8 @@ def build_utility_assessment(
 
     labels = value_name_map(store.dimensions())
     criteria = selected_criteria(store, criterion_refs)
-    agents = stakeholder_agent_list(
-        store,
-        stakeholders,
-        replicates=replicates,
-        instruction=instruction,
+    all_agents = stakeholder_agent_list(
+        store, stakeholders, replicates=replicates, instruction=instruction
     )
     scenarios = ScenarioList(
         [
@@ -997,6 +1011,7 @@ def build_utility_assessment(
         }
     ]
     questions = []
+    questions_by_criterion: dict[str, list[Any]] = {}
     resolved_criterion_prompts = []
     for criterion in question_specs:
         criterion_id = criterion["id"]
@@ -1006,7 +1021,7 @@ def build_utility_assessment(
         effective_high_label = high_label or (
             "very high" if criterion["direction"] == "maximize" else "very unfavorable"
         )
-        questions.append(
+        criterion_questions = [
             QuestionLinearScale(
                 question_name=criterion_id,
                 question_text=f'{criterion["question"]}\n\n{{{{ config_description }}}}',
@@ -1014,11 +1029,11 @@ def build_utility_assessment(
                 option_labels={1: effective_low_label, scale: effective_high_label},
                 include_comment=rationale == "all",
             )
-        )
+        ]
         if rationale == "all":
             rationale_text = rationale_question or DEFAULT_UTILITY_RATIONALE_QUESTION
             rationale_text = rationale_text.replace("{criterion}", criterion["name"])
-            questions.append(
+            criterion_questions.append(
                 QuestionFreeText(
                     question_name=f"rationale_{criterion_id}",
                     question_text=(
@@ -1028,16 +1043,59 @@ def build_utility_assessment(
             )
         else:
             rationale_text = None
-        resolved_criterion_prompts.append(
+        questions.extend(criterion_questions)
+        questions_by_criterion[criterion_id] = criterion_questions
+        evaluator_ids = criterion.get("evaluators") or [item["id"] for item in stakeholders]
+        resolved_prompt = {
+            "criterion_id": criterion_id,
+            "question": criterion["question"],
+            "rationale_question": rationale_text,
+            "low_label": effective_low_label,
+            "high_label": effective_high_label,
+        }
+        if criterion.get("evaluators"):
+            resolved_prompt["evaluators"] = evaluator_ids
+        resolved_criterion_prompts.append(resolved_prompt)
+
+    stakeholder_by_id = {item["id"]: item for item in stakeholders}
+    grouped_criteria: dict[tuple[str, ...], list[dict[str, Any]]] = {}
+    for criterion in question_specs:
+        evaluator_ids = tuple(criterion.get("evaluators") or stakeholder_by_id)
+        unknown = [item for item in evaluator_ids if item not in stakeholder_by_id]
+        if unknown:
+            raise ZwickyError(
+                f"Criterion {criterion['id']} references unknown evaluators: {', '.join(unknown)}"
+            )
+        grouped_criteria.setdefault(evaluator_ids, []).append(criterion)
+    panels = []
+    for evaluator_ids, panel_criteria in grouped_criteria.items():
+        panel_stakeholders = [stakeholder_by_id[item] for item in evaluator_ids]
+        panel_agents = stakeholder_agent_list(
+            store, panel_stakeholders, replicates=replicates, instruction=instruction
+        )
+        panel_questions = [
+            question
+            for criterion in panel_criteria
+            for question in questions_by_criterion[criterion["id"]]
+        ]
+        panels.append(
             {
-                "criterion_id": criterion_id,
-                "question": criterion["question"],
-                "rationale_question": rationale_text,
-                "low_label": effective_low_label,
-                "high_label": effective_high_label,
+                "evaluator_ids": list(evaluator_ids),
+                "criteria": panel_criteria,
+                "agents": panel_agents,
+                "survey": Survey(panel_questions, name="zwicky_configuration_utility"),
+                "questions": panel_questions,
             }
         )
-    survey = Survey(questions, name="zwicky_configuration_utility")
+    participating_ids = {
+        evaluator_id for panel in panels for evaluator_id in panel["evaluator_ids"]
+    }
+    all_agents = stakeholder_agent_list(
+        store,
+        [item for item in stakeholders if item["id"] in participating_ids],
+        replicates=replicates,
+        instruction=instruction,
+    )
 
     stakeholder_ids = [stakeholder["id"] for stakeholder in stakeholders]
     config_ids = [cfg["id"] for cfg in configs]
@@ -1064,27 +1122,69 @@ def build_utility_assessment(
     assessment_dir = utility_assessment_dir(store, assessment_id)
     assessment_dir.mkdir(parents=True, exist_ok=True)
 
-    agent_base = assessment_dir / "agent_list.ep"
     scenario_base = assessment_dir / "scenario_list.ep"
-    survey_base = assessment_dir / "survey.ep"
     effective_batch_size = batch_size or len(configs)
     scenario_batches = [scenarios[index : index + effective_batch_size] for index in range(0, len(scenarios), effective_batch_size)]
-    jobs_bases = [
-        assessment_dir / ("jobs.ep" if len(scenario_batches) == 1 else f"jobs-{index:04d}.ep")
-        for index in range(1, len(scenario_batches) + 1)
-    ]
-    results_bases = [
-        assessment_dir / ("results.ep" if len(scenario_batches) == 1 else f"results-{index:04d}.ep")
-        for index in range(1, len(scenario_batches) + 1)
-    ]
+    multiple_panels = len(panels) > 1
+    jobs_bases = []
+    results_bases = []
     with redirect_stdout(StringIO()):
-        agent_save = agents.git.save(str(agent_base), message="Create utility stakeholder agent list")
+        # Retain the combined AgentList for backward-compatible inspection and previews.
+        agent_save = all_agents.git.save(
+            str(assessment_dir / "agent_list.ep"), message="Create utility stakeholder agent list"
+        )
         scenario_save = scenarios.git.save(str(scenario_base), message="Create utility configuration scenarios")
-        survey_save = survey.git.save(str(survey_base), message="Create utility assessment survey")
+        panel_manifests = []
         jobs_saves = []
-        for jobs_base, scenario_batch in zip(jobs_bases, scenario_batches):
-            jobs = Jobs(survey=survey, agents=agents, scenarios=ScenarioList(list(scenario_batch)))
-            jobs_saves.append(jobs.git.save(str(jobs_base), message="Create utility assessment jobs"))
+        for panel_index, panel in enumerate(panels, 1):
+            panel_tag = f"panel-{panel_index:02d}"
+            agent_base = assessment_dir / (
+                f"agent-list-{panel_tag}.ep" if multiple_panels else "agent_list.ep"
+            )
+            survey_base = assessment_dir / (
+                f"survey-{panel_tag}.ep" if multiple_panels else "survey.ep"
+            )
+            panel_agent_save = panel["agents"].git.save(
+                str(agent_base), message="Create utility evaluator panel"
+            )
+            panel_survey_save = panel["survey"].git.save(
+                str(survey_base), message="Create utility panel survey"
+            )
+            panel_jobs = []
+            for batch_index, scenario_batch in enumerate(scenario_batches, 1):
+                if multiple_panels:
+                    suffix = f"-{batch_index:04d}" if len(scenario_batches) > 1 else ""
+                    jobs_base = assessment_dir / f"jobs-{panel_tag}{suffix}.ep"
+                    results_base = assessment_dir / f"results-{panel_tag}{suffix}.ep"
+                else:
+                    jobs_base = assessment_dir / (
+                        "jobs.ep" if len(scenario_batches) == 1 else f"jobs-{batch_index:04d}.ep"
+                    )
+                    results_base = assessment_dir / (
+                        "results.ep" if len(scenario_batches) == 1 else f"results-{batch_index:04d}.ep"
+                    )
+                jobs = Jobs(
+                    survey=panel["survey"],
+                    agents=panel["agents"],
+                    scenarios=ScenarioList(list(scenario_batch)),
+                )
+                saved = jobs.git.save(str(jobs_base), message="Create utility assessment jobs")
+                jobs_saves.append(saved)
+                jobs_bases.append(jobs_base)
+                results_bases.append(results_base)
+                panel_jobs.append(str(jobs_base))
+            panel_manifests.append(
+                {
+                    "id": panel_tag,
+                    "evaluators": panel["evaluator_ids"],
+                    "criteria": [item["id"] for item in panel["criteria"]],
+                    "agents": len(panel["agents"]),
+                    "questions": len(panel["questions"]),
+                    "agent_list": panel_agent_save["path"],
+                    "survey": panel_survey_save["path"],
+                    "jobs": panel_jobs,
+                }
+            )
 
     run_commands = [
         f"edsl run {jobs_base} --output {results_base}"
@@ -1104,15 +1204,21 @@ def build_utility_assessment(
         "source": source,
         "agent_list": agent_save["path"],
         "scenario_list": scenario_save["path"],
-        "survey": survey_save["path"],
+        "survey": panel_manifests[0]["survey"] if len(panel_manifests) == 1 else None,
+        "panels": panel_manifests,
         "jobs": [saved["path"] for saved in jobs_saves],
         "results": [str(path) for path in results_bases],
         "stakeholders": len(stakeholders),
-        "agents": len(agents),
+        "agents": len(all_agents),
         "configurations": len(configs),
         "questions": len(questions),
-        "expected_jobs": len(agents) * len(configs),
-        "shards": len(scenario_batches),
+        "expected_jobs": sum(panel["agents"] * len(configs) for panel in panel_manifests),
+        "expected_scores": sum(
+            panel["agents"] * len(configs) * len(panel["criteria"])
+            for panel in panel_manifests
+        ),
+        "shards": len(jobs_bases),
+        "scenario_shards": len(scenario_batches),
         "configuration_ids": config_ids,
         "save_format": "edsl_git_ep",
         "run_command": run_commands[0] if len(run_commands) == 1 else None,
@@ -1346,7 +1452,7 @@ def analyze_utility_rows(store: Store, manifest: dict[str, Any], rows: list[dict
     ]
     value_summaries.sort(key=lambda item: (-(item["mean_score"] or -1), item["label"]))
     expected_jobs = manifest.get("expected_jobs", manifest.get("agents", 0) * len(manifest.get("configuration_ids", [])))
-    expected_scores = expected_jobs * len(criteria)
+    expected_scores = manifest.get("expected_scores", expected_jobs * len(criteria))
     return {
         "assessment": manifest["id"],
         "mode": manifest.get("mode", "rate"),

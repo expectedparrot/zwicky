@@ -1,0 +1,1545 @@
+{
+  "assessment": "utility-735de643",
+  "criteria": [
+    {
+      "direction": "maximize",
+      "evaluators": [
+        "traditionalists",
+        "adventurous-diners",
+        "health-conscious-diners"
+      ],
+      "id": "purchase_intent",
+      "name": "Purchase intent",
+      "question": "How likely would you be to purchase this configuration?",
+      "weight": 2.0
+    },
+    {
+      "direction": "maximize",
+      "evaluators": [
+        "traditionalists",
+        "adventurous-diners",
+        "health-conscious-diners"
+      ],
+      "id": "novelty",
+      "name": "Novelty",
+      "question": "How novel and distinctive is this configuration?",
+      "weight": 1.0
+    }
+  ],
+  "configurations": 72,
+  "frontier_count": 3,
+  "points": [
+    {
+      "config_id": "1a775c381223",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Veggie",
+        "Topping: Onions",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.veggie",
+        "topping.onions",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.8333,
+      "scores": {
+        "purchase_intent": 5.0,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "9aef2db02e8e",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Veggie",
+        "Topping: Slaw",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.veggie",
+        "topping.slaw",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.8333,
+      "scores": {
+        "purchase_intent": 5.0,
+        "novelty": 6.3333
+      },
+      "frontier": true
+    },
+    {
+      "config_id": "3995881316db",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Chicken",
+        "Topping: Slaw",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.chicken",
+        "topping.slaw",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.75,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 5.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "03564ca6fa1f",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Veggie",
+        "Topping: Slaw",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.veggie",
+        "topping.slaw",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.6667,
+      "scores": {
+        "purchase_intent": 5.0,
+        "novelty": 5.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "5e7a2fe84658",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Chicken",
+        "Topping: Slaw",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.chicken",
+        "topping.slaw",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.6667,
+      "scores": {
+        "purchase_intent": 5.3333,
+        "novelty": 5.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "acc82217748f",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Veggie",
+        "Topping: Slaw",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.veggie",
+        "topping.slaw",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 4.6667,
+      "scores": {
+        "purchase_intent": 5.3333,
+        "novelty": 6.0
+      },
+      "frontier": true
+    },
+    {
+      "config_id": "d4cab47df50c",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Veggie",
+        "Topping: Onions",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.veggie",
+        "topping.onions",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.6667,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "04ce41df8409",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Veggie",
+        "Topping: Slaw",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.veggie",
+        "topping.slaw",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 4.5833,
+      "scores": {
+        "purchase_intent": 5.0,
+        "novelty": 6.3333
+      },
+      "frontier": true
+    },
+    {
+      "config_id": "169a37c66124",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Chicken",
+        "Topping: Onions",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.chicken",
+        "topping.onions",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.5833,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 5.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "2421b0ea1eae",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Veggie",
+        "Topping: Onions",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.veggie",
+        "topping.onions",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.5833,
+      "scores": {
+        "purchase_intent": 5.0,
+        "novelty": 3.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "a20349758b6d",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Veggie",
+        "Topping: Onions",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.veggie",
+        "topping.onions",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.5833,
+      "scores": {
+        "purchase_intent": 5.0,
+        "novelty": 3.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "ef4a8ae7fe63",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Veggie",
+        "Topping: Slaw",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.veggie",
+        "topping.slaw",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.5833,
+      "scores": {
+        "purchase_intent": 5.3333,
+        "novelty": 5.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "4ba63d217f16",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Chicken",
+        "Topping: Slaw",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.chicken",
+        "topping.slaw",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.5,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 5.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "95be3d2051a3",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Veggie",
+        "Topping: Onions",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.veggie",
+        "topping.onions",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.5,
+      "scores": {
+        "purchase_intent": 5.3333,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "b3a0354c80d4",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Veggie",
+        "Topping: Slaw",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.veggie",
+        "topping.slaw",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.5,
+      "scores": {
+        "purchase_intent": 5.0,
+        "novelty": 4.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "cb039fed1e9b",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Veggie",
+        "Topping: Slaw",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.veggie",
+        "topping.slaw",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.5,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 3.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "2f3c721d1c0e",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Chicken",
+        "Topping: Onions",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.chicken",
+        "topping.onions",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.4167,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "335214bf2ff6",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Veggie",
+        "Topping: Onions",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.veggie",
+        "topping.onions",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 4.4167,
+      "scores": {
+        "purchase_intent": 5.0,
+        "novelty": 5.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "33a132ee4423",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Beef",
+        "Topping: Onions",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.beef",
+        "topping.onions",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.4167,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 4.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "d653482ff8d8",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Beef",
+        "Topping: Slaw",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.beef",
+        "topping.slaw",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.4167,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "e400cf084706",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Chicken",
+        "Topping: Chili",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.chicken",
+        "topping.chili",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.4167,
+      "scores": {
+        "purchase_intent": 5.0,
+        "novelty": 4.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "1215d6d45c57",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Beef",
+        "Topping: Chili",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.beef",
+        "topping.chili",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.3333,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 5.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "55cff6922f57",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Veggie",
+        "Topping: Onions",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.veggie",
+        "topping.onions",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 4.3333,
+      "scores": {
+        "purchase_intent": 5.0,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "61b64b78af91",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Beef",
+        "Topping: Onions",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.beef",
+        "topping.onions",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.3333,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 5.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "b6e02f70ae4a",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Chicken",
+        "Topping: Chili",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.chicken",
+        "topping.chili",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 4.3333,
+      "scores": {
+        "purchase_intent": 5.0,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "c18877677685",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Chicken",
+        "Topping: Onions",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.chicken",
+        "topping.onions",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 4.3333,
+      "scores": {
+        "purchase_intent": 5.0,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "10fa0d113e1b",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Chicken",
+        "Topping: Slaw",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.chicken",
+        "topping.slaw",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.25,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 3.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "22f49879d4f4",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Chicken",
+        "Topping: Slaw",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.chicken",
+        "topping.slaw",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.25,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 3.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "340c3254dc7c",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Beef",
+        "Topping: Slaw",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.beef",
+        "topping.slaw",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 4.25,
+      "scores": {
+        "purchase_intent": 5.0,
+        "novelty": 5.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "67fc655f34dc",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Beef",
+        "Topping: Slaw",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.beef",
+        "topping.slaw",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.25,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "722b5ccfe2eb",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Veggie",
+        "Topping: Onions",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.veggie",
+        "topping.onions",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.25,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 5.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "782208306a17",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Chicken",
+        "Topping: Onions",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.chicken",
+        "topping.onions",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.25,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 5.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "948e6d6c0e76",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Beef",
+        "Topping: Chili",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.beef",
+        "topping.chili",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.25,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "f0709d465b1b",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Chicken",
+        "Topping: Slaw",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.chicken",
+        "topping.slaw",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 4.25,
+      "scores": {
+        "purchase_intent": 5.0,
+        "novelty": 5.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "fafa5014f31f",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Chicken",
+        "Topping: Slaw",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.chicken",
+        "topping.slaw",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 4.25,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 5.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "1a4096eae6a9",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Chicken",
+        "Topping: Chili",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.chicken",
+        "topping.chili",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.1667,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 5.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "364547a567db",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Beef",
+        "Topping: Onions",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.beef",
+        "topping.onions",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 4.1667,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "d7ed258a6e17",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Chicken",
+        "Topping: Onions",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.chicken",
+        "topping.onions",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.1667,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 4.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "31134e8058c1",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Beef",
+        "Topping: Slaw",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.beef",
+        "topping.slaw",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 4.0833,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 5.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "a15c1a70aa34",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Chicken",
+        "Topping: Chili",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.chicken",
+        "topping.chili",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.0833,
+      "scores": {
+        "purchase_intent": 4.0,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "a171dbd1f2fe",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Chicken",
+        "Topping: Onions",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.chicken",
+        "topping.onions",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.0833,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 2.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "bd65e2317c3b",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Beef",
+        "Topping: Slaw",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.beef",
+        "topping.slaw",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.0833,
+      "scores": {
+        "purchase_intent": 4.6667,
+        "novelty": 4.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "d3e4d0d17203",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Chicken",
+        "Topping: Onions",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.chicken",
+        "topping.onions",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 4.0833,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 2.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "516d9584f686",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Chicken",
+        "Topping: Onions",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.chicken",
+        "topping.onions",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 4.0,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "72bbff066af7",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Beef",
+        "Topping: Chili",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.beef",
+        "topping.chili",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 4.0,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "9c5543914403",
+      "values": [
+        "Bun: Pretzel",
+        "Sausage: Chicken",
+        "Topping: Chili",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.pretzel",
+        "sausage.chicken",
+        "topping.chili",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 4.0,
+      "scores": {
+        "purchase_intent": 4.0,
+        "novelty": 6.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "a1422d66e670",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Chicken",
+        "Topping: Chili",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.chicken",
+        "topping.chili",
+        "service-style.street-cart"
+      ],
+      "mean_score": 4.0,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "18b1e42044a4",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Beef",
+        "Topping: Chili",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.beef",
+        "topping.chili",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 3.9167,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 5.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "672f93e10c06",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Chicken",
+        "Topping: Slaw",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.chicken",
+        "topping.slaw",
+        "service-style.street-cart"
+      ],
+      "mean_score": 3.9167,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 5.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "aaa6be85fd13",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Beef",
+        "Topping: Slaw",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.beef",
+        "topping.slaw",
+        "service-style.street-cart"
+      ],
+      "mean_score": 3.9167,
+      "scores": {
+        "purchase_intent": 4.0,
+        "novelty": 2.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "be52af2b7037",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Veggie",
+        "Topping: Slaw",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.veggie",
+        "topping.slaw",
+        "service-style.street-cart"
+      ],
+      "mean_score": 3.9167,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 5.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "e5f0be6e10a3",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Beef",
+        "Topping: Slaw",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.beef",
+        "topping.slaw",
+        "service-style.street-cart"
+      ],
+      "mean_score": 3.9167,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 5.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "3a64ab63ac13",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Chicken",
+        "Topping: Chili",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.chicken",
+        "topping.chili",
+        "service-style.street-cart"
+      ],
+      "mean_score": 3.8333,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 3.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "5901b4f18f50",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Beef",
+        "Topping: Onions",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.beef",
+        "topping.onions",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 3.8333,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 3.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "b0967593e3fd",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Beef",
+        "Topping: Chili",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.beef",
+        "topping.chili",
+        "service-style.street-cart"
+      ],
+      "mean_score": 3.8333,
+      "scores": {
+        "purchase_intent": 4.0,
+        "novelty": 5.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "1b5fedf44015",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Beef",
+        "Topping: Onions",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.beef",
+        "topping.onions",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 3.75,
+      "scores": {
+        "purchase_intent": 4.0,
+        "novelty": 2.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "ee290c0e0ba5",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Chicken",
+        "Topping: Chili",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.chicken",
+        "topping.chili",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 3.75,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 3.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "ef59c936d7ac",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Beef",
+        "Topping: Onions",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.beef",
+        "topping.onions",
+        "service-style.street-cart"
+      ],
+      "mean_score": 3.75,
+      "scores": {
+        "purchase_intent": 4.0,
+        "novelty": 2.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "4097b6a9af47",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Beef",
+        "Topping: Onions",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.beef",
+        "topping.onions",
+        "service-style.street-cart"
+      ],
+      "mean_score": 3.6667,
+      "scores": {
+        "purchase_intent": 4.0,
+        "novelty": 4.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "def32f851ca7",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Beef",
+        "Topping: Onions",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.beef",
+        "topping.onions",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 3.5834,
+      "scores": {
+        "purchase_intent": 3.6667,
+        "novelty": 5.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "42c42e7d3d8f",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Beef",
+        "Topping: Chili",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.beef",
+        "topping.chili",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 3.5833,
+      "scores": {
+        "purchase_intent": 4.3333,
+        "novelty": 2.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "b6328c92944a",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Beef",
+        "Topping: Slaw",
+        "Service style: Fast casual"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.beef",
+        "topping.slaw",
+        "service-style.fast-casual"
+      ],
+      "mean_score": 3.5833,
+      "scores": {
+        "purchase_intent": 4.0,
+        "novelty": 2.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "514d57655092",
+      "values": [
+        "Bun: Gluten free",
+        "Sausage: Beef",
+        "Topping: Chili",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.gluten-free",
+        "sausage.beef",
+        "topping.chili",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 3.5,
+      "scores": {
+        "purchase_intent": 4.0,
+        "novelty": 5.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "7159ef799141",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Beef",
+        "Topping: Chili",
+        "Service style: Street cart"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.beef",
+        "topping.chili",
+        "service-style.street-cart"
+      ],
+      "mean_score": 3.4167,
+      "scores": {
+        "purchase_intent": 3.6667,
+        "novelty": 3.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "36f8bbb925ee",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Chicken",
+        "Topping: Slaw",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.chicken",
+        "topping.slaw",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 3.1667,
+      "scores": {
+        "purchase_intent": 3.6667,
+        "novelty": 3.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "6104ec99f482",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Veggie",
+        "Topping: Onions",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.veggie",
+        "topping.onions",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 3.0834,
+      "scores": {
+        "purchase_intent": 3.6667,
+        "novelty": 3.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "aaeff15de325",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Veggie",
+        "Topping: Slaw",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.veggie",
+        "topping.slaw",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 3.0834,
+      "scores": {
+        "purchase_intent": 3.6667,
+        "novelty": 3.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "c2a7108d4f39",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Chicken",
+        "Topping: Onions",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.chicken",
+        "topping.onions",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 3.0833,
+      "scores": {
+        "purchase_intent": 3.3333,
+        "novelty": 2.6667
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "5c0ffcb3b965",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Beef",
+        "Topping: Chili",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.beef",
+        "topping.chili",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 2.9166,
+      "scores": {
+        "purchase_intent": 3.3333,
+        "novelty": 3.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "9b50b2e10b3f",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Chicken",
+        "Topping: Chili",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.chicken",
+        "topping.chili",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 2.9166,
+      "scores": {
+        "purchase_intent": 3.3333,
+        "novelty": 3.0
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "2d657211e617",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Beef",
+        "Topping: Onions",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.beef",
+        "topping.onions",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 2.75,
+      "scores": {
+        "purchase_intent": 3.3333,
+        "novelty": 2.3333
+      },
+      "frontier": false
+    },
+    {
+      "config_id": "73d5467d739b",
+      "values": [
+        "Bun: Classic",
+        "Sausage: Beef",
+        "Topping: Slaw",
+        "Service style: Premium plated"
+      ],
+      "value_ids": [
+        "bun.classic",
+        "sausage.beef",
+        "topping.slaw",
+        "service-style.premium-plated"
+      ],
+      "mean_score": 2.75,
+      "scores": {
+        "purchase_intent": 3.3333,
+        "novelty": 2.3333
+      },
+      "frontier": false
+    }
+  ]
+}

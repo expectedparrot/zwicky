@@ -98,7 +98,7 @@ zwicky -C <project-dir> stakeholders add --name "Customers" --description "..." 
 zwicky -C <project-dir> stakeholders list
 zwicky -C <project-dir> stakeholders rm <name>
 
-zwicky -C <project-dir> criteria add <name> --question "..." [--direction maximize|minimize] [--weight 1]
+zwicky -C <project-dir> criteria add <name> --question "..." [--direction maximize|minimize] [--weight 1] [--evaluators stakeholder-a,stakeholder-b]
 zwicky -C <project-dir> criteria list
 zwicky -C <project-dir> criteria rm <name>
 
@@ -391,11 +391,11 @@ alone.
 
 ## Configuration Utility With EDSL
 
-`zwicky utility` evaluates complete feasible configurations. It uses registered
-stakeholders or imported EDSL AgentLists as digital twins and creates one EDSL
-job per agent/configuration pair. Configurations are EDSL scenarios, so large
-spaces produce long-form results instead of surveys with one column per
-configuration.
+`zwicky utility` evaluates complete feasible configurations. Each criterion can
+target the registered stakeholders or imported EDSL AgentLists qualified to
+judge it. Criteria with the same evaluator panel share a survey; different
+panels produce separate EDSL Jobs packages whose Results are ingested together.
+Configurations are EDSL scenarios, so large spaces produce long-form results.
 
 Define explicit criteria when the evaluation has important tradeoffs. Direction
 controls Pareto dominance and composite orientation; weights affect the summary
@@ -403,17 +403,21 @@ ranking but never determine frontier membership.
 
 ```bash
 zwicky criteria add "Purchase intent" \
-  --question "How likely are you to purchase this configuration?"
-zwicky criteria add "Operational complexity" \
-  --question "How operationally complex is this configuration?" \
-  --direction minimize
+  --question "How likely are you to purchase this configuration?" \
+  --evaluators traditionalists,adventurous-diners,health-conscious-diners
+zwicky criteria add "Operational cost" \
+  --question "How costly would this be to prepare and serve?" \
+  --direction minimize \
+  --evaluators food-service-operations-expert
 ```
 
 ```bash
 zwicky utility build --sample sample-a1b2c3d4 --scale 7 \
-  --criteria purchase-intent,operational-complexity
-edsl run /path/to/jobs.ep --output /path/to/results.ep
-zwicky utility ingest utility-a1b2c3d4 --results /path/to/results.ep
+  --criteria purchase-intent,operational-cost
+edsl run /path/to/consumer-jobs.ep --output /path/to/consumer-results.ep
+edsl run /path/to/expert-jobs.ep --output /path/to/expert-results.ep
+zwicky utility ingest utility-a1b2c3d4 \
+  --results /path/to/consumer-results.ep /path/to/expert-results.ep
 zwicky utility analyze utility-a1b2c3d4
 zwicky report template
 ```
@@ -441,11 +445,11 @@ only frontier configurations are labeled.
 zwicky utility plot utility-a1b2c3d4 \
   --type pareto \
   --x purchase-intent \
-  --y operational-complexity \
+  --y operational-cost \
   --output writeup/pareto.svg
 
 zwicky utility portfolio utility-a1b2c3d4 \
-  --criteria purchase-intent,operational-complexity \
+  --criteria purchase-intent,operational-cost \
   --size 8
 ```
 
@@ -478,10 +482,10 @@ zwicky utility preview utility-a1b2c3d4
 zwicky utility compare utility-a1b2c3d4 --configs config-a config-b config-c
 zwicky utility disagreement utility-a1b2c3d4
 zwicky utility sensitivity utility-a1b2c3d4 \
-  --criteria purchase-intent,operational-complexity,novelty \
+  --criteria purchase-intent,operational-cost,novelty \
   --draws 1000 --seed 123
 zwicky utility shortlist utility-a1b2c3d4 \
-  --criteria purchase-intent,operational-complexity,novelty --size 6
+  --criteria purchase-intent,operational-cost,novelty --size 6
 zwicky guide
 zwicky report guide
 ```

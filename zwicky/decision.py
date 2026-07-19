@@ -92,8 +92,25 @@ def utility_preview(
             for criterion in manifest.get("criteria", [])
         ]
     interviews = []
-    pairs = [(agent, cfg) for cfg in configs[:examples] for agent in agents[:1]]
-    for agent, cfg in pairs[:examples]:
+    preview_panels = []
+    if manifest.get("panels"):
+        for panel in manifest["panels"]:
+            try:
+                panel_agents = list(AgentList.git.load(panel["agent_list"]))
+            except Exception as exc:
+                raise ZwickyError(f"Could not load evaluator panel AgentList: {exc}") from exc
+            panel_criteria = set(panel["criteria"])
+            preview_panels.append(
+                (panel_agents[0], [item for item in resolved if item["criterion_id"] in panel_criteria])
+            )
+    else:
+        preview_panels = [(agents[0], resolved)]
+    pairs = [
+        (agent, panel_prompts, cfg)
+        for cfg in configs[:examples]
+        for agent, panel_prompts in preview_panels
+    ]
+    for agent, panel_prompts, cfg in pairs[:examples]:
         description = config_description(cfg, labels)
         interviews.append(
             {
@@ -113,11 +130,10 @@ def utility_preview(
                         ),
                         "scale": list(range(1, manifest.get("scale", 7) + 1)),
                     }
-                    for prompt in resolved
+                    for prompt in panel_prompts
                 ],
             }
         )
-    criterion_count = len(manifest.get("criteria", [])) or 1
     expected_jobs = manifest.get("expected_jobs", len(agents) * len(configs))
     artifact = {
         "type": "utility-preview",
@@ -128,7 +144,8 @@ def utility_preview(
         "criteria": manifest.get("criteria", []),
         "questions_per_interview": manifest.get("questions"),
         "expected_interviews": expected_jobs,
-        "expected_numeric_scores": expected_jobs * criterion_count,
+        "expected_numeric_scores": manifest.get("expected_scores", expected_jobs),
+        "evaluator_panels": manifest.get("panels", []),
         "shards": manifest.get("shards", 1),
         "run_commands": manifest.get("run_commands", []),
         "prompt_settings": manifest.get("prompt_settings", {}),

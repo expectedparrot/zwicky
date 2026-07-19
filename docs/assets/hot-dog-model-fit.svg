@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 615" role="img" aria-label="Initial and pooled fitted model diagnostics">
+<rect width="100%" height="100%" fill="#fff"/>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#17231c}.title{font-family:Georgia,"Times New Roman",serif;font-size:24px;font-weight:600}.sub{font-size:13px;fill:#66736b}.axis{font-size:12px;fill:#66736b}.label{font-size:13px}.small{font-size:11px;fill:#66736b}</style>
+<text class="title" x="32" y="38">Fitted purchase-intent models against all 72 outcomes</text>
+<text class="sub" x="32" y="64">Green points were available to that fit; gray points were held out in the adaptive replay</text>
+<text x="70" y="90" style="font-size:16px;font-weight:700">Initial model · 14 configurations</text>
+<line x1="95.00000000000003" y1="115" x2="95.00000000000003" y2="465" stroke="#dce3de"/>
+<line x1="70" y1="440.0" x2="420" y2="440.0" stroke="#dce3de"/>
+<text class="axis" text-anchor="middle" x="95.00000000000003" y="485">3</text>
+<text class="axis" text-anchor="end" x="60" y="444.0">3</text>
+<line x1="220.00000000000003" y1="115" x2="220.00000000000003" y2="465" stroke="#dce3de"/>
+<line x1="70" y1="315.0" x2="420" y2="315.0" stroke="#dce3de"/>
+<text class="axis" text-anchor="middle" x="220.00000000000003" y="485">4</text>
+<text class="axis" text-anchor="end" x="60" y="319.0">4</text>
+<line x1="345.00000000000006" y1="115" x2="345.00000000000006" y2="465" stroke="#dce3de"/>
+<line x1="70" y1="189.99999999999994" x2="420" y2="189.99999999999994" stroke="#dce3de"/>
+<text class="axis" text-anchor="middle" x="345.00000000000006" y="485">5</text>
+<text class="axis" text-anchor="end" x="60" y="193.99999999999994">5</text>
+<line x1="70.0" y1="465.0" x2="420.0" y2="115.0" stroke="#214d35" stroke-dasharray="5 5"/>
+<circle cx="303.3" cy="264.6" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>cb039fed1e9b: observed 4.67, predicted 4.40, epistemic SD 0.20</title></circle>
+<circle cx="178.3" cy="264.8" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>aaeff15de325: observed 3.67, predicted 4.40, epistemic SD 0.18</title></circle>
+<circle cx="261.7" cy="333.4" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>a171dbd1f2fe: observed 4.33, predicted 3.85, epistemic SD 0.19</title></circle>
+<circle cx="303.3" cy="300.6" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>364547a567db: observed 4.67, predicted 4.12, epistemic SD 0.18</title></circle>
+<circle cx="303.3" cy="191.2" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>fafa5014f31f: observed 4.67, predicted 4.99, epistemic SD 0.17</title></circle>
+<circle cx="303.3" cy="235.1" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>169a37c66124: observed 4.67, predicted 4.64, epistemic SD 0.19</title></circle>
+<circle cx="261.7" cy="224.4" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>e5f0be6e10a3: observed 4.33, predicted 4.72, epistemic SD 0.17</title></circle>
+<circle cx="220.0" cy="350.9" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>1b5fedf44015: observed 4.00, predicted 3.71, epistemic SD 0.21</title></circle>
+<circle cx="136.7" cy="333.5" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>c2a7108d4f39: observed 3.33, predicted 3.85, epistemic SD 0.19</title></circle>
+<circle cx="303.3" cy="191.1" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>4ba63d217f16: observed 4.67, predicted 4.99, epistemic SD 0.17</title></circle>
+<circle cx="136.7" cy="307.0" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>73d5467d739b: observed 3.33, predicted 4.06, epistemic SD 0.20</title></circle>
+<circle cx="345.0" cy="258.3" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>55cff6922f57: observed 5.00, predicted 4.45, epistemic SD 0.17</title></circle>
+<circle cx="261.7" cy="183.0" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>672f93e10c06: observed 4.33, predicted 5.06, epistemic SD 0.17</title></circle>
+<circle cx="220.0" cy="246.6" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>9c5543914403: observed 4.00, predicted 4.55, epistemic SD 0.18</title></circle>
+<circle cx="261.7" cy="309.4" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>d3e4d0d17203: observed 4.33, predicted 4.04, epistemic SD 0.18</title></circle>
+<circle cx="261.7" cy="208.6" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>67fc655f34dc: observed 4.33, predicted 4.85, epistemic SD 0.18</title></circle>
+<circle cx="178.3" cy="292.5" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>def32f851ca7: observed 3.67, predicted 4.18, epistemic SD 0.20</title></circle>
+<circle cx="136.7" cy="321.0" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>9b50b2e10b3f: observed 3.33, predicted 3.95, epistemic SD 0.19</title></circle>
+<circle cx="261.7" cy="238.3" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>a1422d66e670: observed 4.33, predicted 4.61, epistemic SD 0.18</title></circle>
+<circle cx="220.0" cy="279.9" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>514d57655092: observed 4.00, predicted 4.28, epistemic SD 0.21</title></circle>
+<circle cx="345.0" cy="214.4" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>e400cf084706: observed 5.00, predicted 4.80, epistemic SD 0.19</title></circle>
+<circle cx="220.0" cy="283.0" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>b6328c92944a: observed 4.00, predicted 4.26, epistemic SD 0.18</title></circle>
+<circle cx="303.3" cy="250.9" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>782208306a17: observed 4.67, predicted 4.51, epistemic SD 0.17</title></circle>
+<circle cx="345.0" cy="166.3" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>03564ca6fa1f: observed 5.00, predicted 5.19, epistemic SD 0.20</title></circle>
+<circle cx="136.7" cy="375.0" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>2d657211e617: observed 3.33, predicted 3.52, epistemic SD 0.22</title></circle>
+<circle cx="345.0" cy="250.2" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>335214bf2ff6: observed 5.00, predicted 4.52, epistemic SD 0.16</title></circle>
+<circle cx="386.7" cy="182.3" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>acc82217748f: observed 5.33, predicted 5.06, epistemic SD 0.16</title></circle>
+<circle cx="261.7" cy="265.5" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>10fa0d113e1b: observed 4.33, predicted 4.40, epistemic SD 0.18</title></circle>
+<circle cx="261.7" cy="268.4" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>5901b4f18f50: observed 4.33, predicted 4.37, epistemic SD 0.22</title></circle>
+<circle cx="261.7" cy="264.0" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>948e6d6c0e76: observed 4.33, predicted 4.41, epistemic SD 0.21</title></circle>
+<circle cx="386.7" cy="226.1" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>95be3d2051a3: observed 5.33, predicted 4.71, epistemic SD 0.19</title></circle>
+<circle cx="345.0" cy="240.7" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>b3a0354c80d4: observed 5.00, predicted 4.59, epistemic SD 0.18</title></circle>
+<circle cx="261.7" cy="182.1" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>be52af2b7037: observed 4.33, predicted 5.06, epistemic SD 0.17</title></circle>
+<circle cx="220.0" cy="374.8" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>ef59c936d7ac: observed 4.00, predicted 3.52, epistemic SD 0.20</title></circle>
+<circle cx="345.0" cy="183.1" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>f0709d465b1b: observed 5.00, predicted 5.06, epistemic SD 0.17</title></circle>
+<circle cx="178.3" cy="362.3" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>7159ef799141: observed 3.67, predicted 3.62, epistemic SD 0.21</title></circle>
+<circle cx="303.3" cy="241.5" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>22f49879d4f4: observed 4.67, predicted 4.59, epistemic SD 0.16</title></circle>
+<circle cx="303.3" cy="276.5" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>33a132ee4423: observed 4.67, predicted 4.31, epistemic SD 0.20</title></circle>
+<circle cx="261.7" cy="255.8" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>18b1e42044a4: observed 4.33, predicted 4.47, epistemic SD 0.22</title></circle>
+<circle cx="386.7" cy="158.2" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>ef4a8ae7fe63: observed 5.33, predicted 5.25, epistemic SD 0.18</title></circle>
+<circle cx="261.7" cy="296.9" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>ee290c0e0ba5: observed 4.33, predicted 4.14, epistemic SD 0.17</title></circle>
+<circle cx="220.0" cy="222.5" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>a15c1a70aa34: observed 4.00, predicted 4.74, epistemic SD 0.19</title></circle>
+<circle cx="261.7" cy="246.5" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>1a4096eae6a9: observed 4.33, predicted 4.55, epistemic SD 0.19</title></circle>
+<circle cx="178.3" cy="332.7" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>6104ec99f482: observed 3.67, predicted 3.86, epistemic SD 0.19</title></circle>
+<circle cx="386.7" cy="159.0" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>5e7a2fe84658: observed 5.33, predicted 5.25, epistemic SD 0.18</title></circle>
+<circle cx="303.3" cy="250.1" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>722b5ccfe2eb: observed 4.67, predicted 4.52, epistemic SD 0.17</title></circle>
+<circle cx="261.7" cy="232.7" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>31134e8058c1: observed 4.33, predicted 4.66, epistemic SD 0.17</title></circle>
+<circle cx="261.7" cy="287.9" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>1215d6d45c57: observed 4.33, predicted 4.22, epistemic SD 0.19</title></circle>
+<circle cx="303.3" cy="167.1" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>3995881316db: observed 4.67, predicted 5.18, epistemic SD 0.18</title></circle>
+<circle cx="220.0" cy="292.3" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>4097b6a9af47: observed 4.00, predicted 4.18, epistemic SD 0.18</title></circle>
+<circle cx="220.0" cy="279.8" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>b0967593e3fd: observed 4.00, predicted 4.28, epistemic SD 0.19</title></circle>
+<circle cx="261.7" cy="338.3" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>42c42e7d3d8f: observed 4.33, predicted 3.81, epistemic SD 0.20</title></circle>
+<circle cx="345.0" cy="234.2" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>1a775c381223: observed 5.00, predicted 4.65, epistemic SD 0.20</title></circle>
+<circle cx="220.0" cy="306.9" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>aaa6be85fd13: observed 4.00, predicted 4.06, epistemic SD 0.18</title></circle>
+<circle cx="345.0" cy="308.6" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>2421b0ea1eae: observed 5.00, predicted 4.05, epistemic SD 0.19</title></circle>
+<circle cx="345.0" cy="332.6" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>a20349758b6d: observed 5.00, predicted 3.86, epistemic SD 0.20</title></circle>
+<circle cx="261.7" cy="288.0" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>72bbff066af7: observed 4.33, predicted 4.22, epistemic SD 0.19</title></circle>
+<circle cx="261.7" cy="320.8" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>3a64ab63ac13: observed 4.33, predicted 3.95, epistemic SD 0.19</title></circle>
+<circle cx="345.0" cy="238.5" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>b6e02f70ae4a: observed 5.00, predicted 4.61, epistemic SD 0.18</title></circle>
+<circle cx="303.3" cy="259.0" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>2f3c721d1c0e: observed 4.67, predicted 4.45, epistemic SD 0.17</title></circle>
+<circle cx="178.3" cy="265.6" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>36f8bbb925ee: observed 3.67, predicted 4.40, epistemic SD 0.18</title></circle>
+<circle cx="303.3" cy="226.9" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>d7ed258a6e17: observed 4.67, predicted 4.70, epistemic SD 0.19</title></circle>
+<circle cx="303.3" cy="300.5" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>61b64b78af91: observed 4.67, predicted 4.12, epistemic SD 0.17</title></circle>
+<circle cx="303.3" cy="258.2" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>d4cab47df50c: observed 4.67, predicted 4.45, epistemic SD 0.19</title></circle>
+<circle cx="303.3" cy="200.5" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>bd65e2317c3b: observed 4.67, predicted 4.92, epistemic SD 0.20</title></circle>
+<circle cx="261.7" cy="259.1" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>516d9584f686: observed 4.33, predicted 4.45, epistemic SD 0.17</title></circle>
+<circle cx="345.0" cy="190.3" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>9aef2db02e8e: observed 5.00, predicted 5.00, epistemic SD 0.19</title></circle>
+<circle cx="345.0" cy="224.5" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>340c3254dc7c: observed 5.00, predicted 4.72, epistemic SD 0.19</title></circle>
+<circle cx="345.0" cy="251.0" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>c18877677685: observed 5.00, predicted 4.51, epistemic SD 0.17</title></circle>
+<circle cx="303.3" cy="232.6" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>d653482ff8d8: observed 4.67, predicted 4.66, epistemic SD 0.16</title></circle>
+<circle cx="136.7" cy="362.4" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>5c0ffcb3b965: observed 3.33, predicted 3.62, epistemic SD 0.22</title></circle>
+<circle cx="345.0" cy="190.4" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>04ce41df8409: observed 5.00, predicted 5.00, epistemic SD 0.17</title></circle>
+<text class="small" x="70" y="517">All-72 RMSE 0.411 · held-out RMSE 0.451</text>
+<text x="495" y="90" style="font-size:16px;font-weight:700">Pooled refit · 26 configurations</text>
+<line x1="520.0" y1="115" x2="520.0" y2="465" stroke="#dce3de"/>
+<line x1="495" y1="440.0" x2="845" y2="440.0" stroke="#dce3de"/>
+<text class="axis" text-anchor="middle" x="520.0" y="485">3</text>
+<text class="axis" text-anchor="end" x="485" y="444.0">3</text>
+<line x1="645.0" y1="115" x2="645.0" y2="465" stroke="#dce3de"/>
+<line x1="495" y1="315.0" x2="845" y2="315.0" stroke="#dce3de"/>
+<text class="axis" text-anchor="middle" x="645.0" y="485">4</text>
+<text class="axis" text-anchor="end" x="485" y="319.0">4</text>
+<line x1="770.0" y1="115" x2="770.0" y2="465" stroke="#dce3de"/>
+<line x1="495" y1="189.99999999999994" x2="845" y2="189.99999999999994" stroke="#dce3de"/>
+<text class="axis" text-anchor="middle" x="770.0" y="485">5</text>
+<text class="axis" text-anchor="end" x="485" y="193.99999999999994">5</text>
+<line x1="495.0" y1="465.0" x2="845.0" y2="115.0" stroke="#214d35" stroke-dasharray="5 5"/>
+<circle cx="728.3" cy="279.7" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>cb039fed1e9b: observed 4.67, predicted 4.28, epistemic SD 0.18</title></circle>
+<circle cx="603.3" cy="264.7" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>aaeff15de325: observed 3.67, predicted 4.40, epistemic SD 0.18</title></circle>
+<circle cx="686.7" cy="339.2" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>a171dbd1f2fe: observed 4.33, predicted 3.81, epistemic SD 0.19</title></circle>
+<circle cx="728.3" cy="299.4" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>364547a567db: observed 4.67, predicted 4.12, epistemic SD 0.17</title></circle>
+<circle cx="728.3" cy="215.9" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>fafa5014f31f: observed 4.67, predicted 4.79, epistemic SD 0.13</title></circle>
+<circle cx="728.3" cy="239.0" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>169a37c66124: observed 4.67, predicted 4.61, epistemic SD 0.17</title></circle>
+<circle cx="686.7" cy="260.3" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>e5f0be6e10a3: observed 4.33, predicted 4.44, epistemic SD 0.15</title></circle>
+<circle cx="645.0" cy="339.8" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>1b5fedf44015: observed 4.00, predicted 3.80, epistemic SD 0.19</title></circle>
+<circle cx="561.7" cy="324.2" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>c2a7108d4f39: observed 3.33, predicted 3.93, epistemic SD 0.19</title></circle>
+<circle cx="728.3" cy="230.8" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>4ba63d217f16: observed 4.67, predicted 4.67, epistemic SD 0.12</title></circle>
+<circle cx="561.7" cy="316.7" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>73d5467d739b: observed 3.33, predicted 3.99, epistemic SD 0.20</title></circle>
+<circle cx="770.0" cy="247.4" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>55cff6922f57: observed 5.00, predicted 4.54, epistemic SD 0.16</title></circle>
+<circle cx="686.7" cy="222.3" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>672f93e10c06: observed 4.33, predicted 4.74, epistemic SD 0.13</title></circle>
+<circle cx="645.0" cy="240.3" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>9c5543914403: observed 4.00, predicted 4.60, epistemic SD 0.17</title></circle>
+<circle cx="686.7" cy="301.8" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>d3e4d0d17203: observed 4.33, predicted 4.11, epistemic SD 0.19</title></circle>
+<circle cx="686.7" cy="231.4" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>67fc655f34dc: observed 4.33, predicted 4.67, epistemic SD 0.13</title></circle>
+<circle cx="603.3" cy="290.9" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>def32f851ca7: observed 3.67, predicted 4.19, epistemic SD 0.19</title></circle>
+<circle cx="561.7" cy="303.1" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>9b50b2e10b3f: observed 3.33, predicted 4.10, epistemic SD 0.19</title></circle>
+<circle cx="686.7" cy="246.7" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>a1422d66e670: observed 4.33, predicted 4.55, epistemic SD 0.16</title></circle>
+<circle cx="645.0" cy="269.7" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>514d57655092: observed 4.00, predicted 4.36, epistemic SD 0.20</title></circle>
+<circle cx="770.0" cy="209.4" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>e400cf084706: observed 5.00, predicted 4.84, epistemic SD 0.15</title></circle>
+<circle cx="645.0" cy="294.3" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>b6328c92944a: observed 4.00, predicted 4.17, epistemic SD 0.17</title></circle>
+<circle cx="728.3" cy="267.9" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>782208306a17: observed 4.67, predicted 4.38, epistemic SD 0.16</title></circle>
+<circle cx="770.0" cy="179.5" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>03564ca6fa1f: observed 5.00, predicted 5.08, epistemic SD 0.15</title></circle>
+<circle cx="561.7" cy="362.2" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>2d657211e617: observed 3.33, predicted 3.62, epistemic SD 0.21</title></circle>
+<circle cx="770.0" cy="238.9" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>335214bf2ff6: observed 5.00, predicted 4.61, epistemic SD 0.16</title></circle>
+<circle cx="811.7" cy="193.3" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>acc82217748f: observed 5.33, predicted 4.97, epistemic SD 0.14</title></circle>
+<circle cx="686.7" cy="293.7" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>10fa0d113e1b: observed 4.33, predicted 4.17, epistemic SD 0.17</title></circle>
+<circle cx="686.7" cy="268.5" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>5901b4f18f50: observed 4.33, predicted 4.37, epistemic SD 0.18</title></circle>
+<circle cx="686.7" cy="255.9" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>948e6d6c0e76: observed 4.33, predicted 4.47, epistemic SD 0.19</title></circle>
+<circle cx="811.7" cy="216.5" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>95be3d2051a3: observed 5.33, predicted 4.79, epistemic SD 0.17</title></circle>
+<circle cx="770.0" cy="242.3" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>b3a0354c80d4: observed 5.00, predicted 4.58, epistemic SD 0.17</title></circle>
+<circle cx="686.7" cy="208.3" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>be52af2b7037: observed 4.33, predicted 4.85, epistemic SD 0.13</title></circle>
+<circle cx="645.0" cy="377.2" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>ef59c936d7ac: observed 4.00, predicted 3.50, epistemic SD 0.20</title></circle>
+<circle cx="770.0" cy="207.3" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>f0709d465b1b: observed 5.00, predicted 4.86, epistemic SD 0.15</title></circle>
+<circle cx="603.3" cy="356.1" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>7159ef799141: observed 3.67, predicted 3.67, epistemic SD 0.21</title></circle>
+<circle cx="728.3" cy="256.3" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>22f49879d4f4: observed 4.67, predicted 4.47, epistemic SD 0.16</title></circle>
+<circle cx="728.3" cy="277.0" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>33a132ee4423: observed 4.67, predicted 4.30, epistemic SD 0.18</title></circle>
+<circle cx="686.7" cy="247.4" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>18b1e42044a4: observed 4.33, predicted 4.54, epistemic SD 0.17</title></circle>
+<circle cx="811.7" cy="171.0" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>ef4a8ae7fe63: observed 5.33, predicted 5.15, epistemic SD 0.13</title></circle>
+<circle cx="686.7" cy="280.7" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>ee290c0e0ba5: observed 4.33, predicted 4.27, epistemic SD 0.18</title></circle>
+<circle cx="645.0" cy="217.9" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>a15c1a70aa34: observed 4.00, predicted 4.78, epistemic SD 0.17</title></circle>
+<circle cx="686.7" cy="255.3" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>1a4096eae6a9: observed 4.33, predicted 4.48, epistemic SD 0.17</title></circle>
+<circle cx="603.3" cy="310.2" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>6104ec99f482: observed 3.67, predicted 4.04, epistemic SD 0.19</title></circle>
+<circle cx="811.7" cy="185.0" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>5e7a2fe84658: observed 5.33, predicted 5.04, epistemic SD 0.12</title></circle>
+<circle cx="728.3" cy="253.9" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>722b5ccfe2eb: observed 4.67, predicted 4.49, epistemic SD 0.16</title></circle>
+<circle cx="686.7" cy="253.8" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>31134e8058c1: observed 4.33, predicted 4.49, epistemic SD 0.15</title></circle>
+<circle cx="686.7" cy="293.2" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>1215d6d45c57: observed 4.33, predicted 4.17, epistemic SD 0.19</title></circle>
+<circle cx="728.3" cy="193.5" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>3995881316db: observed 4.67, predicted 4.97, epistemic SD 0.13</title></circle>
+<circle cx="645.0" cy="305.8" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>4097b6a9af47: observed 4.00, predicted 4.07, epistemic SD 0.18</title></circle>
+<circle cx="645.0" cy="284.7" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>b0967593e3fd: observed 4.00, predicted 4.24, epistemic SD 0.19</title></circle>
+<circle cx="686.7" cy="318.7" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>42c42e7d3d8f: observed 4.33, predicted 3.97, epistemic SD 0.19</title></circle>
+<circle cx="770.0" cy="225.0" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>1a775c381223: observed 5.00, predicted 4.72, epistemic SD 0.19</title></circle>
+<circle cx="645.0" cy="331.6" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>aaa6be85fd13: observed 4.00, predicted 3.87, epistemic SD 0.19</title></circle>
+<circle cx="770.0" cy="287.9" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>2421b0ea1eae: observed 5.00, predicted 4.22, epistemic SD 0.20</title></circle>
+<circle cx="770.0" cy="325.2" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>a20349758b6d: observed 5.00, predicted 3.92, epistemic SD 0.19</title></circle>
+<circle cx="686.7" cy="278.3" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>72bbff066af7: observed 4.33, predicted 4.29, epistemic SD 0.19</title></circle>
+<circle cx="686.7" cy="318.1" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>3a64ab63ac13: observed 4.33, predicted 3.98, epistemic SD 0.19</title></circle>
+<circle cx="770.0" cy="231.8" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>b6e02f70ae4a: observed 5.00, predicted 4.67, epistemic SD 0.17</title></circle>
+<circle cx="728.3" cy="276.4" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>2f3c721d1c0e: observed 4.67, predicted 4.31, epistemic SD 0.16</title></circle>
+<circle cx="603.3" cy="278.7" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>36f8bbb925ee: observed 3.67, predicted 4.29, epistemic SD 0.18</title></circle>
+<circle cx="728.3" cy="230.5" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>d7ed258a6e17: observed 4.67, predicted 4.68, epistemic SD 0.16</title></circle>
+<circle cx="728.3" cy="314.3" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>61b64b78af91: observed 4.67, predicted 4.01, epistemic SD 0.17</title></circle>
+<circle cx="728.3" cy="262.4" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>d4cab47df50c: observed 4.67, predicted 4.42, epistemic SD 0.17</title></circle>
+<circle cx="728.3" cy="222.9" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>bd65e2317c3b: observed 4.67, predicted 4.74, epistemic SD 0.14</title></circle>
+<circle cx="686.7" cy="261.4" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>516d9584f686: observed 4.33, predicted 4.43, epistemic SD 0.16</title></circle>
+<circle cx="770.0" cy="216.8" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>9aef2db02e8e: observed 5.00, predicted 4.79, epistemic SD 0.14</title></circle>
+<circle cx="770.0" cy="245.3" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>340c3254dc7c: observed 5.00, predicted 4.56, epistemic SD 0.18</title></circle>
+<circle cx="770.0" cy="252.9" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>c18877677685: observed 5.00, predicted 4.50, epistemic SD 0.17</title></circle>
+<circle cx="728.3" cy="268.8" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>d653482ff8d8: observed 4.67, predicted 4.37, epistemic SD 0.14</title></circle>
+<circle cx="561.7" cy="341.1" r="5" fill="#aeb8b1" fill-opacity="0.66" stroke="#fff"><title>5c0ffcb3b965: observed 3.33, predicted 3.79, epistemic SD 0.22</title></circle>
+<circle cx="770.0" cy="201.9" r="5" fill="#428a5f" fill-opacity="1" stroke="#fff"><title>04ce41df8409: observed 5.00, predicted 4.91, epistemic SD 0.13</title></circle>
+<text class="small" x="495" y="517">All-72 RMSE 0.391 · held-out RMSE 0.455</text>
+<text class="axis" text-anchor="middle" x="460" y="535">Observed mean purchase intent →</text>
+<text class="axis" text-anchor="middle" transform="rotate(-90 18 290)" x="18" y="290">Predicted mean →</text>
+<circle cx="286" cy="575" r="6" fill="#428a5f"/><text class="label" x="299" y="580">training configuration</text><circle cx="487" cy="575" r="6" fill="#aeb8b1"/><text class="label" x="500" y="580">held-out configuration</text>
+</svg>

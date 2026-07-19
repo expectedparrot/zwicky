@@ -23,7 +23,7 @@
     .equation{overflow-x:auto;margin:22px 0;padding:18px 22px;text-align:center;background:#f0eee7;border-left:4px solid var(--accent);font:18px/1.6 "Cambria Math",Cambria,Georgia,serif}.equation .sub{display:block;color:var(--muted);font:13px/1.4 Inter,system-ui,sans-serif}
     .callout{margin:24px 0;padding:18px 22px;background:linear-gradient(135deg,#f8faf8 0%,#f0f7f2 100%);border-left:4px solid var(--accent);border-radius:0 8px 8px 0}.callout.blue{background:#edf7f1;border-color:var(--ep-green)}
     table{width:100%;margin:20px 0 28px;border-collapse:collapse;font:14px/1.5 var(--font-sans)}th,td{padding:11px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}th{color:#fff;background:var(--ep-green);font-weight:650}tbody tr:nth-child(even){background:#f7f8f7}tbody tr:hover{background:#e8f5e9}
-    figure{margin:30px 0 36px;padding:20px;background:var(--panel);border:1px solid var(--rule);border-radius:8px}figure svg{display:block;width:100%;height:auto}.pareto-embed{display:block;width:100%;height:auto;aspect-ratio:900/620;border:0}figcaption{margin-top:14px;color:var(--muted);font:13px/1.45 Inter,system-ui,sans-serif}
+    figure{margin:30px 0 36px;padding:20px;background:var(--panel);border:1px solid var(--rule);border-radius:8px}figure svg{display:block;width:100%;height:auto}.pareto-embed{display:block;width:100%;height:auto;aspect-ratio:900/620;border:0}.chart-embed{display:block;width:100%;height:auto;border:0}figcaption{margin-top:14px;color:var(--muted);font:13px/1.45 Inter,system-ui,sans-serif}
     .cca-scroll{overflow-x:auto;padding:4px}.cca-matrix{width:auto;min-width:720px;margin:0;border-collapse:collapse;table-layout:fixed}.cca-matrix th,.cca-matrix td{padding:0;border:1px solid #777;background:#f8f9f5}.cca-matrix tr:hover td{background:inherit}.cca-matrix .corner{width:290px;border:0;background:#fff}.cca-matrix .dim-top{height:38px;text-align:center;background:#bbb;font-weight:800;border-color:#333}.cca-matrix .value-top{width:42px;height:145px;vertical-align:bottom;background:#fff}.cca-matrix .value-top span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);padding:8px 0;font-weight:500}.cca-matrix .row-dim{width:130px;padding:10px;background:#bbb;font-weight:800;border-color:#333}.cca-matrix .row-value{width:160px;padding:8px 10px;background:#fff;font-weight:500}.cca-matrix .cross{width:42px;height:42px;text-align:center;font:800 20px var(--font-sans)}.cca-matrix .masked{background:#ccc}.cca-matrix .tension{background:#ffb300}.cca-matrix .incompatible{background:#ef5350}.cca-matrix .ok{background:#7dbb92}.cca-matrix .section-left{border-left:2.5px solid #303030}.cca-matrix tr.section-top>*{border-top:2.5px solid #303030}.cca-legend{display:flex;flex-wrap:wrap;gap:18px;margin:15px 4px 0;font:12px var(--font-sans)}.cca-key{display:inline-flex;align-items:center;gap:7px}.cca-swatch{width:18px;height:18px;border:1px solid #666}
     .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:var(--measure)}.card{padding:18px;background:var(--panel);border:1px solid var(--rule);border-radius:8px;box-shadow:0 2px 7px rgba(0,0,0,.035)}.card h4{margin-top:0}.chapter-number{color:var(--accent);font-size:.55em;vertical-align:.35em}
     .sample-designs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.sample-panel{min-width:0;padding:14px;background:#fff;border:1px solid var(--rule);border-radius:8px}.sample-panel h4{margin:0 0 4px;color:var(--ink);font-family:var(--font-sans);font-size:14px}.sample-panel p{min-height:36px;margin:0 0 10px;color:var(--muted);font-size:11px;line-height:1.35}.sample-groups{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.sample-group{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;background:#edf0ed;border:1px solid #cbd2cd;border-radius:3px}.sample-cell{aspect-ratio:1;border-radius:1px;background:#dfe4e0}.sample-cell.selected{background:var(--ep-green);box-shadow:inset 0 0 0 1px #245b3b}.sample-cell.invalid{position:relative;background:#fff}.sample-cell.invalid:after{position:absolute;inset:50% 1px auto;height:1px;background:#c5cbc7;content:"";transform:rotate(-35deg)}.sample-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;color:var(--muted);font-size:12px}.sample-dot{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-2px;border:1px solid #cbd2cd;background:#dfe4e0}.sample-dot.selected{border-color:#245b3b;background:var(--ep-green)}.sample-dot.invalid{background:#fff}
@@ -39,8 +39,8 @@
   <div class="book-title">Morphological Analysis<br>with Zwicky</div>
   <div class="part">Foundations</div><a href="#orientation">1. Orientation</a><a href="#box">2. The morphological box</a><a href="#cca">3. Cross-consistency</a><a href="#feasible">4. Feasible configurations</a>
   <div class="part">Evaluation</div><a href="#sampling">5. Sampling designs</a><a href="#twins">6. Digital-twin scoring</a><a href="#criteria">7. Multiple criteria</a><a href="#pareto">8. Pareto reasoning</a>
-  <div class="part">Adaptive search</div><a href="#features">9. Categorical features</a><a href="#doptimal">10. D-optimal design</a><a href="#bayes">11. Bayesian surrogate</a><a href="#acquisition">12. Acquisition policies</a>
-  <div class="part">Practice</div><a href="#hotdog">13. Product example</a><a href="#shelter">14. Policy example</a><a href="#reporting">15. Reporting and audit</a><a href="#reference">Command reference</a>
+  <div class="part">Adaptive search</div><a href="#features">9. Categorical features</a><a href="#bayes">10. Bayesian surrogate</a><a href="#acquisition">11. Acquisition policies</a>
+  <div class="part">Practice</div><a href="#hotdog">12. Product example</a><a href="#results">13. Hot-dog results</a><a href="#reporting">14. Reporting and audit</a><a href="#reference">Command reference</a>
   <div class="small">Self-contained offline edition for the Zwicky CLI.</div>
 </nav>
 <main><article>
@@ -145,7 +145,7 @@ zwicky -C hot-dog config list --human</code></pre>
   <section id="sampling">
     <h2><span class="chapter-number">05</span> Sampling designs</h2>
     <p>If every feasible configuration can be scored cheaply, exhaustive evaluation is clearest. Sampling matters when configurations, twins, criteria, rationales, or model calls make exhaustive scoring expensive.</p>
-    <p>A <em>sampling design</em> is a rule for deciding which configurations receive the evaluation budget. This chapter covers three ways to construct an initial batch before scores exist. Bayesian follow-up sampling begins only after results exist and is developed separately in Chapters 11 and 12.</p>
+    <p>A <em>sampling design</em> is a rule for deciding which configurations receive the evaluation budget. This chapter covers three ways to construct an initial batch before scores exist. Bayesian follow-up sampling begins only after results exist and is developed separately in Chapters 10 and 11.</p>
     <table><thead><tr><th>Method</th><th>Optimizes</th><th>Use when</th><th>Main sacrifice</th></tr></thead><tbody>
       <tr><td>random</td><td>Unbiased reproducibility</td><td>You need a simple baseline.</td><td>May miss rare values or pairs.</td></tr>
       <tr><td>coverage</td><td>Value-pair representation</td><td>You need an intuitive breadth guarantee.</td><td>Not optimized for model estimation.</td></tr>
@@ -197,7 +197,12 @@ rows per feature: 0.9231
 regularized log determinant gain: 15.7103
 values covered: 12 of 12
 pairs covered: 53 of 53</code></pre>
-    <p>The design selected 12 rows for a 13-feature categorical encoding. The feasible box has estimable rank 9 because one value is selected from every dimension and some columns are linearly dependent. Prior precision 1 regularizes those dependencies. Chapter 10 derives the determinant objective in detail.</p>
+    <p>The design selected 12 rows for a 13-feature categorical encoding. The feasible box has estimable rank 9 because one value is selected from every dimension and some columns are linearly dependent. Prior precision 1 regularizes those dependencies.</p>
+    <p>Put the feature row for each selected configuration into a matrix X. D-optimal design chooses rows that maximize the volume of the regularized information matrix:</p>
+    <div class="equation">S* = arg max<sub>|S|=n</sub> log det(αI + X<sub>S</sub><sup>T</sup>X<sub>S</sub>)</div>
+    <p>A larger determinant means the selected rows provide broader, less redundant contrasts for the specified feature model. Zwicky builds the batch greedily, adding the candidate with the largest incremental information gain:</p>
+    <div class="equation">Δ(x) = log(1 + x<sup>T</sup>A<sup>−1</sup>x)</div>
+    <p>This is an initial-design calculation: it uses configuration features, not observed outcome scores. The <code>--features</code> choice determines what the design is trying to estimate, and α is set by <code>--prior-precision</code>.</p>
     <h3>The hot-dog box under each design</h3>
     <p>Each panel below contains the same 81 positions: nine Bun × Sausage groups, each containing the nine Topping × Service-style combinations. The nine white slashed cells are Veggie + Chili combinations removed by cross-consistency analysis. The remaining 72 gray cells are feasible; green cells are the 12 configurations returned by the command above. Hover over any cell for its complete configuration.</p>
     <figure>
@@ -326,8 +331,8 @@ jobs = Jobs(
       <li><strong>Run AI interviews.</strong> EDSL sends the appropriate persona, question, and configuration to a language model and records the structured response.</li>
       <li><strong>Ingest and analyze.</strong> Zwicky joins responses back to configuration and stakeholder IDs, checks completion, computes criterion summaries, and retains rationales and disagreement.</li>
     </ol>
-    <div class="equation">evaluation units = agents × configurations<span class="sub">Questions are asked within each agent–configuration interview. With A agents, N configurations, and K scored criteria, expect A×N interviews and A×N×K numeric scores.</span></div>
-    <p>For example, 12 personas evaluating 40 sampled configurations produce 480 agent–configuration interviews. With three criteria, that is 1,440 numeric ratings, plus rationale responses if requested. EDSL can schedule these interviews asynchronously.</p>
+    <div class="equation">interviews = N Σ<sub>p</sub>A<sub>p</sub> &nbsp;&nbsp; and &nbsp;&nbsp; scores = N Σ<sub>p</sub>A<sub>p</sub>K<sub>p</sub><span class="sub">Panel p has A<sub>p</sub> evaluators and K<sub>p</sub> assigned criteria; N configurations are evaluated.</span></div>
+    <p>Evaluator assignment is criterion-specific. Consumer personas can answer purchase intent and novelty together, while a food-service expert answers operational cost once for each configuration. Zwicky groups criteria sharing an evaluator panel into one survey and returns a separate <code>edsl run</code> command for each panel.</p>
     <pre><code>zwicky -C hot-dog stakeholders add \
   --name "Traditionalists" \
   --description "Buyers who prefer familiar combinations and value." \
@@ -335,7 +340,7 @@ jobs = Jobs(
 
 zwicky -C hot-dog utility build \
   --all-configs \
-  --criteria purchase-intent,operational-complexity,novelty \
+  --criteria purchase-intent,operational-cost,novelty \
   --rationale none --batch-size 250</code></pre>
     <p><code>utility build</code> does not call a language model. It creates the assessment packages and returns commands for running them. A batch size of 250 places at most 250 configuration scenarios in each independently runnable shard. Sharding makes large runs easier to parallelize, retry, and ingest incrementally; it does not change the questions or scoring logic.</p>
     <h3>The execution handoff: <code>edsl run</code></h3>
@@ -361,46 +366,44 @@ zwicky utility analyze utility-123</code></pre>
     <p>This separation matters because the same value can help one objective and hurt another. Premium plated service might raise purchase appeal while also increasing operational complexity. Combining those judgments into the morphological box would hide the trade-off. Zwicky instead preserves one score per criterion and configuration.</p>
     <div class="equation">configuration → one complete concept<br>criterion → one evaluative question about that concept</div>
     <h3>Defining the questions</h3>
-    <p>Each criterion has four fields:</p>
+    <p>Each criterion has five fields:</p>
     <table><thead><tr><th>Field</th><th>Purpose</th><th>Example</th></tr></thead><tbody>
       <tr><td><strong>Name</strong></td><td>Human-readable label used in tables and plots.</td><td>Purchase intent</td></tr>
       <tr><td><strong>Question</strong></td><td>Exact valuation prompt presented before the complete configuration.</td><td>How likely would you be to purchase this configuration?</td></tr>
       <tr><td><strong>Direction</strong></td><td>Whether larger raw values are better (<code>maximize</code>) or worse (<code>minimize</code>).</td><td>Maximize intent; minimize complexity.</td></tr>
       <tr><td><strong>Weight</strong></td><td>Relative contribution to the optional composite summary.</td><td>Purchase intent receives weight 2.</td></tr>
+      <tr><td><strong>Evaluators</strong></td><td>The stakeholder or expert panel qualified to answer this question.</td><td>Consumers rate intent; a food-service expert rates cost.</td></tr>
     </tbody></table>
     <pre><code>zwicky criteria add "Purchase intent" \
   --question "How likely would you be to purchase this configuration?" \
-  --direction maximize --weight 2
+  --direction maximize --weight 2 \
+  --evaluators traditionalists,adventurous-diners,health-conscious-diners
 
-zwicky criteria add "Operational complexity" \
-  --question "How operationally complex is this configuration?" \
-  --direction minimize --weight 1
+zwicky criteria add "Operational cost" \
+  --question "How costly would this be to prepare and serve?" \
+  --direction minimize --weight 1 \
+  --evaluators food-service-operations-expert
 
 zwicky criteria add "Novelty" \
   --question "How novel and differentiated is this configuration?" \
-  --direction maximize --weight 1
+  --direction maximize --weight 1 \
+  --evaluators traditionalists,adventurous-diners,health-conscious-diners
 
 zwicky criteria list --human</code></pre>
     <p>The question should name the construct being rated and provide enough context for a consistent judgment. “How good is this?” collapses several ideas into one response. Purchase intent, operational complexity, and novelty produce separate answers that can later be compared, weighted, or plotted.</p>
-    <h3>What gets scored</h3>
-    <p>When the assessment is built with three criteria, every agent–configuration interview contains three linear-scale questions. On a seven-point scale, one synthetic commuter evaluating one hot dog might return:</p>
-    <table><thead><tr><th>Criterion</th><th>Direction</th><th>Raw answer</th><th>Interpretation</th></tr></thead><tbody>
-      <tr><td>Purchase intent</td><td>maximize</td><td>6</td><td>High stated likelihood of purchase.</td></tr>
-      <tr><td>Operational complexity</td><td>minimize</td><td>2</td><td>Relatively low complexity.</td></tr>
-      <tr><td>Novelty</td><td>maximize</td><td>5</td><td>Moderately differentiated.</td></tr>
-    </tbody></table>
-    <p>If 12 agents evaluate the same concept, Zwicky retains all 12 answers and computes a mean for each criterion. It also keeps stakeholder-specific means, dispersion, and rationales, so the aggregate can be traced back to the individual evaluations.</p>
-    <div class="equation">ȳ<sub>ck</sub> = (1/A) Σ<sub>a=1</sub><sup>A</sup> y<sub>ack</sub><span class="sub">Mean score for configuration c and criterion k across A agents.</span></div>
+    <h3>What gets scored—and by whom</h3>
+    <p>For each configuration, the consumer panel answers purchase intent and novelty. The expert panel separately answers operational cost. Zwicky retains the evaluator identity with every score and computes each criterion mean over only its assigned panel.</p>
+    <div class="equation">ȳ<sub>ck</sub> = (1/|A<sub>k</sub>|) Σ<sub>a∈A<sub>k</sub></sub> y<sub>ack</sub><span class="sub">A<sub>k</sub> is the evaluator panel assigned to criterion k. For one expert, |A<sub>cost</sub>|=1.</span></div>
     <p>The assessment selects criteria explicitly:</p>
     <pre><code>zwicky utility build \
   --sample sample-123 \
-  --criteria purchase-intent,operational-complexity,novelty \
+  --criteria purchase-intent,operational-cost,novelty \
   --scale 7</code></pre>
     <p>Omitting <code>--criteria</code> creates a single default “Overall utility” question. Explicit criteria are more useful when the decision contains recognizable trade-offs.</p>
     <h3>Putting maximize and minimize criteria on one orientation</h3>
     <p>Purchase intent and novelty already point upward: 7 is better than 1. Complexity points downward: 1 is better than 7. Zwicky preserves the raw answer, then reverses minimize criteria when calculating a composite. For a scale from 1 through L:</p>
     <div class="equation">o(y)=y &nbsp; for maximize<br>o(y)=L+1−y &nbsp; for minimize</div>
-    <p>On a seven-point scale, an operational-complexity mean of 2.5 becomes an oriented value of 8−2.5=5.5. A complexity mean of 6 becomes an oriented value of 2. After orientation, larger numbers consistently mean better performance.</p>
+    <p>On a seven-point scale, an operational-cost rating of 2.5 becomes an oriented value of 8−2.5=5.5. A cost rating of 6 becomes an oriented value of 2. After orientation, larger numbers consistently mean better performance.</p>
     <h3>What weights do</h3>
     <p>The composite score is a weighted average of the oriented criterion means:</p>
     <div class="equation">U(c) = [Σ<sub>k</sub> w<sub>k</sub>o<sub>k</sub>(ȳ<sub>ck</sub>)] / [Σ<sub>k</sub>w<sub>k</sub>]<span class="sub">o(y)=y for maximize and L+1−y for minimize.</span></div>
@@ -427,61 +430,133 @@ zwicky criteria list --human</code></pre>
         <g font-size="12" font-weight="700"><text x="155" y="282">value leader</text><text x="465" y="215">balanced</text><text x="620" y="140">premium</text></g><text x="380" y="365" text-anchor="middle" font-size="14" font-weight="700">Purchase intent → higher is better</text><text x="25" y="195" text-anchor="middle" transform="rotate(-90 25 195)" font-size="14" font-weight="700">Complexity → lower is better</text>
       </g></svg><figcaption>Frontier membership means tradeoff efficiency, not universal optimality.</figcaption>
     </figure>
-    <pre><code>zwicky utility plot utility-123 --type pareto \
-  --x purchase-intent --y operational-complexity \
+    <pre><code>zwicky -C hot-dog utility plot utility-735de643 --type pareto \
+  --x purchase-intent --y operational-cost \
   --output writeup/pareto.svg
 
-zwicky utility portfolio utility-123 \
-  --criteria purchase-intent,operational-complexity,novelty \
+zwicky -C hot-dog utility portfolio utility-735de643 \
+  --criteria purchase-intent,operational-cost,novelty \
   --size 8</code></pre>
-    <h3>Worked Pareto plots</h3>
-    <p>The following charts are generated by the worked demos using <code>zwicky utility plot</code>. Colored, labeled points lie on the frontier; gray points are dominated for the two displayed criteria. Hover over a point to see its configuration ID, full morphological values, and criterion scores.</p>
+    <h3>The complete hot-dog frontier</h3>
+    <p>The chart is generated from all 72 feasible hot-dog configurations using <code>zwicky utility plot</code>. Colored, labeled points lie on the frontier; gray points are dominated for the two displayed criteria. Hover over any point to see its configuration ID, complete morphological values, and criterion scores.</p>
     <figure>
-      <object class="pareto-embed" type="image/svg+xml" data="assets/hot-dog-pareto.svg" aria-label="Hot-dog Pareto frontier for purchase intent and operational complexity">
+      <object class="pareto-embed" type="image/svg+xml" data="assets/hot-dog-pareto.svg" aria-label="Hot-dog Pareto frontier for purchase intent and operational cost">
         <a href="assets/hot-dog-pareto.svg">Open the hot-dog Pareto plot</a>
       </object>
-      <figcaption><strong>Product example:</strong> purchase intent versus operational complexity. Moving right improves purchase intent; moving toward lower complexity improves operations. The frontier preserves the efficient compromises between them.</figcaption>
+      <figcaption>Consumer purchase intent versus expert-assessed operational cost for the complete feasible hot-dog box. Moving right improves intent; moving toward lower cost improves operations.</figcaption>
     </figure>
     <figure>
-      <object class="pareto-embed" type="image/svg+xml" data="assets/shelter-pareto.svg" aria-label="Shelter-policy Pareto frontier for deployment time and equity">
-        <a href="assets/shelter-pareto.svg">Open the shelter Pareto plot</a>
+      <object class="pareto-embed" type="image/svg+xml" data="assets/hot-dog-pareto-novelty.svg" aria-label="Hot-dog Pareto frontier for purchase intent and novelty">
+        <a href="assets/hot-dog-pareto-novelty.svg">Open the purchase-intent versus novelty plot</a>
       </object>
-      <figcaption><strong>Policy example:</strong> deployment time versus equity. This frontier shows how the same method applies when both axes represent public-policy criteria rather than product attributes.</figcaption>
+      <figcaption>Purchase intent versus novelty for the same 72 evaluated hot dogs. This changes only the second criterion; the configurations and evaluation records are unchanged.</figcaption>
     </figure>
-    <p>Pareto membership is specific to the criteria on the axes. Replotting purchase intent against novelty, or protection against program cost, can produce a different frontier. The portfolio command extends this idea to three or more selected criteria before choosing a morphologically diverse set of finalists.</p>
+    <p>Both charts come from the same routed EDSL assessment. Three consumer personas supplied 432 purchase-intent and novelty scores; one food-service expert supplied 72 operational-cost scores. The run cost $0.049655 and was ingested as <code>utility-735de643</code>. Pareto membership is specific to the selected criteria.</p>
     <p>Portfolio selection begins with the highest composite-scoring frontier point, then favors morphological Hamming distance. This reduces near-duplicates.</p>
   </section>
 
   <section id="features">
     <h2><span class="chapter-number">09</span> Categorical feature models</h2>
-    <p>Adaptive search needs a numerical representation. Zwicky builds an intercept and one indicator per morphological value:</p>
+    <div class="callout"><strong>The workflow changes here.</strong> The initial sample was chosen before any outcome scores existed. From this point forward, the search is adaptive: results from completed evaluations influence which configurations are evaluated next.</div>
+    <p>Random, coverage, and D-optimal sampling try to represent the feasible box without knowing which hot dogs customers will rate highly. That is the right starting point. Once the first EDSL job has been run and its results ingested, the objective changes from <em>cover the design space</em> to <em>find strong outcomes efficiently while continuing to learn about uncertain parts of the space</em>.</p>
+    <figure>
+      <svg viewBox="0 0 900 210" role="img" aria-label="Adaptive search loop from initial design through evaluation, model fitting, and follow-up selection">
+        <defs><marker id="adaptive-arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#428a5f"/></marker></defs>
+        <g font-family="Inter,Arial,sans-serif">
+          <g fill="#f2f6f3" stroke="#428a5f" stroke-width="2">
+            <rect x="20" y="48" width="145" height="72" rx="8"/><rect x="198" y="48" width="145" height="72" rx="8"/><rect x="376" y="48" width="145" height="72" rx="8"/><rect x="554" y="48" width="145" height="72" rx="8"/><rect x="732" y="48" width="145" height="72" rx="8"/>
+          </g>
+          <g fill="#17231c" font-size="15" text-anchor="middle">
+            <text x="92" y="77"><tspan x="92">Choose an initial</tspan><tspan x="92" dy="21">outcome-blind sample</tspan></text>
+            <text x="270" y="77"><tspan x="270">Score it with</tspan><tspan x="270" dy="21">the EDSL job</tspan></text>
+            <text x="448" y="77"><tspan x="448">Fit a model for</tspan><tspan x="448" dy="21">one outcome</tspan></text>
+            <text x="626" y="77"><tspan x="626">Select a promising,</tspan><tspan x="626" dy="21">informative batch</tspan></text>
+            <text x="804" y="77"><tspan x="804">Score, ingest,</tspan><tspan x="804" dy="21">and refit</tspan></text>
+          </g>
+          <g stroke="#428a5f" stroke-width="2.5" marker-end="url(#adaptive-arrow)"><line x1="166" y1="84" x2="191" y2="84"/><line x1="344" y1="84" x2="369" y2="84"/><line x1="522" y1="84" x2="547" y2="84"/><line x1="700" y1="84" x2="725" y2="84"/><path d="M804 122 C804 185,448 190,448 128" fill="none"/></g>
+          <text x="625" y="177" fill="#53655b" font-size="14" text-anchor="middle">Repeat until the evaluation budget is spent or the decision is clear</text>
+        </g>
+      </svg>
+      <figcaption>The initial design is fixed in advance; every later batch can use the outcomes observed so far.</figcaption>
+    </figure>
+
+    <h3>Turning a hot dog into model inputs</h3>
+    <p>The adaptive model cannot operate directly on labels such as <code>Pretzel</code> and <code>Slaw</code>. Zwicky converts each configuration into a row of numbers: an intercept followed by one indicator for every morphological value.</p>
     <div class="equation">x(c) = [1, 𝟙(v<sub>1</sub>∈c), …, 𝟙(v<sub>p</sub>∈c)]</div>
-    <p>The four-dimension hot-dog box has 1+12=13 nominal main-effect features. Because one value is selected per dimension, these indicators are collinear; regularization stabilizes estimation and Zwicky reports estimable rank.</p>
+    <p>For <strong>Pretzel + Veggie + Slaw + Street cart</strong>, the main-effect row is:</p>
+    <table><thead><tr><th>Feature group</th><th>Ordered values</th><th>Encoded values</th></tr></thead><tbody>
+      <tr><td>Intercept</td><td>Always present</td><td><code>1</code></td></tr>
+      <tr><td>Bun</td><td>Classic, Pretzel, Gluten free</td><td><code>0, 1, 0</code></td></tr>
+      <tr><td>Sausage</td><td>Beef, Chicken, Veggie</td><td><code>0, 0, 1</code></td></tr>
+      <tr><td>Topping</td><td>Onions, Chili, Slaw</td><td><code>0, 0, 1</code></td></tr>
+      <tr><td>Service style</td><td>Street cart, Fast casual, Premium plated</td><td><code>1, 0, 0</code></td></tr>
+    </tbody></table>
+    <div class="equation">x(c) = [1 │ 0,1,0 │ 0,0,1 │ 0,0,1 │ 1,0,0]</div>
+    <p>The four-dimension hot-dog box therefore has 1 + 12 = 13 nominal main-effect features. A main-effect model learns a contribution for each selected value and adds those contributions to predict an outcome such as purchase intent. Because exactly one value is selected from each dimension, the columns contain known redundancies; Bayesian regularization stabilizes the fit, and Zwicky reports the estimable rank.</p>
+
+    <h3>When combinations matter</h3>
     <p>A main-plus-pairwise model also includes cross-dimension interactions:</p>
     <div class="equation">x<sub>ab</sub>(c) = 𝟙(v<sub>a</sub>∈c)·𝟙(v<sub>b</sub>∈c)</div>
-    <p>The example has 54 pair features and 67 nominal features total. This can represent “Pretzel works particularly well with Slaw,” but requires more evidence.</p>
-    <p>Main effects are efficient and interpretable. Pairwise models capture richer structure and require more observations. Three-way and higher-order patterns require correspondingly richer feature models.</p>
-  </section>
+    <p>For the example above, <code>Pretzel × Slaw = 1</code>, while <code>Classic × Slaw = 0</code>. The hot-dog box has 54 cross-dimension pair features and 67 nominal features in total. This richer model can learn that Pretzel and Slaw work especially well together rather than assigning all of that lift to either ingredient alone. It also needs a larger and more varied scored sample. Start with <code>main-effects</code>; use <code>main-plus-pairwise</code> when interactions are important and the evaluation budget supports them.</p>
 
-  <section id="doptimal">
-    <h2><span class="chapter-number">10</span> D-optimal initial design</h2>
-    <p>Before scores exist there is no posterior, but the structure of the proposed regression model is already known. Put the feature row for each selected configuration into a matrix X. Then X<sup>T</sup>X summarizes how much the selected rows vary and whether different effects can be distinguished. If its information is concentrated in only a few directions, some combinations of effects remain poorly identified.</p>
-    <p>A D-optimal design chooses rows that make this information broad rather than redundant. Geometrically, the determinant measures the volume of the information ellipsoid: enlarging it tends to shrink the joint uncertainty region for the model coefficients. Formally:</p>
-    <div class="equation">S* = arg max<sub>|S|=n</sub> log det(αI + X<sub>S</sub><sup>T</sup>X<sub>S</sub>)</div>
-    <p>Prior precision α keeps the determinant defined when categorical indicators are collinear or the sample is still small. Zwicky uses a greedy approximation: begin with no selected rows, score every candidate by the extra information it would add, select the best one, update the matrix, and repeat until the requested batch is full. The incremental score follows the matrix determinant lemma:</p>
-    <div class="equation">Δ(x) = log(1 + x<sup>T</sup>A<sup>−1</sup>x)</div>
-    <pre><code>zwicky sample create \
-  --method d-optimal \
-  --features main-plus-pairwise \
-  --candidate-pool 10000 \
-  --prior-precision 1 \
-  --size 200 --seed 123 --human</code></pre>
-    <p>The artifact reports feature count, rank, rows per feature, determinant gain, value coverage, pair coverage, and underdetermination diagnostics.</p>
-    <p>Sample size determines how much of the feature model can be identified: a 30-row design cannot fully estimate hundreds of pairwise coefficients. Determinant gain is comparable for designs using the same feature schema and prior, while pair coverage reports how many feasible value pairs are exercised.</p>
+    <h3>The hot-dog handoff from initial design to adaptive search</h3>
+    <p>First create an outcome-blind initial design. Here D-optimal sampling selects 14 configurations that make the 13-feature main-effects model estimable as efficiently as possible:</p>
+    <pre><code>zwicky -C hot-dog sample create \
+  --method d-optimal --features main-effects \
+  --candidate-pool 72 --prior-precision 1 \
+  --size 14 --seed 101 --human
+
+sample_id: sample-f8d0d1f4
+method: d-optimal
+sample_size: 14
+feature_count: 13
+estimable_rank: 9
+rows_per_feature: 1.0769
+log_determinant: 16.9829</code></pre>
+    <p>Build and run the evaluation, then ingest the returned scores. The EDSL run is the expensive step; everything after ingestion is local model fitting and selection.</p>
+    <pre><code>zwicky -C hot-dog utility build --sample sample-f8d0d1f4 \
+  --criteria purchase-intent
+
+edsl run &lt;jobs.ep&gt; --output &lt;results.ep&gt;
+
+zwicky -C hot-dog utility ingest utility-d43d28a2 \
+  --results &lt;results.ep&gt;
+zwicky -C hot-dog utility analyze utility-d43d28a2</code></pre>
+    <p>Now fit a surrogate for the particular outcome the search should improve. This example uses purchase intent:</p>
+    <pre><code>zwicky -C hot-dog model fit \
+  --assessment utility-d43d28a2 \
+  --criterion purchase-intent \
+  --features main-effects --prior-precision 1 \
+  --prediction-pool 72 --human
+
+model_id: model-270f49de
+criterion: Purchase intent (maximize)
+training_configurations: 14
+feature_count: 13
+prediction_pool: 72
+r_squared: 0.843926
+rmse: 0.162921</code></pre>
+    <p>The fitted model predicts purchase intent and uncertainty for the unscored hot dogs. A Bayesian acquisition rule then uses both quantities to choose the next 12 configurations:</p>
+    <pre><code>zwicky -C hot-dog sample create \
+  --method bayesian --surrogate model-270f49de \
+  --acquisition ucb --candidate-pool 72 \
+  --exploration 1.25 --diversity 0.25 \
+  --size 12 --seed 202 --human
+
+sample_id: sample-407db2ac
+method: bayesian
+sample_size: 12
+unscored_candidates: 58
+selected_predicted_mean: 5.029390
+selected_mean_epistemic_std: 0.181186
+values_covered: 10/12
+pair_coverage: 29/53</code></pre>
+    <p>This is the first outcome-informed sample: it is selected because of what the initial 14 consumer evaluations taught the model. Pooling the 12 follow-up configurations produced <code>model-a144d834</code>, trained on 26 configurations with RMSE 0.241842 and R² 0.638374.</p>
+    <p>The Sampling Designs chapter explains the D-optimal initial batch. Chapters 10 and 11 now develop the Bayesian surrogate and acquisition rule used after scores arrive.</p>
   </section>
 
   <section id="bayes">
-    <h2><span class="chapter-number">11</span> Bayesian linear surrogate</h2>
+    <h2><span class="chapter-number">10</span> Bayesian linear surrogate</h2>
     <h3>Why fit a surrogate?</h3>
     <p>Suppose 80 of several thousand feasible hot dogs have received purchase-intent scores. We could simply rank those 80, but that says nothing about the unscored configurations. A <em>surrogate</em> is a fast statistical approximation to the expensive evaluator. It learns patterns from scored configurations, predicts scores for new ones, and attaches uncertainty to each prediction.</p>
     <p>The surrogate does not call the digital twins again. It operates on the data already returned by the utility assessment. For one criterion at a time, Zwicky takes each configuration’s mean score as the target <em>y</em> and its categorical feature row as <em>x</em>. With main effects, the prediction is an intercept plus contributions from the selected morphological values:</p>
@@ -498,7 +573,7 @@ zwicky utility portfolio utility-123 \
       <tr><td><strong>Predicted purchase intent</strong></td><td><strong>4.2</strong></td></tr>
     </tbody></table>
     <p>The arithmetic is 3.4 + 0.5 − 0.2 + 0.4 + 0.1 = 4.2. If Pretzel × Slaw has a +0.3 interaction in a pairwise model, the prediction becomes 4.5. Zwicky’s full categorical encoding uses regularization and a generalized inverse, so individual coefficients are best read as a jointly fitted decomposition; configuration-level predictions are the primary output.</p>
-    <p>Now suppose this concept has predicted mean 4.5 and epistemic standard deviation 0.8. Another familiar concept has mean 5.1 and epistemic standard deviation 0.3. The second currently looks stronger; the first is less certain and may be more informative to evaluate. Chapter 12 uses exactly this mean–uncertainty distinction to choose the next batch.</p>
+    <p>Now suppose this concept has predicted mean 4.5 and epistemic standard deviation 0.8. Another familiar concept has mean 5.1 and epistemic standard deviation 0.3. The second currently looks stronger; the first is less certain and may be more informative to evaluate. Chapter 11 uses exactly this mean–uncertainty distinction to choose the next batch.</p>
     <h3>The Bayesian model</h3>
     <p>Let β contain all intercept, value, and optional pairwise coefficients. Before observing scores, Zwicky places a zero-centered Gaussian prior on β. The prior precision α controls shrinkage: larger α pulls effects more strongly toward zero. Observed scores are modeled as the linear prediction plus Gaussian residual noise with variance σ²:</p>
     <div class="equation">β ~ N(0, α<sup>−1</sup>I), &nbsp;&nbsp; y|β ~ N(Xβ, σ²I)</div>
@@ -543,7 +618,7 @@ zwicky utility portfolio utility-123 \
   </section>
 
   <section id="acquisition">
-    <h2><span class="chapter-number">12</span> Acquisition policies</h2>
+    <h2><span class="chapter-number">11</span> Acquisition policies</h2>
     <p>An acquisition function prioritizes unscored configurations. Zwicky reverses the orientation for minimize criteria.</p>
     <h3>Upper confidence bound</h3>
     <div class="equation">a<sub>UCB</sub>(x)=s·μ(x)+κσ<sub>e</sub>(x)<span class="sub">s=+1 for maximize and −1 for minimize; κ is --exploration.</span></div>
@@ -572,38 +647,79 @@ zwicky utility portfolio utility-123 \
   </section>
 
   <section id="hotdog">
-    <h2><span class="chapter-number">13</span> Worked product example: hot dogs</h2>
-    <p>The deterministic demo is a workflow fixture, not market evidence. It uses four three-valued dimensions, one hard incompatibility, three twin segments, and three criteria.</p>
-    <table><thead><tr><th>Twin segments</th><th>Criteria</th></tr></thead><tbody><tr><td>Traditionalists<br>Adventurous diners<br>Health-conscious diners</td><td>Purchase intent ↑, weight 2<br>Operational complexity ↓, weight 1<br>Novelty ↑, weight 1</td></tr></tbody></table>
+    <h2><span class="chapter-number">12</span> Worked product example: hot dogs</h2>
+    <p>This example uses four three-valued dimensions, one hard incompatibility, three twin segments, and three criteria. Its evaluation figures and adaptive-search numbers come from an EDSL run completed with <code>gpt-4.1-mini</code>.</p>
+    <table><thead><tr><th>Evaluator panel</th><th>Assigned criteria</th></tr></thead><tbody><tr><td>Consumer twins: Traditionalists, Adventurous diners, Health-conscious diners</td><td>Purchase intent ↑, weight 2<br>Novelty ↑, weight 1</td></tr><tr><td>Food-service operations expert</td><td>Operational cost ↓, weight 1</td></tr></tbody></table>
     <p>The box has 81 theoretical concepts. Veggie with beef-containing Chili removes nine, leaving 72 feasible concepts.</p>
-    <pre><code>python examples/run_demos.py \
-  --example hot-dog \
-  --output /tmp/zwicky-demos
+    <pre><code>zwicky -C hot-dog utility build --all-configs \
+  --criteria purchase-intent,operational-cost,novelty \
+  --rationale none --batch-size 250 --human
 
-open /tmp/zwicky-demos/hot-dog/writeup/cca.svg
-open /tmp/zwicky-demos/hot-dog/writeup/pareto-purchase-intent-operational-complexity.svg
-python -m json.tool /tmp/zwicky-demos/hot-dog/writeup/adaptive-summary.json</code></pre>
-    <p>The demo creates a D-optimal initial batch, synthetic scores, a purchase-intent surrogate, a UCB follow-up with exploration 1.25 and diversity 0.25, a pooled refit, and a separate exhaustive assessment for Pareto plots.</p>
-    <p>The plotted frontier uses purchase intent and operational complexity. Adding novelty or segment-specific criteria can change frontier membership.</p>
+edsl run jobs-panel-01.ep --model gpt-4.1-mini \
+  --output consumer-results.ep
+edsl run jobs-panel-02.ep --model gpt-4.1-mini \
+  --output expert-results.ep
+
+zwicky -C hot-dog utility ingest utility-735de643 \
+  --results consumer-results.ep expert-results.ep
+zwicky -C hot-dog utility analyze utility-735de643</code></pre>
+    <table><thead><tr><th>Run fact</th><th>Observed value</th></tr></thead><tbody>
+      <tr><td>Feasible configurations</td><td>72</td></tr>
+      <tr><td>Consumer personas</td><td>3</td></tr>
+      <tr><td>Food-service experts</td><td>1</td></tr>
+      <tr><td>Agent–configuration interviews</td><td>288: 216 consumer + 72 expert</td></tr>
+      <tr><td>Numeric criterion scores</td><td>504: 432 consumer + 72 expert</td></tr>
+      <tr><td>Model</td><td><code>gpt-4.1-mini</code></td></tr>
+      <tr><td>Recorded inference cost</td><td>$0.049655</td></tr>
+    </tbody></table>
+    <p>Download the <a href="assets/hot-dog-utility-735de643-consumers.ep">consumer Results</a> and <a href="assets/hot-dog-utility-735de643-expert.ep">expert Results</a> packages. Zwicky ingests both into one assessment. The adaptive chapters replay purchase-intent search using only consumer-panel scores.</p>
+    <p>The purchase-intent versus operational-cost and purchase-intent versus novelty plots each contain all 72 hot dogs. Each axis is supported by its assigned evaluator panel.</p>
   </section>
 
-  <section id="shelter">
-    <h2><span class="chapter-number">14</span> Worked policy example: shelters</h2>
-    <p>The shelter demo uses five three-valued dimensions: geographic priority, construction, capacity, maintenance, and allocation. The theoretical space has 3<sup>5</sup>=243 programs. New build with minimal maintenance eliminates 3<sup>3</sup>=27:</p>
-    <div class="equation">|F|=243−27=216</div>
-    <p>Emergency-manager, resident, and public-finance twins score protection ↑, deployment time ↓, program cost ↓, and equity ↑.</p>
-    <pre><code>python examples/run_demos.py \
-  --example shelter \
-  --output /tmp/zwicky-demos
+  <section id="results">
+    <h2><span class="chapter-number">13</span> Hot-dog results: twins and fitted models</h2>
+    <p>The aggregate ranking is only one view of the 504 ratings. The assessment can also show how the consumer perspectives differ, how the expert evaluates cost, which morphological values drive preference, and how well the adaptive surrogate generalizes.</p>
 
-open /tmp/zwicky-demos/shelter/writeup/pareto-protection-program-cost.svg
-open /tmp/zwicky-demos/shelter/writeup/pareto-deployment-time-equity.svg</code></pre>
-    <p>“Large capacity in a rural area” is a tension: dispersed demand complicates but does not prohibit it. “New build with minimal maintenance” is a hard contradiction in the fixture. Both are assumptions a real study should expose for revision.</p>
-    <div class="callout"><strong>Portfolio logic.</strong> A public decision rarely has one universally best point. A diverse frontier portfolio may retain a fast modular program, a high-protection capital program, and an equity-focused regional program for deeper deliberation.</div>
+    <h3>How each twin used the criteria</h3>
+    <figure>
+      <object class="chart-embed" style="aspect-ratio:860/465" type="image/svg+xml" data="assets/hot-dog-twin-ratings.svg" aria-label="Criterion-specific consumer and expert evaluator panels">
+        <a href="assets/hot-dog-twin-ratings.svg">Open the twin-ratings heatmap</a>
+      </object>
+      <figcaption>Consumer twins rate preference criteria; the food-service expert rates operational cost once per configuration. Means use the raw 1–7 scales.</figcaption>
+    </figure>
+    <p>The heatmap reveals response-level differences before any criterion weights are applied. Traditionalists averaged 3.33 on purchase intent, compared with 5.39 for adventurous diners and 4.58 for health-conscious diners. The expert’s mean operational-cost rating was 5.13. These are different constructs from different evaluator roles, joined at the configuration level rather than averaged as interchangeable opinions.</p>
+
+    <h3>Which values drive purchase intent?</h3>
+    <figure>
+      <object class="chart-embed" style="aspect-ratio:900/710" type="image/svg+xml" data="assets/hot-dog-value-profiles.svg" aria-label="Purchase-intent averages for every morphological value by twin">
+        <a href="assets/hot-dog-value-profiles.svg">Open the value-profile plot</a>
+      </object>
+      <figcaption>Every dot averages purchase-intent ratings for all feasible configurations containing that value. Hover over a dot for the exact twin and mean.</figcaption>
+    </figure>
+    <p>This is a descriptive marginal view: it answers questions such as whether the health-conscious twin scores Veggie above Beef, or whether Premium plated changes the adventurous twin’s ratings. Because the feasible box is not a perfectly independent factorial design after CCA pruning, these dots summarize observed configurations rather than claiming isolated causal effects. The fitted model below estimates the effects jointly.</p>
+
+    <h3>Did the adaptive model learn the full response surface?</h3>
+    <pre><code>zwicky -C hot-dog model fit \
+  --assessment utility-d43d28a2 \
+  --criterion purchase-intent --features main-effects \
+  --prediction-pool 72 --human
+
+zwicky -C hot-dog model fit \
+  --assessment utility-d43d28a2 utility-f72f4e33 \
+  --criterion purchase-intent --features main-effects \
+  --prediction-pool 72 --human</code></pre>
+    <figure>
+      <object class="chart-embed" style="aspect-ratio:900/615" type="image/svg+xml" data="assets/hot-dog-model-fit.svg" aria-label="Observed versus predicted purchase intent for initial and pooled Bayesian models">
+        <a href="assets/hot-dog-model-fit.svg">Open the fitted-model diagnostic</a>
+      </object>
+      <figcaption>The dashed line is perfect prediction. Green configurations were used in each fit; gray configurations were hidden during that stage of the adaptive replay. Hover over a point for its observed mean, predicted mean, and epistemic standard deviation.</figcaption>
+    </figure>
+    <p>The 14-configuration model achieved training RMSE 0.163; its RMSE across all 72 configurations was 0.411 and its held-out RMSE was 0.451. After adding the 12 UCB-selected configurations, training RMSE was 0.242, all-configuration RMSE was 0.391, and held-out RMSE was 0.455. The adaptive batch improved error across the complete known box slightly while leaving error on the changing held-out set essentially flat.</p>
+    <p>This is the trade-off surfaced by adaptive search: the batch can concentrate evaluation on likely winners, reduce uncertainty in decision-relevant regions, or improve global model fidelity, but one acquisition rule does not maximize all three at once. The held-out plot makes that choice visible alongside the selected batch’s predicted mean, uncertainty, coverage, and exploitation cost.</p>
   </section>
 
   <section id="reporting">
-    <h2><span class="chapter-number">15</span> Reporting, judgment, and audit</h2>
+    <h2><span class="chapter-number">14</span> Reporting, judgment, and audit</h2>
     <p>Zwicky stores evidence and returns structure; a separate agent writes the final report. The bridge between analysis and report writing is a set of focused decision artifacts generated under each utility assessment.</p>
     <h3>Build the decision handoff</h3>
     <pre><code>zwicky utility preview utility-123 --examples 2
@@ -614,11 +730,11 @@ zwicky utility compare utility-123 \
 zwicky utility disagreement utility-123 --limit 20
 
 zwicky utility sensitivity utility-123 \
-  --criteria purchase-intent,operational-complexity,novelty \
+  --criteria purchase-intent,operational-cost,novelty \
   --draws 1000 --seed 123
 
 zwicky utility shortlist utility-123 \
-  --criteria purchase-intent,operational-complexity,novelty \
+  --criteria purchase-intent,operational-cost,novelty \
   --size 6</code></pre>
     <table><thead><tr><th>Artifact</th><th>What it contains</th><th>How the report agent uses it</th></tr></thead><tbody>
       <tr><td><code>preview.json</code></td><td>Exact rendered questions, agent traits and instructions, scale labels, execution counts, shards, and run commands.</td><td>Describe the assessment design and prompt provenance.</td></tr>
@@ -681,7 +797,8 @@ zwicky model show &lt;model-id&gt; --human</code></pre>
     <h3>Twins, criteria, utility, and Pareto</h3>
     <pre><code>zwicky stakeholders add --name "..." --description "..." [--agent-list twins.ep]
 zwicky criteria add &lt;name&gt; --question "..." \
-  --direction maximize|minimize --weight &lt;w&gt;
+  --direction maximize|minimize --weight &lt;w&gt; \
+  [--evaluators stakeholder-a,stakeholder-b]
 zwicky utility build --sample &lt;sample-id&gt;|--all-configs \
   --criteria a,b,c --scale 7 --rationale none|all --batch-size &lt;n&gt; \
   [--instruction "..."] [--rationale-question "..."] \

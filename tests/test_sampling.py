@@ -333,6 +333,96 @@ def test_utility_prompt_defaults_remain_direction_aware(tmp_path: Path) -> None:
     )
 
 
+def test_utility_routes_criteria_to_evaluator_panels(tmp_path: Path) -> None:
+    from edsl import Jobs
+
+    project, store = build_small_project(tmp_path)
+    for name, description, kind in [
+        ("Traditionalists", "Consumers who favor familiar hot dogs.", "consumer"),
+        ("Adventurous diners", "Consumers seeking distinctive combinations.", "consumer"),
+        ("Food-service expert", "Operator who estimates per-setup cost.", "expert"),
+    ]:
+        run_cli(
+            project,
+            "stakeholders",
+            "add",
+            "--name",
+            name,
+            "--description",
+            description,
+            "--kind",
+            kind,
+        )
+    run_cli(
+        project,
+        "criteria",
+        "add",
+        "Purchase intent",
+        "--question",
+        "How likely would you be to purchase this?",
+        "--evaluators",
+        "traditionalists,adventurous-diners",
+    )
+    run_cli(
+        project,
+        "criteria",
+        "add",
+        "Novelty",
+        "--question",
+        "How distinctive is this?",
+        "--evaluators",
+        "traditionalists,adventurous-diners",
+    )
+    cost = run_cli(
+        project,
+        "criteria",
+        "add",
+        "Operational cost",
+        "--question",
+        "What is the relative operating cost?",
+        "--direction",
+        "minimize",
+        "--evaluators",
+        "food-service-expert",
+    )
+    assert cost["evaluators"] == ["food-service-expert"]
+
+    sample = create_sample(store, "random", size=2, seed=83)
+    assessment = run_cli(
+        project,
+        "utility",
+        "build",
+        "--sample",
+        sample["id"],
+        "--criteria",
+        "purchase_intent,novelty,operational_cost",
+        "--rationale",
+        "none",
+    )
+
+    assert assessment["expected_jobs"] == 6
+    assert assessment["expected_scores"] == 10
+    assert assessment["agents"] == 3
+    assert assessment["shards"] == 2
+    assert len(assessment["panels"]) == 2
+    by_criteria = {tuple(panel["criteria"]): panel for panel in assessment["panels"]}
+    assert by_criteria[("purchase_intent", "novelty")]["evaluators"] == [
+        "traditionalists",
+        "adventurous-diners",
+    ]
+    assert by_criteria[("operational_cost",)]["evaluators"] == ["food-service-expert"]
+
+    consumer_jobs = Jobs.git.load(by_criteria[("purchase_intent", "novelty")]["jobs"][0])
+    expert_jobs = Jobs.git.load(by_criteria[("operational_cost",)]["jobs"][0])
+    assert len(consumer_jobs.agents) == 2
+    assert [q.question_name for q in consumer_jobs.survey.questions] == [
+        "purchase_intent",
+        "novelty",
+    ]
+    assert len(expert_jobs.agents) == 1
+    assert [q.question_name for q in expert_jobs.survey.questions] == ["operational_cost"]
+
+
 def test_utility_analysis_and_report_from_results(tmp_path: Path) -> None:
     project, store = build_small_project(tmp_path)
     run_cli(

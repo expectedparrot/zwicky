@@ -217,6 +217,10 @@ def build_parser() -> argparse.ArgumentParser:
     criteria_add.add_argument("--question", required=True)
     criteria_add.add_argument("--direction", choices=["maximize", "minimize"], default="maximize")
     criteria_add.add_argument("--weight", type=float, default=1.0)
+    criteria_add.add_argument(
+        "--evaluators",
+        help="Comma-separated stakeholder ids or names assigned to this criterion; default: all.",
+    )
     criteria_add.add_argument("--human", action="store_true")
     criteria_list = criteria_sub.add_parser("list")
     criteria_list.add_argument("--human", action="store_true")
@@ -528,7 +532,14 @@ def run(args: argparse.Namespace) -> Any:
             return remove_stakeholder(store, args.name)
     if args.command == "criteria":
         if args.criteria_command == "add":
-            return add_criterion(store, args.name, args.question, args.direction, args.weight)
+            return add_criterion(
+                store,
+                args.name,
+                args.question,
+                args.direction,
+                args.weight,
+                values_arg(args.evaluators),
+            )
         if args.criteria_command == "list":
             return store.criteria()
         if args.criteria_command == "rm":

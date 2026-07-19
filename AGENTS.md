@@ -119,7 +119,17 @@ final narrative report.
 
 Before building, inspect the exact criterion questions. The text supplied with
 `criteria add --question` is the valuation prompt shown for every
-configuration. Zwicky provides defaults for the shared agent instruction,
+configuration. Assign each criterion to the evaluator panel qualified to judge
+it. Consumer preferences belong with consumer personas; cost, feasibility,
+technical, legal, or operational criteria normally belong with the relevant
+expert. Use `--evaluators` with comma-separated stakeholder ids or names. If it
+is omitted, the criterion goes to every registered stakeholder.
+
+Zwicky groups criteria that share an evaluator panel into one survey and writes
+separate EDSL Jobs packages for different panels. Run every returned command and
+ingest all Results packages together.
+
+Zwicky provides defaults for the shared agent instruction,
 rationale prompt, and scale endpoints; override them when the research design
 requires specific wording:
 
@@ -271,11 +281,13 @@ feasible design space has been constructed:
 zwicky -C <project-dir> criteria add "Purchase intent" \
   --question "How likely are you to purchase this configuration?" \
   --direction maximize \
-  --weight 2
+  --weight 2 \
+  --evaluators traditionalists,adventurous-diners,health-conscious-diners
 
-zwicky -C <project-dir> criteria add "Operational complexity" \
-  --question "How operationally complex is this configuration?" \
-  --direction minimize
+zwicky -C <project-dir> criteria add "Operational cost" \
+  --question "How costly would this configuration be to prepare and serve?" \
+  --direction minimize \
+  --evaluators food-service-operations-expert
 ```
 
 Build and analyze a criterion-based twin assessment:
@@ -283,12 +295,14 @@ Build and analyze a criterion-based twin assessment:
 ```bash
 zwicky -C <project-dir> utility build \
   --all-configs \
-  --criteria purchase-intent,operational-complexity \
+  --criteria purchase-intent,operational-cost \
   --rationale none \
   --batch-size 250
 
-edsl run <jobs.ep> --output <results.ep>
-zwicky -C <project-dir> utility ingest <utility-id> --results <results.ep>
+edsl run <consumer-jobs.ep> --output <consumer-results.ep>
+edsl run <expert-jobs.ep> --output <expert-results.ep>
+zwicky -C <project-dir> utility ingest <utility-id> \
+  --results <consumer-results.ep> <expert-results.ep>
 zwicky -C <project-dir> utility analyze <utility-id>
 ```
 
@@ -302,7 +316,7 @@ Render a two-criterion frontier:
 zwicky -C <project-dir> utility plot <utility-id> \
   --type pareto \
   --x purchase-intent \
-  --y operational-complexity \
+  --y operational-cost \
   --output writeup/pareto.svg
 ```
 
@@ -310,7 +324,7 @@ Select a morphologically diverse portfolio from the nondominated frontier:
 
 ```bash
 zwicky -C <project-dir> utility portfolio <utility-id> \
-  --criteria purchase-intent,operational-complexity \
+  --criteria purchase-intent,operational-cost \
   --size 8
 ```
 
