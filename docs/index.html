@@ -4,35 +4,38 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A mathematical and practical guide to General Morphological Analysis with Zwicky.">
-  <title>Morphological Analysis: From Possibility Space to Adaptive Search</title>
+  <title>Expected Parrot | Morphological Analysis with Zwicky</title>
   <style>
-    :root{--ink:#17202a;--muted:#5d6d7e;--paper:#fbfaf6;--panel:#fff;--rule:#d8d5cc;--accent:#0f766e;--soft:#dff4ef;--amber:#b45309;--amber-soft:#fff3d6;--red:#b42318;--red-soft:#fee4e2;--blue:#1d4ed8;--code:#14202b;--sidebar:280px;--measure:790px}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.65 Georgia,"Times New Roman",serif}
+    :root{--ep-green:#428a5f;--ep-green-light:#5ba97a;--ep-green-dark:#214d35;--ink:#1a1a1a;--muted:#666;--paper:#f6f7f8;--panel:#fff;--rule:#e0e0e0;--accent:var(--ep-green);--soft:#f0f7f2;--blue:#34754f;--code:#1e1e1e;--sidebar:290px;--measure:790px;--font-serif:Georgia,"Times New Roman",serif;--font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--font-mono:"SF Mono",Consolas,"Liberation Mono",Menlo,monospace}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.7 var(--font-sans)}
     #progress{position:fixed;inset:0 auto auto 0;z-index:20;width:0;height:4px;background:var(--accent)}
-    nav{position:fixed;inset:0 auto 0 0;z-index:10;width:var(--sidebar);overflow-y:auto;padding:30px 24px 40px;color:#e8f3f1;background:#173a3a;font:14px/1.35 Inter,system-ui,sans-serif}
-    nav .book-title{margin-bottom:24px;font-size:18px;font-weight:750;line-height:1.2}nav a{display:block;padding:6px 8px;color:#c9dedb;text-decoration:none;border-radius:6px}nav a:hover{color:#fff;background:#24504f}
-    nav .part{margin:19px 8px 5px;color:#7fd2c5;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}nav .small{margin:28px 8px 0;color:#9dbbb7;font-size:12px}
-    main{margin-left:var(--sidebar)}article{max-width:886px;margin:auto;padding:48px 48px 110px}header.hero{padding:72px 0 48px;border-bottom:2px solid var(--ink)}
-    .eyebrow{color:var(--accent);font:800 12px/1 Inter,system-ui,sans-serif;letter-spacing:.15em;text-transform:uppercase}h1,h2,h3,h4{color:#102a2a;font-family:Inter,system-ui,sans-serif;line-height:1.15}
-    h1{max-width:760px;margin:14px 0 20px;font-size:clamp(42px,6vw,68px);letter-spacing:-.045em}h2{margin:80px 0 22px;padding-top:10px;font-size:34px;letter-spacing:-.025em;border-top:1px solid var(--rule)}h3{margin:42px 0 14px;font-size:24px}h4{margin:28px 0 8px;font-size:18px}
-    .dek{max-width:720px;color:var(--muted);font-size:22px;line-height:1.5}.metadata{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:28px;color:var(--muted);font:13px/1.4 Inter,system-ui,sans-serif}
-    p,ul,ol,table,pre,.callout,figure,.equation{max-width:var(--measure)}a{color:var(--blue)}code{font-family:"SFMono-Regular",Consolas,monospace;font-size:.88em}
-    pre{position:relative;overflow-x:auto;margin:18px 0 26px;padding:20px 54px 20px 22px;color:#ecf5f3;background:var(--code);border-radius:9px;font:13px/1.55 "SFMono-Regular",Consolas,monospace}
-    .copy{position:absolute;top:10px;right:10px;padding:5px 8px;color:#cde3df;background:#29404d;border:0;border-radius:5px;font:11px Inter,system-ui,sans-serif;cursor:pointer}.copy:hover{color:#fff;background:#3a5968}
+    nav{position:fixed;inset:0 auto 0 0;z-index:10;width:var(--sidebar);overflow-y:auto;padding:22px 22px 40px;color:#eef7f1;background:var(--ep-green-dark);font:14px/1.35 var(--font-sans)}
+    nav .brand-lockup{display:flex;align-items:center;gap:11px;margin:0 0 20px;padding:10px 12px;color:var(--ink);background:#fff;border-radius:9px;text-decoration:none}nav .brand-lockup:hover{color:var(--ink);background:#f7faf8;text-decoration:none}nav .brand-lockup img{width:58px;height:auto}nav .brand-lockup span{display:block;font-size:14px;font-weight:700;line-height:1.15}nav .brand-lockup small{display:block;margin-top:3px;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+    nav .book-title{margin:0 8px 24px;font:600 20px/1.2 var(--font-serif)}nav>a:not(.brand-lockup){display:block;padding:6px 8px;color:#d5e9dc;text-decoration:none;border-radius:6px}nav>a:not(.brand-lockup):hover{color:#fff;background:#2d6244}
+    nav .part{margin:19px 8px 5px;color:#a7d7b9;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}nav .small{margin:28px 8px 0;color:#b7cec0;font-size:12px}
+    main{margin-left:var(--sidebar)}article{max-width:916px;margin:auto;padding:48px 48px 110px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.025)}header.hero{padding:62px 0 46px;border-bottom:3px solid var(--ep-green)}
+    .eyebrow{color:var(--accent);font:800 12px/1 var(--font-sans);letter-spacing:.13em;text-transform:uppercase}h1,h2,h3,h4{font-family:var(--font-serif);font-weight:600;line-height:1.3}
+    h1{max-width:760px;margin:14px 0 20px;font-size:clamp(42px,6vw,62px);letter-spacing:-.025em}h2{margin:80px 0 22px;padding:12px 0 8px;color:var(--ep-green);font-size:32px;letter-spacing:-.015em;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}h3{margin:42px 0 14px;font-size:23px}h4{margin:28px 0 8px;color:var(--muted);font-size:18px}
+    .dek{max-width:720px;color:var(--muted);font-size:21px;line-height:1.5}.metadata{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:28px;color:var(--muted);font:13px/1.4 var(--font-sans)}
+    p,ul,ol,table,pre,.callout,figure,.equation{max-width:var(--measure)}a{color:var(--ep-green);text-decoration:none}a:hover{color:var(--ep-green-light);text-decoration:underline}li::marker{color:var(--ep-green)}code{padding:.15em .35em;color:var(--ink);background:#f2f4f2;border-radius:4px;font-family:var(--font-mono);font-size:.88em}
+    pre{position:relative;overflow-x:auto;margin:18px 0 26px;padding:20px 54px 20px 22px;color:#d4d4d4;background:var(--code);border-radius:8px;font:13px/1.55 var(--font-mono)}pre code{padding:0;color:inherit;background:none}
+    .copy{position:absolute;top:10px;right:10px;padding:5px 8px;color:#d8ebe0;background:#34453b;border:0;border-radius:5px;font:11px var(--font-sans);cursor:pointer}.copy:hover{color:#fff;background:var(--ep-green)}
     .equation{overflow-x:auto;margin:22px 0;padding:18px 22px;text-align:center;background:#f0eee7;border-left:4px solid var(--accent);font:18px/1.6 "Cambria Math",Cambria,Georgia,serif}.equation .sub{display:block;color:var(--muted);font:13px/1.4 Inter,system-ui,sans-serif}
-    .callout{margin:24px 0;padding:18px 22px;background:var(--soft);border-left:5px solid var(--accent);border-radius:4px}.callout.warning{background:var(--amber-soft);border-color:var(--amber)}.callout.danger{background:var(--red-soft);border-color:var(--red)}.callout.blue{background:#e8efff;border-color:var(--blue)}
-    table{width:100%;margin:20px 0 28px;border-collapse:collapse;font:14px/1.45 Inter,system-ui,sans-serif}th,td{padding:11px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}th{color:#173a3a;background:#eeece5;font-weight:750}tr:hover td{background:#faf8f0}
+    .callout{margin:24px 0;padding:18px 22px;background:linear-gradient(135deg,#f8faf8 0%,#f0f7f2 100%);border-left:4px solid var(--accent);border-radius:0 8px 8px 0}.callout.blue{background:#edf7f1;border-color:var(--ep-green)}
+    table{width:100%;margin:20px 0 28px;border-collapse:collapse;font:14px/1.5 var(--font-sans)}th,td{padding:11px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}th{color:#fff;background:var(--ep-green);font-weight:650}tbody tr:nth-child(even){background:#f7f8f7}tbody tr:hover{background:#e8f5e9}
     figure{margin:30px 0 36px;padding:20px;background:var(--panel);border:1px solid var(--rule);border-radius:8px}figure svg{display:block;width:100%;height:auto}.pareto-embed{display:block;width:100%;height:auto;aspect-ratio:900/620;border:0}figcaption{margin-top:14px;color:var(--muted);font:13px/1.45 Inter,system-ui,sans-serif}
-    .cca-scroll{overflow-x:auto;padding:4px}.cca-matrix{width:auto;min-width:720px;margin:0;border-collapse:collapse;table-layout:fixed}.cca-matrix th,.cca-matrix td{padding:0;border:1px solid #777;background:#f8f9f5}.cca-matrix tr:hover td{background:inherit}.cca-matrix .corner{width:290px;border:0;background:#fff}.cca-matrix .dim-top{height:38px;text-align:center;background:#bbb;font-weight:800;border-color:#333}.cca-matrix .value-top{width:42px;height:145px;vertical-align:bottom;background:#fff}.cca-matrix .value-top span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);padding:8px 0;font-weight:500}.cca-matrix .row-dim{width:130px;padding:10px;background:#bbb;font-weight:800;border-color:#333}.cca-matrix .row-value{width:160px;padding:8px 10px;background:#fff;font-weight:500}.cca-matrix .cross{width:42px;height:42px;text-align:center;font:800 20px Inter,system-ui,sans-serif}.cca-matrix .masked{background:#ccc}.cca-matrix .tension{background:#ffb300}.cca-matrix .incompatible{background:#ef5350}.cca-matrix .ok{background:#80cbc4}.cca-matrix .section-left{border-left:2.5px solid #303030}.cca-matrix tr.section-top>*{border-top:2.5px solid #303030}.cca-legend{display:flex;flex-wrap:wrap;gap:18px;margin:15px 4px 0;font:12px Inter,system-ui,sans-serif}.cca-key{display:inline-flex;align-items:center;gap:7px}.cca-swatch{width:18px;height:18px;border:1px solid #666}
-    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:var(--measure)}.card{padding:18px;background:var(--panel);border:1px solid var(--rule);border-radius:8px}.card h4{margin-top:0}.chapter-number{color:var(--accent);font-size:.55em;vertical-align:.35em}
-    footer{margin-top:90px;padding-top:28px;color:var(--muted);border-top:2px solid var(--ink);font:13px/1.5 Inter,system-ui,sans-serif}
-    @media(max-width:980px){nav{position:static;width:auto}nav a{display:inline-block}nav .part{display:block}main{margin-left:0}article{padding:28px 24px 80px}}@media(max-width:650px){.grid-2{grid-template-columns:1fr}h2{font-size:29px}}
+    .cca-scroll{overflow-x:auto;padding:4px}.cca-matrix{width:auto;min-width:720px;margin:0;border-collapse:collapse;table-layout:fixed}.cca-matrix th,.cca-matrix td{padding:0;border:1px solid #777;background:#f8f9f5}.cca-matrix tr:hover td{background:inherit}.cca-matrix .corner{width:290px;border:0;background:#fff}.cca-matrix .dim-top{height:38px;text-align:center;background:#bbb;font-weight:800;border-color:#333}.cca-matrix .value-top{width:42px;height:145px;vertical-align:bottom;background:#fff}.cca-matrix .value-top span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);padding:8px 0;font-weight:500}.cca-matrix .row-dim{width:130px;padding:10px;background:#bbb;font-weight:800;border-color:#333}.cca-matrix .row-value{width:160px;padding:8px 10px;background:#fff;font-weight:500}.cca-matrix .cross{width:42px;height:42px;text-align:center;font:800 20px var(--font-sans)}.cca-matrix .masked{background:#ccc}.cca-matrix .tension{background:#ffb300}.cca-matrix .incompatible{background:#ef5350}.cca-matrix .ok{background:#7dbb92}.cca-matrix .section-left{border-left:2.5px solid #303030}.cca-matrix tr.section-top>*{border-top:2.5px solid #303030}.cca-legend{display:flex;flex-wrap:wrap;gap:18px;margin:15px 4px 0;font:12px var(--font-sans)}.cca-key{display:inline-flex;align-items:center;gap:7px}.cca-swatch{width:18px;height:18px;border:1px solid #666}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:var(--measure)}.card{padding:18px;background:var(--panel);border:1px solid var(--rule);border-radius:8px;box-shadow:0 2px 7px rgba(0,0,0,.035)}.card h4{margin-top:0}.chapter-number{color:var(--accent);font-size:.55em;vertical-align:.35em}
+    .sample-designs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.sample-panel{min-width:0;padding:14px;background:#fff;border:1px solid var(--rule);border-radius:8px}.sample-panel h4{margin:0 0 4px;color:var(--ink);font-family:var(--font-sans);font-size:14px}.sample-panel p{min-height:36px;margin:0 0 10px;color:var(--muted);font-size:11px;line-height:1.35}.sample-groups{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.sample-group{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;background:#edf0ed;border:1px solid #cbd2cd;border-radius:3px}.sample-cell{aspect-ratio:1;border-radius:1px;background:#dfe4e0}.sample-cell.selected{background:var(--ep-green);box-shadow:inset 0 0 0 1px #245b3b}.sample-cell.invalid{position:relative;background:#fff}.sample-cell.invalid:after{position:absolute;inset:50% 1px auto;height:1px;background:#c5cbc7;content:"";transform:rotate(-35deg)}.sample-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;color:var(--muted);font-size:12px}.sample-dot{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-2px;border:1px solid #cbd2cd;background:#dfe4e0}.sample-dot.selected{border-color:#245b3b;background:var(--ep-green)}.sample-dot.invalid{background:#fff}
+    footer{margin-top:90px;padding-top:28px;color:var(--muted);border-top:3px solid var(--ep-green);font:13px/1.5 var(--font-sans)}.footer-brand{display:flex;align-items:center;gap:12px;margin-bottom:12px}.footer-brand img{width:64px;height:auto}.footer-brand strong{font-family:var(--font-serif);font-size:16px}
+    @media(max-width:980px){nav{position:static;width:auto}nav>a:not(.brand-lockup){display:inline-block}.brand-lockup{max-width:290px}nav .part{display:block}main{margin-left:0}article{padding:28px 24px 80px}}@media(max-width:650px){.grid-2,.sample-designs{grid-template-columns:1fr}h2{font-size:29px}.sample-panel p{min-height:0}}
     @media print{nav,#progress,.copy{display:none!important}main{margin:0}article{max-width:none;padding:0}body{color:#000;background:#fff;font-size:11pt}h2{break-before:page;margin-top:0}pre{white-space:pre-wrap;color:#000;background:#eee;border:1px solid #aaa}figure,table,.callout{break-inside:avoid}}
   </style>
 </head>
 <body>
 <div id="progress"></div>
 <nav aria-label="Book contents">
+  <a class="brand-lockup" href="https://www.expectedparrot.com/" target="_blank" rel="noopener"><img src="assets/expected-parrot-logo.svg" alt="Expected Parrot logo"><span>Expected Parrot<small>Open-source research tools</small></span></a>
   <div class="book-title">Morphological Analysis<br>with Zwicky</div>
   <div class="part">Foundations</div><a href="#orientation">1. Orientation</a><a href="#box">2. The morphological box</a><a href="#cca">3. Cross-consistency</a><a href="#feasible">4. Feasible configurations</a>
   <div class="part">Evaluation</div><a href="#sampling">5. Sampling designs</a><a href="#twins">6. Digital-twin scoring</a><a href="#criteria">7. Multiple criteria</a><a href="#pareto">8. Pareto reasoning</a>
@@ -41,7 +44,7 @@
   <div class="small">Self-contained offline edition for the Zwicky CLI.</div>
 </nav>
 <main><article>
-  <header class="hero"><div class="eyebrow">A mathematical and practical tutorial</div><h1>Morphological Analysis</h1><p class="dek">From structured possibility spaces and cross-consistency logic to parallel digital-twin scoring, Pareto frontiers, and adaptive Bayesian search.</p><div class="metadata"><span>Tool: <strong>Zwicky</strong></span><span>Format: offline HTML</span><span>Audience: designers, analysts, and agents</span></div></header>
+  <header class="hero"><div class="eyebrow">Expected Parrot · A mathematical and practical tutorial</div><h1>Morphological Analysis</h1><p class="dek">From structured possibility spaces and cross-consistency logic to parallel digital-twin scoring, Pareto frontiers, and adaptive Bayesian search.</p><div class="metadata"><span>Tool: <strong>Zwicky</strong></span><span>Research stack: <strong>Expected Parrot EDSL</strong></span><span>Audience: designers, analysts, and agents</span></div></header>
   <section id="orientation">
     <h2><span class="chapter-number">01</span> Orientation</h2>
     <p>General Morphological Analysis (GMA) explores problems whose important choices are discrete, interdependent, and not adequately represented by one smooth equation. A product, service, policy, or architecture is decomposed into dimensions; a complete configuration chooses exactly one value from every dimension.</p>
@@ -57,7 +60,7 @@
     <figure>
       <svg viewBox="0 0 760 145" role="img" aria-label="Morphological analysis workflow">
         <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#50646a"/></marker></defs>
-        <g font-family="Inter,Arial" font-size="13" text-anchor="middle"><g fill="#dff4ef" stroke="#0f766e"><rect x="10" y="40" width="110" height="54" rx="7"/><rect x="145" y="40" width="110" height="54" rx="7"/><rect x="280" y="40" width="110" height="54" rx="7"/><rect x="415" y="40" width="110" height="54" rx="7"/><rect x="550" y="40" width="110" height="54" rx="7"/></g>
+        <g font-family="Arial,Helvetica,sans-serif" font-size="13" text-anchor="middle"><g fill="#edf7f1" stroke="#428a5f"><rect x="10" y="40" width="110" height="54" rx="7"/><rect x="145" y="40" width="110" height="54" rx="7"/><rect x="280" y="40" width="110" height="54" rx="7"/><rect x="415" y="40" width="110" height="54" rx="7"/><rect x="550" y="40" width="110" height="54" rx="7"/></g>
         <text x="65" y="63"><tspan x="65">Define dimensions</tspan><tspan x="65" dy="18">and values</tspan></text><text x="200" y="63"><tspan x="200">Assess cross-</tspan><tspan x="200" dy="18">consistency</tspan></text><text x="335" y="63"><tspan x="335">Generate feasible</tspan><tspan x="335" dy="18">configurations</tspan></text><text x="470" y="63"><tspan x="470">Sample or score</tspan><tspan x="470" dy="18">in parallel</tspan></text><text x="605" y="63"><tspan x="605">Compare tradeoffs</tspan><tspan x="605" dy="18">and portfolios</tspan></text>
         <g stroke="#50646a" stroke-width="2" marker-end="url(#arrow)"><line x1="122" y1="67" x2="140" y2="67"/><line x1="257" y1="67" x2="275" y2="67"/><line x1="392" y1="67" x2="410" y2="67"/><line x1="527" y1="67" x2="545" y2="67"/></g></g>
       </svg>
@@ -142,36 +145,67 @@ zwicky -C hot-dog config list --human</code></pre>
   <section id="sampling">
     <h2><span class="chapter-number">05</span> Sampling designs</h2>
     <p>If every feasible configuration can be scored cheaply, exhaustive evaluation is clearest. Sampling matters when configurations, twins, criteria, rationales, or model calls make exhaustive scoring expensive.</p>
-    <p>A <em>sampling design</em> is a rule for deciding which configurations receive the scarce evaluations. Different rules answer different questions. Random sampling asks, “What does the space look like on average?” Coverage sampling asks, “Have we exercised the available ingredients and combinations?” D-optimal sampling asks, “Which evaluations will best let us estimate a specified statistical model?” Bayesian sampling asks, “Given what we have learned already, which evaluation should come next?”</p>
+    <p>A <em>sampling design</em> is a rule for deciding which configurations receive the evaluation budget. This chapter covers three ways to construct an initial batch before scores exist. Bayesian follow-up sampling begins only after results exist and is developed separately in Chapters 11 and 12.</p>
     <table><thead><tr><th>Method</th><th>Optimizes</th><th>Use when</th><th>Main sacrifice</th></tr></thead><tbody>
       <tr><td>random</td><td>Unbiased reproducibility</td><td>You need a simple baseline.</td><td>May miss rare values or pairs.</td></tr>
       <tr><td>coverage</td><td>Value-pair representation</td><td>You need an intuitive breadth guarantee.</td><td>Not optimized for model estimation.</td></tr>
       <tr><td>d-optimal</td><td>Separating the effects in a chosen model</td><td>You intend to fit main or pairwise effects.</td><td>Depends on the model you specify.</td></tr>
-      <tr><td>bayesian</td><td>An acquisition policy</td><td>Scores exist and the next batch should adapt.</td><td>Inherits surrogate assumptions.</td></tr>
     </tbody></table>
-    <h3>Four approaches in plain language</h3>
-    <h4>Random: a neutral baseline</h4>
-    <p>Random sampling gives every feasible configuration the same chance of selection. With a fixed seed it is exactly reproducible. Suppose the hot-dog space contains 72 feasible concepts and the budget is six evaluations. Random sampling draws six of the 72 without replacement. It does not deliberately balance buns, sausages, or toppings: all six might happen to use a classic bun. That is not an error; it is ordinary sampling variation.</p>
-    <p>Use random sampling to estimate averages, establish a baseline for more elaborate methods, or avoid embedding modeling assumptions in selection. It is less suitable when a small batch must visibly exercise every important value.</p>
-    <h4>Coverage: spend the batch on breadth</h4>
-    <p>Coverage sampling selects configurations greedily according to how many previously unseen values and cross-dimension value pairs they add. Imagine the first concept is <em>Classic + Beef + Onions + Street cart</em>. A useful second concept might be <em>Pretzel + Veggie + Slaw + Premium plated</em>, because nearly every choice and pair is new. A nearly identical second concept adds little coverage and is postponed.</p>
-    <p>This is easy to explain to stakeholders: the sample deliberately touches more of the morphological box. But coverage treats a represented pair as covered whether it appears once or many times, and it is not specifically designed to produce precise effect estimates.</p>
-    <h4>D-optimal: choose contrasts that make effects distinguishable</h4>
-    <p>The “D” refers to the <strong>determinant</strong> of a statistical model’s information matrix. The name is less important than the idea. If every sampled Veggie sausage also uses a Gluten-free bun, the resulting scores cannot tell us whether an observed change came from Veggie or Gluten-free. Those two effects are confounded. A D-optimal design seeks a set of configurations in which the feature columns vary independently enough to separate their effects.</p>
-    <p>For a main-effects model, it tries to create informative contrasts such as Classic versus Pretzel while varying the other choices across the batch. For a main-plus-pairwise model, it must also distinguish interactions—for example, whether Pretzel has an extra benefit specifically when paired with Beef. Each proposed configuration is encoded as a row of model features. The algorithm repeatedly adds the row that most enlarges the model’s information volume.</p>
-    <div class="callout"><strong>Concrete example.</strong> With a four-run budget, four concepts that vary bun and sausage independently—Classic/Beef, Classic/Veggie, Pretzel/Beef, and Pretzel/Veggie—can estimate both bun and sausage differences. Choosing Classic/Beef twice and Pretzel/Veggie twice cannot cleanly separate the bun effect from the sausage effect. D-optimality favors the first pattern.</div>
-    <p>D-optimality selects a useful set of experiments for the feature model named in <code>--features</code>; it does not rank products. A main-effects design targets main effects, while a main-plus-pairwise design also targets two-way interactions.</p>
-    <h4>Bayesian: learn, then adapt the next batch</h4>
-    <p>Bayesian sampling begins only after some configurations have scores. Zwicky fits a surrogate—a deliberately simpler approximation to the expensive scoring process—and calculates both a predicted score and uncertainty for unevaluated candidates. An acquisition policy then ranks candidates. It may favor predicted winners (exploitation), uncertain regions (exploration), or a mixture.</p>
-    <p>For example, after twelve hot dogs are scored, the surrogate may predict that Pretzel + Beef concepts are strong but already well understood, while Gluten-free + Veggie concepts have uncertain outcomes. A high-exploration policy samples the uncertain region; a high-exploitation policy refines the promising Pretzel + Beef region. This method can become efficient over several rounds, but early model errors can steer later samples, so results and uncertainty should be reviewed between rounds.</p>
-    <h3>A practical decision rule</h3>
-    <ol>
-      <li>Score everything when that is genuinely cheap enough.</li>
-      <li>Use <strong>random</strong> for a neutral, reproducible snapshot.</li>
-      <li>Use <strong>coverage</strong> when breadth and stakeholder legibility matter most.</li>
-      <li>Use <strong>D-optimal</strong> for the first batch when the goal is fitting main or pairwise effects.</li>
-      <li>Use <strong>Bayesian</strong> for later batches after real scores exist and adaptive search is worthwhile.</li>
-    </ol>
+    <h3>Run the three designs</h3>
+    <h4>1. Random: draw a neutral baseline</h4>
+    <p>Random sampling gives every feasible configuration the same chance of selection. The seed makes the draw reproducible. For the 72 feasible hot dogs, request 12 concepts:</p>
+    <pre><code>zwicky -C hot-dog sample create \
+  --method random --size 12 --seed 123 --human</code></pre>
+    <p>The command returns the immutable sample ID, selected configurations, and diagnostics. The abridged output from the worked example is:</p>
+    <pre><code>id: sample-72e01dc5
+method: random
+size: 12
+seed: 123
+theoretical_count: 81
+attempts: 14
+accepted: 12
+acceptance_rate: 0.857143</code></pre>
+    <p>The sampler drew 14 distinct Cartesian indices, rejected two infeasible combinations, and retained 12. It did not optimize which values or pairs appeared.</p>
+    <h4>2. Coverage: spend the batch on breadth</h4>
+    <p>Coverage sampling first draws a feasible candidate pool, then greedily selects the configuration that adds the most previously unseen values and cross-dimension value pairs. For this small example, a pool of 72 exposes the full feasible space:</p>
+    <pre><code>zwicky -C hot-dog sample create \
+  --method coverage --size 12 \
+  --candidate-pool 72 --seed 123 --human</code></pre>
+    <pre><code>id: sample-575bfdf9
+method: coverage
+size: 12
+candidate_count: 72
+values_covered: 12 of 12
+pairs_covered: 53 of 53
+pair_coverage: 1.0
+attempts: 81
+accepted: 72</code></pre>
+    <p>Twelve selected hot dogs exercise every individual value and every feasible cross-dimension pair visible in the 72-concept pool. Repeating a covered pair provides no additional coverage gain, so the method favors breadth early.</p>
+    <h4>3. D-optimal: choose informative contrasts</h4>
+    <p>D-optimal sampling chooses configurations that help distinguish the coefficients in a named feature model. If Veggie always appears with Gluten-free, their effects are confounded; the design instead varies them independently across the batch. Here the initial model contains main effects only:</p>
+    <pre><code>zwicky -C hot-dog sample create \
+  --method d-optimal --features main-effects \
+  --candidate-pool 72 --prior-precision 1 \
+  --size 12 --seed 123 --human</code></pre>
+    <pre><code>Id: sample-360be9d3
+Method: d-optimal
+Feature Model: main-effects
+Size: 12
+feature count: 13
+estimable rank: 9
+rows per feature: 0.9231
+regularized log determinant gain: 15.7103
+values covered: 12 of 12
+pairs covered: 53 of 53</code></pre>
+    <p>The design selected 12 rows for a 13-feature categorical encoding. The feasible box has estimable rank 9 because one value is selected from every dimension and some columns are linearly dependent. Prior precision 1 regularizes those dependencies. Chapter 10 derives the determinant objective in detail.</p>
+    <h3>The hot-dog box under each design</h3>
+    <p>Each panel below contains the same 81 positions: nine Bun × Sausage groups, each containing the nine Topping × Service-style combinations. The nine white slashed cells are Veggie + Chili combinations removed by cross-consistency analysis. The remaining 72 gray cells are feasible; green cells are the 12 configurations returned by the command above. Hover over any cell for its complete configuration.</p>
+    <figure>
+      <div id="sampleDesignDemo" class="sample-designs" aria-label="The full hot-dog morphological box with random, coverage, and D-optimal samples highlighted"></div>
+      <div class="sample-legend"><span><i class="sample-dot selected"></i>Selected for evaluation</span><span><i class="sample-dot"></i>Feasible, not selected</span><span><i class="sample-dot invalid"></i>Incompatible</span></div>
+      <figcaption>Three different 12-configuration views of the same 72-concept feasible universe.</figcaption>
+    </figure>
+    <p>The visual difference is the design decision. Random preserves a probability sample. Coverage deliberately spreads selections across the box. D-optimal chooses contrasts that support the specified feature model. In this small balanced example, both optimized designs achieve complete feasible pair coverage; in larger boxes their objectives can lead to different trade-offs.</p>
     <h3>Sampling without enumerating</h3>
     <p>Zwicky treats the Cartesian space as a mixed-radix index. It draws an integer J uniformly from 0…|Ω|−1, decodes J into one value index per dimension, and rejects the draw if it contains an incompatible pair. Because the original Cartesian draw is uniform, conditioning on feasibility produces a uniform feasible draw:</p>
     <div class="equation">P(C=c | C∈F)=1/|F| &nbsp; for every c∈F</div>
@@ -183,7 +217,7 @@ zwicky sample create --method d-optimal \
   --features main-plus-pairwise --candidate-pool 10000 \
   --size 100 --seed 123
 zwicky sample stats sample-123 --human</code></pre>
-    <p>Random sampling selects directly from accepted implicit draws. Coverage, D-optimal, and Bayesian methods first draw a bounded feasible candidate pool and then optimize within that pool. Their result is therefore conditional on the pool; increasing <code>--candidate-pool</code> improves search breadth while increasing time and memory.</p>
+    <p>Random sampling selects directly from accepted implicit draws. Coverage and D-optimal methods first draw a bounded feasible candidate pool and then optimize within that pool. Their result is therefore conditional on the pool; increasing <code>--candidate-pool</code> improves search breadth while increasing time and memory.</p>
     <p>The choice between exhaustive scoring and sampling depends on evaluation cost. When ten thousand scores are inexpensive, exhaustive evaluation may be simpler; higher per-configuration costs make sampling more valuable.</p>
   </section>
 
@@ -389,7 +423,7 @@ zwicky criteria list --human</code></pre>
     <figure>
       <svg viewBox="0 0 720 385" role="img" aria-label="Pareto frontier"><g font-family="Inter,Arial"><text x="20" y="25" font-size="19" font-weight="700">Purchase intent versus operational complexity</text>
         <g stroke="#ddd"><line x1="90" y1="70" x2="90" y2="320"/><line x1="90" y1="320" x2="665" y2="320"/><line x1="90" y1="240" x2="665" y2="240"/><line x1="90" y1="160" x2="665" y2="160"/><line x1="250" y1="70" x2="250" y2="320"/><line x1="410" y1="70" x2="410" y2="320"/><line x1="570" y1="70" x2="570" y2="320"/></g>
-        <g fill="#aebdca" opacity=".55"><circle cx="180" cy="130" r="6"/><circle cx="245" cy="205" r="6"/><circle cx="330" cy="155" r="6"/><circle cx="390" cy="235" r="6"/><circle cx="505" cy="170" r="6"/><circle cx="575" cy="215" r="6"/></g><polyline points="145,290 300,270 455,225 610,150" fill="none" stroke="#0f766e" stroke-width="3"/><g fill="#0f988d" stroke="white" stroke-width="2"><circle cx="145" cy="290" r="9"/><circle cx="300" cy="270" r="9"/><circle cx="455" cy="225" r="9"/><circle cx="610" cy="150" r="9"/></g>
+        <g fill="#aebdca" opacity=".55"><circle cx="180" cy="130" r="6"/><circle cx="245" cy="205" r="6"/><circle cx="330" cy="155" r="6"/><circle cx="390" cy="235" r="6"/><circle cx="505" cy="170" r="6"/><circle cx="575" cy="215" r="6"/></g><polyline points="145,290 300,270 455,225 610,150" fill="none" stroke="#428a5f" stroke-width="3"/><g fill="#5ba97a" stroke="white" stroke-width="2"><circle cx="145" cy="290" r="9"/><circle cx="300" cy="270" r="9"/><circle cx="455" cy="225" r="9"/><circle cx="610" cy="150" r="9"/></g>
         <g font-size="12" font-weight="700"><text x="155" y="282">value leader</text><text x="465" y="215">balanced</text><text x="620" y="140">premium</text></g><text x="380" y="365" text-anchor="middle" font-size="14" font-weight="700">Purchase intent → higher is better</text><text x="25" y="195" text-anchor="middle" transform="rotate(-90 25 195)" font-size="14" font-weight="700">Complexity → lower is better</text>
       </g></svg><figcaption>Frontier membership means tradeoff efficiency, not universal optimality.</figcaption>
     </figure>
@@ -665,9 +699,46 @@ zwicky utility plot &lt;utility-id&gt; --type pareto \
   --x &lt;criterion&gt; --y &lt;criterion&gt; --output pareto.svg
 zwicky utility portfolio &lt;utility-id&gt; --criteria a,b,c --size &lt;n&gt;</code></pre>
   </section>
-  <footer><p><strong>Path discipline:</strong> use <code>zwicky -C &lt;visible-project-directory&gt; …</code>. Run commands from the visible project directory; <code>.zwicky/</code> contains Zwicky’s internal bookkeeping.</p><p>The worked demos use deterministic score fixtures for reproducibility.</p></footer>
+  <footer><div class="footer-brand"><img src="assets/expected-parrot-logo.svg" alt="Expected Parrot"><strong>Expected Parrot</strong></div><p><strong>Path discipline:</strong> use <code>zwicky -C &lt;visible-project-directory&gt; …</code>. Run commands from the visible project directory; <code>.zwicky/</code> contains Zwicky’s internal bookkeeping.</p><p>The worked demos use deterministic score fixtures for reproducibility. Zwicky and EDSL are part of the Expected Parrot open-source research toolkit.</p></footer>
 </article></main>
 <script>
+(function buildSamplingDemo(){
+  var buns=['classic','pretzel','gluten-free'];
+  var sausages=['beef','chicken','veggie'];
+  var toppings=['onions','chili','slaw'];
+  var services=['street-cart','fast-casual','premium-plated'];
+  var designs=[
+    {name:'Random',note:'12 uniform feasible draws · seed 123',selected:[
+      'pretzel|veggie|slaw|premium-plated','pretzel|beef|slaw|premium-plated','gluten-free|beef|onions|street-cart','classic|beef|chili|street-cart','pretzel|beef|chili|premium-plated','gluten-free|veggie|onions|fast-casual','classic|chicken|chili|premium-plated','classic|beef|slaw|fast-casual','gluten-free|veggie|slaw|street-cart','gluten-free|chicken|onions|premium-plated','pretzel|veggie|onions|street-cart','pretzel|chicken|slaw|premium-plated'
+    ]},
+    {name:'Coverage',note:'12 concepts · all 53 feasible pairs',selected:[
+      'pretzel|veggie|slaw|premium-plated','gluten-free|veggie|onions|premium-plated','pretzel|beef|onions|fast-casual','gluten-free|beef|onions|street-cart','pretzel|chicken|slaw|street-cart','classic|beef|chili|street-cart','classic|beef|slaw|premium-plated','pretzel|chicken|chili|premium-plated','classic|chicken|onions|street-cart','classic|veggie|slaw|fast-casual','gluten-free|veggie|slaw|street-cart','gluten-free|chicken|chili|fast-casual'
+    ]},
+    {name:'D-optimal',note:'12 contrasts · main-effects rank 9',selected:[
+      'pretzel|beef|chili|street-cart','pretzel|beef|onions|fast-casual','gluten-free|beef|chili|premium-plated','gluten-free|beef|onions|fast-casual','classic|veggie|onions|premium-plated','gluten-free|chicken|chili|street-cart','classic|beef|slaw|street-cart','classic|chicken|onions|premium-plated','pretzel|veggie|onions|street-cart','classic|chicken|chili|fast-casual','gluten-free|veggie|slaw|fast-casual','pretzel|chicken|slaw|premium-plated'
+    ]}
+  ];
+  function label(value){return value.split('-').map(function(word){return word.charAt(0).toUpperCase()+word.slice(1)}).join(' ')}
+  var root=document.getElementById('sampleDesignDemo');
+  if(!root)return;
+  designs.forEach(function(design){
+    var selected=new Set(design.selected);
+    var panel=document.createElement('div');panel.className='sample-panel';
+    panel.innerHTML='<h4>'+design.name+'</h4><p>'+design.note+'</p>';
+    var groups=document.createElement('div');groups.className='sample-groups';
+    buns.forEach(function(bun){sausages.forEach(function(sausage){
+      var group=document.createElement('div');group.className='sample-group';group.setAttribute('aria-label',label(bun)+' bun with '+label(sausage)+' sausage');
+      toppings.forEach(function(topping){services.forEach(function(service){
+        var key=[bun,sausage,topping,service].join('|');
+        var invalid=sausage==='veggie'&&topping==='chili';
+        var cell=document.createElement('span');
+        cell.className='sample-cell'+(invalid?' invalid':selected.has(key)?' selected':'');
+        cell.title=label(bun)+' bun · '+label(sausage)+' sausage · '+label(topping)+' · '+label(service)+(invalid?' — incompatible':selected.has(key)?' — selected':' — feasible');
+        group.appendChild(cell);
+      })});groups.appendChild(group);
+    })});panel.appendChild(groups);root.appendChild(panel);
+  });
+})();
 (function buildCcaDemo(){
   var dims=[
     {name:'Bun',values:['Classic','Pretzel','Gluten free']},
@@ -703,7 +774,7 @@ zwicky utility portfolio &lt;utility-id&gt; --criteria a,b,c --size &lt;n&gt;</c
       html+='</tr>';
     });
   });
-  html+='</tbody></table><div class="cca-legend"><span class="cca-key"><i class="cca-swatch" style="background:#ef5350"></i>Incompatible ×</span><span class="cca-key"><i class="cca-swatch" style="background:#ffb300"></i>Tension !</span><span class="cca-key"><i class="cca-swatch" style="background:#80cbc4"></i>OK ✓</span><span class="cca-key"><i class="cca-swatch" style="background:#f8f9f5"></i>Unassessed</span></div>';
+  html+='</tbody></table><div class="cca-legend"><span class="cca-key"><i class="cca-swatch" style="background:#ef5350"></i>Incompatible ×</span><span class="cca-key"><i class="cca-swatch" style="background:#ffb300"></i>Tension !</span><span class="cca-key"><i class="cca-swatch" style="background:#7dbb92"></i>OK ✓</span><span class="cca-key"><i class="cca-swatch" style="background:#f8f9f5"></i>Unassessed</span></div>';
   document.getElementById('cca-demo').innerHTML=html;
 })();
 document.querySelectorAll('pre').forEach(function(pre){var b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copy';b.onclick=function(){navigator.clipboard.writeText(pre.querySelector('code').innerText).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1200)})};pre.appendChild(b)});

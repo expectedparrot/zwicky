@@ -296,7 +296,7 @@ def plot_pareto(
         coordinates = " ".join(
             f'{px(point["x"])},{py(point["y"])}' for point in frontier_points
         )
-        parts.append(f'<polyline points="{coordinates}" fill="none" stroke="#0f766e" stroke-width="2.5"/>')
+        parts.append(f'<polyline points="{coordinates}" fill="none" stroke="#428a5f" stroke-width="2.5"/>')
 
     if len(frontier_points) <= 10:
         label_keys = {(point["x"], point["y"]) for point in frontier_points}
@@ -316,7 +316,7 @@ def plot_pareto(
     for group in sorted(grouped_points, key=lambda item: item["frontier"]):
         x = px(group["x"])
         y = py(group["y"])
-        fill = "#0d9488" if group["frontier"] else "#94a3b8"
+        fill = "#428a5f" if group["frontier"] else "#94a3b8"
         opacity = "1" if group["frontier"] else "0.38"
         radius = (7 if group["frontier"] else 5) + min(4, len(group["points"]) // 3)
         details = " | ".join(
@@ -342,7 +342,7 @@ def plot_pareto(
     parts.append(_text(left + plot_width / 2, height - 34, f'{x_meta["name"]} ({x_direction})', anchor="middle", size=14, weight="bold"))
     y_x, y_y = 28, top + plot_height / 2
     parts.append(_text(y_x, y_y, f'{y_meta["name"]} ({y_direction})', anchor="middle", size=14, weight="bold", transform=f"rotate(-90 {y_x} {y_y})"))
-    parts.append(f'<circle cx="{width - 205}" cy="30" r="6" fill="#0d9488"/>')
+    parts.append(f'<circle cx="{width - 205}" cy="30" r="6" fill="#428a5f"/>')
     parts.append(_text(width - 195, 30, "frontier", size=12))
     parts.append(f'<circle cx="{width - 120}" cy="30" r="5" fill="#94a3b8" fill-opacity="0.45"/>')
     parts.append(_text(width - 110, 30, "dominated", size=12))
