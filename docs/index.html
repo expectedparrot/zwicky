@@ -40,7 +40,7 @@
   <div class="part">Foundations</div><a href="#orientation">1. Orientation</a><a href="#box">2. The morphological box</a><a href="#cca">3. Cross-consistency</a><a href="#feasible">4. Feasible configurations</a>
   <div class="part">Evaluation</div><a href="#sampling">5. Sampling designs</a><a href="#twins">6. Digital-twin scoring</a><a href="#criteria">7. Multiple criteria</a><a href="#pareto">8. Pareto reasoning</a>
   <div class="part">Adaptive search</div><a href="#features">9. Categorical features</a><a href="#bayes">10. Bayesian surrogate</a><a href="#acquisition">11. Acquisition policies</a>
-  <div class="part">Practice</div><a href="#hotdog">12. Product example</a><a href="#results">13. Hot-dog results</a><a href="#reporting">14. Reporting and audit</a><a href="#reference">Command reference</a>
+  <div class="part">Practice</div><a href="#hotdog">12. Product example</a><a href="#results">13. Hot-dog results</a><a href="#reporting">14. Reporting and audit</a>
   <div class="small">Self-contained offline edition for the Zwicky CLI.</div>
 </nav>
 <main><article>
@@ -720,103 +720,98 @@ zwicky -C hot-dog model fit \
 
   <section id="reporting">
     <h2><span class="chapter-number">14</span> Reporting, judgment, and audit</h2>
-    <p>Zwicky stores evidence and returns structure; a separate agent writes the final report. The bridge between analysis and report writing is a set of focused decision artifacts generated under each utility assessment.</p>
-    <h3>Build the decision handoff</h3>
-    <pre><code>zwicky utility preview utility-123 --examples 2
+    <p>Zwicky does not write the final narrative. It converts the assessment into focused evidence artifacts so a report-writing agent does not have to reverse-engineer raw score rows. The hot-dog assessment below shows the complete handoff.</p>
 
-zwicky utility compare utility-123 \
-  --configs config-a config-b config-c
+    <h3>1. Preview: document what was actually run</h3>
+    <p><code>utility preview</code> reconstructs the study design: evaluator panels, assigned criteria, exact rendered questions, agent traits and instructions, scale endpoints, scenario text, expected counts, and EDSL commands. This is the source for the report’s methodology section.</p>
+    <pre><code>zwicky -C hot-dog utility preview utility-735de643 \
+  --examples 2 --human
 
-zwicky utility disagreement utility-123 --limit 20
+agents: 4
+configurations: 72
+expected_interviews: 288
+expected_numeric_scores: 504
+evaluator_panels:
+  consumer panel: 3 agents → purchase_intent, novelty
+  expert panel:   1 agent  → operational_cost
+examples:
+  traditionalists → purchase_intent, novelty
+  food-service-operations-expert → operational_cost</code></pre>
+    <p>The two examples confirm that the consumer and expert see the same Classic + Beef + Onions + Street cart configuration but receive different questions.</p>
 
-zwicky utility sensitivity utility-123 \
-  --criteria purchase-intent,operational-cost,novelty \
-  --draws 1000 --seed 123
+    <h3>2. Compare: turn configuration IDs into concept cards</h3>
+    <p><code>utility compare</code> joins each finalist to readable dimension values, criterion means, composite score, Pareto status, evaluator-specific scores, rationales, and the dimensions that differ. The report agent can use this directly for a side-by-side finalist table.</p>
+    <pre><code>zwicky -C hot-dog utility compare utility-735de643 \
+  --configs 1a775c381223 9aef2db02e8e 3995881316db --human
 
-zwicky utility shortlist utility-123 \
-  --criteria purchase-intent,operational-cost,novelty \
-  --size 6</code></pre>
-    <table><thead><tr><th>Artifact</th><th>What it contains</th><th>How the report agent uses it</th></tr></thead><tbody>
-      <tr><td><code>preview.json</code></td><td>Exact rendered questions, agent traits and instructions, scale labels, execution counts, shards, and run commands.</td><td>Describe the assessment design and prompt provenance.</td></tr>
-      <tr><td><code>comparison-*.json</code></td><td>Side-by-side morphological selections, criterion means, composites, stakeholder scores, rationales, differing dimensions, and Pareto status.</td><td>Write readable finalist concept cards and comparisons.</td></tr>
-      <tr><td><code>disagreement.json</code></td><td>Score dispersion and the largest gaps between stakeholder segment means for each configuration and criterion.</td><td>Identify broadly supported and segment-dependent concepts.</td></tr>
-      <tr><td><code>sensitivity-*.json</code></td><td>Baseline rank, win share, mean rank, and best/worst rank across reproducible draws of criterion weights.</td><td>Explain whether the recommendation is stable across priorities.</td></tr>
-      <tr><td><code>shortlist-*.json</code></td><td>An explained selection from the Pareto frontier, beginning with the composite leader and then adding morphologically distinct alternatives.</td><td>Structure the recommended concept set and its principal trade-offs.</td></tr>
+comparison_id: comparison-7c2f77cd
+differing_dimensions: Sausage, Topping, Service style</code></pre>
+    <table><thead><tr><th>Configuration</th><th>Concept</th><th>Intent ↑</th><th>Cost ↓</th><th>Novelty ↑</th><th>Composite</th></tr></thead><tbody>
+      <tr><td><code>1a775c381223</code></td><td>Pretzel · Veggie · Onions · Fast casual</td><td>5.00</td><td>4</td><td>5.33</td><td>4.83</td></tr>
+      <tr><td><code>9aef2db02e8e</code></td><td>Pretzel · Veggie · Slaw · Street cart</td><td>5.00</td><td>5</td><td>6.33</td><td>4.83</td></tr>
+      <tr><td><code>3995881316db</code></td><td>Pretzel · Chicken · Slaw · Fast casual</td><td>4.67</td><td>4</td><td>5.67</td><td>4.75</td></tr>
     </tbody></table>
-    <p>These files are written under <code>.zwicky/utility/assessments/&lt;utility-id&gt;/decision/</code>. An optional <code>--output</code> path exports a copy into the calling workflow’s preferred evidence directory.</p>
-    <h3>Let <code>guide</code> manage completeness</h3>
-    <p><code>zwicky guide</code> lists the decision artifacts already present and returns the next missing command. When the handoff is complete, <code>ready_for_report_agent</code> becomes true. The reporting agent then calls:</p>
-    <pre><code>zwicky -C &lt;project&gt; report guide
-zwicky -C &lt;project&gt; report template
+    <p>All three are Pareto-efficient. The first two tie on the weighted composite for different reasons: the fast-casual Onions concept has lower expert-rated cost, while the street-cart Slaw concept has higher consumer-rated novelty.</p>
 
-# Typical EP-agent destination
+    <h3>3. Disagreement: identify segment-dependent concepts</h3>
+    <p><code>utility disagreement</code> calculates score dispersion and the range between evaluator-segment means for every configuration and criterion. It surfaces concepts whose aggregate mean conceals a sharply divided audience.</p>
+    <pre><code>zwicky -C hot-dog utility disagreement utility-735de643 \
+  --limit 10 --human
+
+mean stakeholder range:
+  purchase_intent: 2.5556
+  novelty:         0.8472
+  operational_cost: 0.0000
+
+most divisive:
+  Gluten free · Veggie · Onions · Premium plated
+  purchase intent mean: 5.0
+  Traditionalists: 2 · Adventurous: 6 · Health-conscious: 7</code></pre>
+    <p>The zero cost range has a precise meaning: operational cost has one assigned expert, so there is no between-evaluator disagreement to calculate. Purchase intent is where the segment split occurs.</p>
+
+    <h3>4. Sensitivity: vary the importance of the criteria</h3>
+    <p>The baseline composite uses the declared 2:1:1 weights. <code>utility sensitivity</code> draws alternative nonnegative weight vectors that sum to one, reranks all configurations, and reports how often each concept wins plus its best, worst, and average rank.</p>
+    <pre><code>zwicky -C hot-dog utility sensitivity utility-735de643 \
+  --criteria purchase-intent,operational-cost,novelty \
+  --draws 1000 --seed 123 --human
+
+baseline weights: intent 0.50 · cost 0.25 · novelty 0.25
+Pretzel · Veggie · Slaw · Street cart:
+  baseline rank 2 · win share 40.0% · rank range 1–19
+Pretzel · Veggie · Onions · Fast casual:
+  baseline rank 1 · win share 5.0% · rank range 1–16
+Pretzel · Chicken · Slaw · Fast casual:
+  baseline rank 3 · win share 10.7% · rank range 1–20</code></pre>
+    <p>The baseline leader is not the most frequent winner under alternative priorities. That gives the report a concrete conclusion: the recommendation depends on whether the decision emphasizes balanced baseline weights or the broader range of plausible priorities.</p>
+
+    <h3>5. Shortlist: preserve efficient, distinct alternatives</h3>
+    <p><code>utility shortlist</code> starts with the highest-composite point on the selected-criteria Pareto frontier, then greedily adds frontier points that differ morphologically from those already chosen. Each row explains its inclusion, strongest criterion, principal trade-off, and distance from earlier selections.</p>
+    <pre><code>zwicky -C hot-dog utility shortlist utility-735de643 \
+  --criteria purchase-intent,operational-cost,novelty \
+  --size 6 --human
+
+shortlist_id: shortlist-f8aad270
+frontier_count: 8
+selected: 6
+1. Pretzel · Veggie · Slaw · Street cart
+   highest composite frontier point; novelty 6.33; cost 5
+2. Gluten free · Chicken · Slaw · Fast casual
+   three dimensions from #1; intent 5.33
+3. Classic · Veggie · Onions · Fast casual
+   three dimensions from earlier choices; cost 3</code></pre>
+    <p>This is a decision set, not six restatements of the same winner. The report-writing agent can name the concepts, explain their distinct roles, and recommend which should advance to the next validation stage.</p>
+
+    <h3>From artifacts to the report</h3>
+    <p>The commands write JSON under <code>.zwicky/utility/assessments/utility-735de643/decision/</code>. The IDs above—<code>comparison-7c2f77cd</code>, <code>sensitivity-ebc2214a</code>, and <code>shortlist-f8aad270</code>—make every reported table traceable to its source artifact.</p>
+    <pre><code>zwicky -C hot-dog guide
+zwicky -C hot-dog report guide
+zwicky -C hot-dog report template
+
+# The separate report-writing agent produces:
 writeup/report.md</code></pre>
-    <table><thead><tr><th>Minimum adaptive disclosure</th><th>Why it matters</th></tr></thead><tbody>
-      <tr><td>Candidate, selected, and observed counts</td><td>Defines the search scope.</td></tr>
-      <tr><td>Feature model, count, rank, rows per feature</td><td>Shows support for model complexity.</td></tr>
-      <tr><td>Prior precision, RMSE, R², noise variance</td><td>Exposes shrinkage and observed fit.</td></tr>
-      <tr><td>Candidate and selected epistemic uncertainty</td><td>Shows whether the batch explores.</td></tr>
-      <tr><td>Acquisition, exploration, diversity, seed</td><td>Makes selection reproducible.</td></tr>
-      <tr><td>Coverage and estimated exploitation cost</td><td>Quantifies breadth and score sacrifice.</td></tr>
-    </tbody></table>
-    <p>Separate facts, assumptions, compatibility judgments, evaluation evidence, model assumptions, acquisition policy, and recommendations. Describe Pareto points as efficient tradeoffs, not universal optima.</p>
-    <p>Record the encoding, prior, criterion prompts, twin population, and result set alongside posterior estimates so the analysis can be reproduced and revised.</p>
+    <p><code>guide</code> reports which decision artifacts exist and which are still missing. <code>report guide</code> describes the available evidence and narrative requirements. <code>report template</code> provides the report structure. The writing agent then turns the artifacts into context, findings, trade-offs, recommendations, and next steps rather than copying tool output verbatim.</p>
   </section>
-
-  <section id="reference">
-    <h2>Command reference</h2>
-    <h3>Design space and CCA</h3>
-    <pre><code>zwicky init &lt;name&gt; --problem "..."
-zwicky -C &lt;project&gt; guide
-zwicky -C &lt;project&gt; dim add &lt;name&gt; --values a,b,c
-zwicky -C &lt;project&gt; value add &lt;dimension&gt; &lt;value&gt;
-zwicky -C &lt;project&gt; cca set &lt;a&gt; &lt;b&gt; \
-  --verdict incompatible|tension|ok --reason "..."
-zwicky -C &lt;project&gt; cca gaps
-zwicky -C &lt;project&gt; cca plot --output cca.svg --mode assessment|results
-zwicky -C &lt;project&gt; config generate
-zwicky -C &lt;project&gt; config generate --max-configs &lt;n-at-most-100000&gt;
-zwicky -C &lt;project&gt; config stats</code></pre>
-    <h3>Sampling and models</h3>
-    <pre><code>zwicky sample create --method random --size &lt;n&gt; --seed &lt;seed&gt;
-zwicky sample create --method coverage --size &lt;n&gt; --seed &lt;seed&gt;
-zwicky sample create --method d-optimal --size &lt;n&gt; \
-  --features main-effects|main-plus-pairwise --candidate-pool &lt;n&gt; \
-  --max-attempts &lt;n&gt; --prior-precision &lt;alpha&gt;
-zwicky sample create --method bayesian --size &lt;n&gt; \
-  --surrogate &lt;model-id&gt; --acquisition thompson|ucb|uncertainty \
-  --candidate-pool &lt;n&gt; --max-attempts &lt;n&gt; \
-  --exploration &lt;kappa&gt; --diversity &lt;lambda&gt; --seed &lt;seed&gt;
-zwicky sample show &lt;sample-id&gt; --human
-zwicky sample stats &lt;sample-id&gt; --human
-zwicky model fit --assessment &lt;utility-id&gt; [&lt;more-ids&gt; ...] \
-  --criterion &lt;criterion&gt; --features main-effects|main-plus-pairwise \
-  --prior-precision &lt;alpha&gt; --prediction-pool &lt;n&gt; --max-attempts &lt;n&gt;
-zwicky model list
-zwicky model show &lt;model-id&gt; --human</code></pre>
-    <h3>Twins, criteria, utility, and Pareto</h3>
-    <pre><code>zwicky stakeholders add --name "..." --description "..." [--agent-list twins.ep]
-zwicky criteria add &lt;name&gt; --question "..." \
-  --direction maximize|minimize --weight &lt;w&gt; \
-  [--evaluators stakeholder-a,stakeholder-b]
-zwicky utility build --sample &lt;sample-id&gt;|--all-configs \
-  --criteria a,b,c --scale 7 --rationale none|all --batch-size &lt;n&gt; \
-  [--instruction "..."] [--rationale-question "..."] \
-  [--low-label "..."] [--high-label "..."]
-edsl run &lt;jobs.ep&gt; --output &lt;results.ep&gt;
-zwicky utility ingest &lt;utility-id&gt; --results &lt;results.ep&gt; [&lt;more-results&gt; ...]
-zwicky utility analyze &lt;utility-id&gt;
-zwicky utility preview &lt;utility-id&gt; [--examples &lt;n&gt;] [--output preview.json]
-zwicky utility compare &lt;utility-id&gt; --configs &lt;id-a&gt; &lt;id-b&gt; [&lt;id-c&gt; ...]
-zwicky utility disagreement &lt;utility-id&gt; [--limit &lt;n&gt;]
-zwicky utility sensitivity &lt;utility-id&gt; \
-  [--criteria a,b,c] [--draws &lt;n&gt;] [--seed &lt;seed&gt;]
-zwicky utility shortlist &lt;utility-id&gt; --criteria a,b,c --size &lt;n&gt;
-zwicky utility plot &lt;utility-id&gt; --type pareto \
-  --x &lt;criterion&gt; --y &lt;criterion&gt; --output pareto.svg
-zwicky utility portfolio &lt;utility-id&gt; --criteria a,b,c --size &lt;n&gt;</code></pre>
-  </section>
-  <footer><div class="footer-brand"><img src="assets/expected-parrot-logo.svg" alt="Expected Parrot"><strong>Expected Parrot</strong></div><p><strong>Path discipline:</strong> use <code>zwicky -C &lt;visible-project-directory&gt; …</code>. Run commands from the visible project directory; <code>.zwicky/</code> contains Zwicky’s internal bookkeeping.</p><p>The worked demos use deterministic score fixtures for reproducibility. Zwicky and EDSL are part of the Expected Parrot open-source research toolkit.</p></footer>
+  <footer><div class="footer-brand"><img src="assets/expected-parrot-logo.svg" alt="Expected Parrot"><strong>Expected Parrot</strong></div><p><strong>Path discipline:</strong> use <code>zwicky -C &lt;visible-project-directory&gt; …</code>. Run commands from the visible project directory; <code>.zwicky/</code> contains Zwicky’s internal bookkeeping.</p><p>The worked hot-dog results come from the downloadable EDSL Results packages used throughout this tutorial.</p></footer>
 </article></main>
 <script>
 (function buildSamplingDemo(){
