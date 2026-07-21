@@ -27,6 +27,7 @@
     .cca-scroll{overflow-x:auto;padding:4px}.cca-matrix{width:auto;min-width:720px;margin:0;border-collapse:collapse;table-layout:fixed}.cca-matrix th,.cca-matrix td{padding:0;border:1px solid #777;background:#f8f9f5}.cca-matrix tr:hover td{background:inherit}.cca-matrix .corner{width:290px;border:0;background:#fff}.cca-matrix .dim-top{height:38px;text-align:center;background:#bbb;font-weight:800;border-color:#333}.cca-matrix .value-top{width:42px;height:145px;vertical-align:bottom;background:#fff}.cca-matrix .value-top span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);padding:8px 0;font-weight:500}.cca-matrix .row-dim{width:130px;padding:10px;background:#bbb;font-weight:800;border-color:#333}.cca-matrix .row-value{width:160px;padding:8px 10px;background:#fff;font-weight:500}.cca-matrix .cross{width:42px;height:42px;text-align:center;font:800 20px var(--font-sans)}.cca-matrix .masked{background:#ccc}.cca-matrix .tension{background:#ffb300}.cca-matrix .incompatible{background:#ef5350}.cca-matrix .ok{background:#7dbb92}.cca-matrix .section-left{border-left:2.5px solid #303030}.cca-matrix tr.section-top>*{border-top:2.5px solid #303030}.cca-legend{display:flex;flex-wrap:wrap;gap:18px;margin:15px 4px 0;font:12px var(--font-sans)}.cca-key{display:inline-flex;align-items:center;gap:7px}.cca-swatch{width:18px;height:18px;border:1px solid #666}
     .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:var(--measure)}.card{padding:18px;background:var(--panel);border:1px solid var(--rule);border-radius:8px;box-shadow:0 2px 7px rgba(0,0,0,.035)}.card h4{margin-top:0}.chapter-number{color:var(--accent);font-size:.55em;vertical-align:.35em}
     .sample-designs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.sample-panel{min-width:0;padding:14px;background:#fff;border:1px solid var(--rule);border-radius:8px}.sample-panel h4{margin:0 0 4px;color:var(--ink);font-family:var(--font-sans);font-size:14px}.sample-panel p{min-height:36px;margin:0 0 10px;color:var(--muted);font-size:11px;line-height:1.35}.sample-groups{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.sample-group{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;background:#edf0ed;border:1px solid #cbd2cd;border-radius:3px}.sample-cell{aspect-ratio:1;border-radius:1px;background:#dfe4e0}.sample-cell.selected{background:var(--ep-green);box-shadow:inset 0 0 0 1px #245b3b}.sample-cell.invalid{position:relative;background:#fff}.sample-cell.invalid:after{position:absolute;inset:50% 1px auto;height:1px;background:#c5cbc7;content:"";transform:rotate(-35deg)}.sample-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;color:var(--muted);font-size:12px}.sample-dot{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-2px;border:1px solid #cbd2cd;background:#dfe4e0}.sample-dot.selected{border-color:#245b3b;background:var(--ep-green)}.sample-dot.invalid{background:#fff}
+    .choice-task{display:grid;grid-template-columns:1fr 54px 1fr;align-items:stretch;gap:14px}.choice-option{padding:18px;background:#f8faf8;border:2px solid #b9cbbf;border-radius:9px}.choice-option strong{display:block;margin-bottom:9px;color:var(--ep-green-dark);font-size:17px}.choice-option ul{margin:8px 0 14px;padding-left:20px}.choice-price{padding-top:11px;border-top:1px solid var(--rule);font-size:22px;font-weight:800}.choice-vs{display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:800}.choice-actions{display:flex;justify-content:center;gap:10px;margin-top:16px}.choice-actions span{padding:8px 16px;background:#eef4f0;border:1px solid #b9cbbf;border-radius:18px;font-size:13px;font-weight:700}.flow-row{display:flex;align-items:center;gap:8px;max-width:var(--measure);overflow-x:auto}.flow-step{min-width:120px;padding:12px;text-align:center;background:#f2f7f3;border:1px solid #b8ccbe;border-radius:7px;font-size:13px;font-weight:650}.flow-arrow{color:var(--ep-green);font-size:21px}
     footer{margin-top:90px;padding-top:28px;color:var(--muted);border-top:3px solid var(--ep-green);font:13px/1.5 var(--font-sans)}.footer-brand{display:flex;align-items:center;gap:12px;margin-bottom:12px}.footer-brand img{width:64px;height:auto}.footer-brand strong{font-family:var(--font-serif);font-size:16px}
     @media(max-width:980px){nav{position:static;width:auto}nav>a:not(.brand-lockup){display:inline-block}.brand-lockup{max-width:290px}nav .part{display:block}main{margin-left:0}article{padding:28px 24px 80px}}@media(max-width:650px){.grid-2,.sample-designs{grid-template-columns:1fr}h2{font-size:29px}.sample-panel p{min-height:0}}
     @media print{nav,#progress,.copy{display:none!important}main{margin:0}article{max-width:none;padding:0}body{color:#000;background:#fff;font-size:11pt}h2{break-before:page;margin-top:0}pre{white-space:pre-wrap;color:#000;background:#eee;border:1px solid #aaa}figure,table,.callout{break-inside:avoid}}
@@ -37,10 +38,10 @@
 <nav aria-label="Book contents">
   <a class="brand-lockup" href="https://www.expectedparrot.com/" target="_blank" rel="noopener"><img src="assets/expected-parrot-logo.svg" alt="Expected Parrot logo"><span>Expected Parrot<small>Open-source research tools</small></span></a>
   <div class="book-title">Morphological Analysis<br>with Zwicky</div>
-  <div class="part">Foundations</div><a href="#orientation">1. Orientation</a><a href="#box">2. The morphological box</a><a href="#cca">3. Cross-consistency</a><a href="#feasible">4. Feasible configurations</a>
-  <div class="part">Evaluation</div><a href="#sampling">5. Sampling designs</a><a href="#twins">6. Digital-twin scoring</a><a href="#criteria">7. Multiple criteria</a><a href="#pareto">8. Pareto reasoning</a>
-  <div class="part">Adaptive search</div><a href="#features">9. Categorical features</a><a href="#bayes">10. Bayesian surrogate</a><a href="#acquisition">11. Acquisition policies</a>
-  <div class="part">Practice</div><a href="#hotdog">12. Product example</a><a href="#results">13. Hot-dog results</a><a href="#reporting">14. Reporting and audit</a>
+  <div class="part">Foundations</div><a href="#orientation">1. Orientation</a><a href="#box">2. The morphological box</a><a href="#cca">3. Cross-consistency</a><a href="#feasible">4. Feasible configurations</a><a href="#representation">5. Representing configurations</a>
+  <div class="part">Evaluation</div><a href="#sampling">6. Sampling designs</a><a href="#twins">7. Digital-twin scoring</a><a href="#choice">8. Pairwise study design</a><a href="#human">9. Human preference elicitation</a><a href="#choice-model">10. Pairwise choice models</a><a href="#criteria">11. Multiple criteria</a><a href="#pareto">12. Pareto reasoning</a>
+  <div class="part">Adaptive search</div><a href="#features">13. Categorical features</a><a href="#bayes">14. Bayesian surrogate</a><a href="#acquisition">15. Acquisition policies</a>
+  <div class="part">Practice</div><a href="#hotdog">16. Product example</a><a href="#results">17. Hot-dog results</a><a href="#reporting">18. Reporting and audit</a>
   <div class="small">Self-contained offline edition for the Zwicky CLI.</div>
 </nav>
 <main><article>
@@ -142,10 +143,85 @@ zwicky -C hot-dog config list --human</code></pre>
     <p>With overlapping incompatible pairs, subtraction is not generally additive. Enumeration with pruning is safer than informal inclusion–exclusion.</p>
   </section>
 
+  <section id="representation">
+    <h2><span class="chapter-number">05</span> Representing complete configurations</h2>
+    <p>A configuration begins as a list of morphological value IDs, but evaluators need a stable presentation of the complete option. Build that presentation once and reuse it across rating jobs, pairwise comparisons, human surveys, and reports. Otherwise wording or imagery can change between evaluations and become an unrecorded experimental variable.</p>
+    <h3>Canonical descriptions and writeups</h3>
+    <p>Keep a compact factual description for survey presentation and a richer writeup for interpretation. Both should be derived from the same configuration record:</p>
+    <div class="card-grid">
+      <div class="card"><h4>Evaluation description</h4><p><strong>Pretzel bun · Chicken sausage · Slaw · Premium plated</strong><br>Price: $8</p><p>Short, parallel, and suitable for repeated scoring.</p></div>
+      <div class="card"><h4>Concept writeup</h4><p><strong>Plated pretzel chicken dog</strong></p><p>A chicken sausage served in a pretzel bun with slaw in a premium plated format. The concept combines an approachable protein with a substantial bun and restaurant-style presentation.</p></div>
+    </div>
+    <p>Use the short description when the task is to compare attributes. Use the writeup when evaluators need context such as use occasion, service assumptions, implementation details, or a concept name. Store the configuration ID alongside both so evidence can always be joined back to the morphological box.</p>
+    <p>EDSL can generate the fuller writeups in parallel from the same configuration ScenarioList. Ask for factual synthesis rather than a score, and keep the requested fields stable:</p>
+    <pre><code>from edsl import QuestionFreeText, Survey
+
+writeup = QuestionFreeText(
+    question_name="concept_writeup",
+    question_text="""Write a concise concept card for this configuration.
+
+Configuration ID: {{ scenario.config_id }}
+Values: {{ scenario.description }}
+
+Return a short concept name followed by two factual sentences describing
+the complete offering, intended occasion, and service format. Do not rate it.""",
+)
+
+writeup_results = Survey([writeup]).by(configuration_scenarios).run()
+writeup_results.git.save("hot-dog/option-writeups.ep")</code></pre>
+    <p>Ingest the returned text into Zwicky’s presentation registry. The run remains keyed by configuration ID and preserves the source Results package:</p>
+    <pre><code>zwicky -C hot-dog presentations ingest \
+  --results hot-dog/option-writeups.ep \
+  --name "Hot-dog concept writeups"
+
+zwicky -C hot-dog presentations list
+zwicky -C hot-dog presentations show &lt;presentation-run-id&gt;</code></pre>
+    <p>Use the stored text in a real evaluation by passing its run ID. Zwicky checks that the run covers every selected configuration and then places the saved title, description, and writeup into each assessment Scenario:</p>
+    <pre><code>zwicky -C hot-dog utility build \
+  --sample &lt;sample-id&gt; \
+  --presentation &lt;presentation-run-id&gt;
+
+zwicky -C hot-dog preference build &lt;preference-design-id&gt; \
+  --presentation &lt;presentation-run-id&gt;</code></pre>
+    <p>The generated writeup is now reusable presentation material, not evaluation evidence itself. Ratings and choices collected after it is attached are the evidence.</p>
+    <h3>Generate one image per option</h3>
+    <p>When appearance matters, create one canonical image for each configuration and reuse it wherever that option appears. The prompt should hold camera, scale, background, lighting, and exclusions constant while substituting only the configuration description:</p>
+    <pre><code>from edsl import QuestionImageGeneration
+
+make_image = QuestionImageGeneration(
+    question_name="configuration_image",
+    question_text=(
+        "Create a consistent studio product photograph of this hot dog: "
+        "{{ scenario.description }}. Neutral background, identical camera "
+        "angle and scale; no text, labels, prices, logos, hands, or people."
+    ),
+)
+
+image_results = make_image.by(configuration_scenarios).run()
+image_results.git.save("hot-dog/option-images.ep")</code></pre>
+    <figure>
+      <div class="grid-2">
+        <div class="card"><img src="assets/hot-dog-option-pretzel-veggie-slaw.jpeg" alt="Generated pretzel-bun veggie hot dog with slaw" style="width:100%;border-radius:6px"><p><strong>Pretzel · Veggie · Slaw · Premium plated</strong></p></div>
+        <div class="card"><img src="assets/hot-dog-option-gluten-free-veggie-onions.jpeg" alt="Generated gluten-free-bun veggie hot dog with onions" style="width:100%;border-radius:6px"><p><strong>Gluten free · Veggie · Onions · Premium plated</strong></p></div>
+      </div>
+      <figcaption>Two actual images from the registered 12-option hot-dog generation run. The same assets are reused in the Humanize comparison shown in Chapter 9.</figcaption>
+    </figure>
+    <h3>Register generated assets with Zwicky</h3>
+    <pre><code>zwicky -C hot-dog images ingest \
+  --results hot-dog/option-images.ep \
+  --name "Hot-dog option renders"
+
+zwicky -C hot-dog images list
+zwicky -C hot-dog images show &lt;image-run-id&gt;
+zwicky -C hot-dog images export &lt;image-run-id&gt;</code></pre>
+    <p>Zwicky stores unique image bytes by SHA-256 hash, indexes their configuration mappings, and preserves the original EDSL Results package and run manifest. The registry is canonical; <code>images export</code> creates a self-contained EDSL <code>ScenarioList.ep</code> only when an evaluation job needs one.</p>
+    <div class="callout blue"><strong>Presentation is reusable study infrastructure.</strong> A configuration ID, concise description, fuller writeup, price, and optional image should travel together. Rating and comparison methods can then change without silently changing what the evaluator saw.</div>
+  </section>
+
   <section id="sampling">
-    <h2><span class="chapter-number">05</span> Sampling designs</h2>
+    <h2><span class="chapter-number">06</span> Sampling designs</h2>
     <p>If every feasible configuration can be scored cheaply, exhaustive evaluation is clearest. Sampling matters when configurations, twins, criteria, rationales, or model calls make exhaustive scoring expensive.</p>
-    <p>A <em>sampling design</em> is a rule for deciding which configurations receive the evaluation budget. This chapter covers three ways to construct an initial batch before scores exist. Bayesian follow-up sampling begins only after results exist and is developed separately in Chapters 10 and 11.</p>
+    <p>A <em>sampling design</em> is a rule for deciding which configurations receive the evaluation budget. This chapter covers three ways to construct an initial batch before scores exist. Bayesian follow-up sampling begins only after results exist and is developed separately in Chapters 13–15.</p>
     <table><thead><tr><th>Method</th><th>Optimizes</th><th>Use when</th><th>Main sacrifice</th></tr></thead><tbody>
       <tr><td>random</td><td>Unbiased reproducibility</td><td>You need a simple baseline.</td><td>May miss rare values or pairs.</td></tr>
       <tr><td>coverage</td><td>Value-pair representation</td><td>You need an intuitive breadth guarantee.</td><td>Not optimized for model estimation.</td></tr>
@@ -227,7 +303,7 @@ zwicky sample stats sample-123 --human</code></pre>
   </section>
 
   <section id="twins">
-    <h2><span class="chapter-number">06</span> Parallel digital-twin scoring</h2>
+    <h2><span class="chapter-number">07</span> Parallel digital-twin scoring</h2>
     <p>After defining and sampling the feasible design space, we still need evidence about which complete configurations may work well. In this workflow, we ask <strong>AI-generated synthetic personas</strong> to evaluate them. Each persona is instructed to answer from a specified stakeholder perspective—for example, a price-sensitive customer, a street-cart operator, or a traditional hot-dog buyer. We call these simulated evaluators <em>digital twins</em>.</p>
     <h3>What Expected Parrot and EDSL do</h3>
     <p><a href="https://www.expectedparrot.com/" target="_blank" rel="noopener">Expected Parrot</a> develops tools for research with AI agents and human respondents. Its open-source <a href="https://docs.expectedparrot.com/en/latest/" target="_blank" rel="noopener">Expected Parrot Domain-Specific Language (EDSL)</a> is a Python framework for defining questions, surveys, personas, language models, scenarios, and reproducible results. Zwicky designs the morphological assessment; EDSL turns that design into executable AI interviews.</p>
@@ -359,8 +435,286 @@ zwicky utility analyze utility-123</code></pre>
     <p>For a large first-pass screen use <code>--rationale none</code> to reduce token use and latency. Reassess a smaller set of finalists with <code>--rationale all</code>; the explanations can reveal missing assumptions, unexpected interactions, and reasons that an average score conceals.</p>
   </section>
 
+  <section id="choice">
+    <h2><span class="chapter-number">08</span> Pairwise study design and price</h2>
+    <p>Direct ratings ask each evaluator to place one configuration on a scale. A pairwise task instead presents two complete configurations at stated prices and asks which one the evaluator would choose. The comparison supplies a sharper behavioral contrast: choosing A means that A’s complete bundle is preferred to B’s complete bundle under the prices shown.</p>
+    <div class="grid-2">
+      <div class="card"><h4>Use ratings for levels</h4><p>“How operationally complex is this?” or “How likely are you to purchase this?” Ratings support absolute thresholds, criterion summaries, and Pareto analysis.</p></div>
+      <div class="card"><h4>Use choices for trade-offs</h4><p>“Which would you purchase?” Choices reveal whether one bun, sausage, topping, service style, or price compensates for another.</p></div>
+    </div>
+
+    <h3>What an evaluator sees</h3>
+    <figure>
+      <div class="choice-task">
+        <div class="choice-option"><strong>Option A</strong><ul><li>Pretzel bun</li><li>Veggie sausage</li><li>Slaw</li><li>Fast casual</li></ul><div class="choice-price">$9</div></div>
+        <div class="choice-vs">OR</div>
+        <div class="choice-option"><strong>Option B</strong><ul><li>Classic bun</li><li>Beef sausage</li><li>Onions</li><li>Street cart</li></ul><div class="choice-price">$7</div></div>
+      </div>
+      <div class="choice-actions"><span>Option A</span><span>Option B</span><span>They seem about the same</span><span>Neither</span></div>
+      <figcaption>One comparison scenario. Prices vary independently across tasks, allowing the choice model to estimate how price trades off against morphological values.</figcaption>
+    </figure>
+    <p><strong>They seem about the same</strong> records indifference: both offers may be acceptable, but neither is preferred. <strong>Neither</strong> instead means that neither offer clears the purchase threshold. Neither is included by default and is represented as an outside alternative with utility fixed at zero. Use <code>--no-outside-option</code> to remove Neither while retaining the indifference response.</p>
+
+    <h3>Construct a bounded comparison design</h3>
+    <p>Even 72 hot dogs create 2,556 unordered configuration pairs before price combinations. There is no need to ask every evaluator every pair. Zwicky draws a bounded candidate pool and greedily selects comparisons that balance appearances of configurations, morphological values, and price levels.</p>
+    <pre><code>zwicky -C hot-dog preference design \
+  --all-configs \
+  --pairs 40 \
+  --price-levels 6,8,10 \
+  --evaluators traditionalists,adventurous-diners,health-conscious-diners \
+  --seed 123 --human</code></pre>
+    <p>The returned design records every A/B configuration, the price attached to each side, evaluator panel IDs, whether Neither is available, and balance diagnostics:</p>
+    <pre><code>id: preference-design-2f31c7a8
+design: balanced
+configuration_count: 72
+pair_count: 40
+price_levels: [6, 8, 10]
+outside_option: true
+configurations_exercised: 58
+min_config_appearances: 1
+max_config_appearances: 2</code></pre>
+    <p>The exact ID and diagnostics depend on the stored configurations and seed. <code>--sample &lt;sample-id&gt;</code> limits both alternatives to a previously constructed sample; <code>--all-configs</code> uses the feasible space without writing a quadratic list of every possible comparison.</p>
+
+    <h3>Use persona stakeholders or a custom AgentList</h3>
+    <p><code>--evaluators</code> uses the same stakeholder registry as utility scoring. A stakeholder may be a Zwicky persona description or an imported EDSL <code>AgentList</code>. The latter is useful when the evaluator population has already been constructed with detailed traits, names, instructions, or segment structure:</p>
+    <pre><code>zwicky -C hot-dog stakeholders add \
+  --name "Buyer panel" \
+  --description "Synthetic lunch buyers used for discrete choice." \
+  --agent-list agent_list.ep
+
+zwicky -C hot-dog preference design \
+  --all-configs --pairs 40 --price-levels 6,8,10 \
+  --evaluators buyer-panel --seed 123</code></pre>
+    <p>Zwicky loads the agents from <code>agent_list.ep</code> into the comparison job. It does not replace them with one generated persona. Multiple evaluator panels can be named with a comma-separated list.</p>
+
+    <h3>Build the exact EDSL study</h3>
+    <pre><code>zwicky -C hot-dog preference build preference-design-2f31c7a8 \
+  --instruction "Choose as a weekday lunch buyer. Consider the complete offer and price." \
+  --question "Which option would you be more likely to purchase for lunch?" \
+  --human</code></pre>
+    <p>The command writes <code>agent_list.ep</code>, <code>scenario_list.ep</code>, <code>survey.ep</code>, and <code>jobs.ep</code>. The multiple-choice question stored in the Survey is:</p>
+    <pre><code>Which option would you be more likely to purchase for lunch?
+
+OPTION A
+- Pretzel
+- Veggie
+- Slaw
+- Fast casual
+- Price: $9
+
+OPTION B
+- Classic
+- Beef
+- Onions
+- Street cart
+- Price: $7
+
+Options: Option A, Option B, They seem about the same, Neither</code></pre>
+    <div class="callout blue"><strong><code>edsl run</code> performs the evaluations.</strong> <code>preference build</code> only assembles and saves the study. Run the returned command in the calling agent’s EDSL environment, then give the Results package back to Zwicky.</div>
+    <pre><code>edsl run .zwicky/preference/assessments/preference-a93e421c/jobs.ep \
+  --output choice-results.ep
+
+zwicky -C hot-dog preference ingest preference-a93e421c \
+  --results choice-results.ep
+zwicky -C hot-dog preference analyze preference-a93e421c</code></pre>
+
+  </section>
+
+  <section id="human">
+    <h2><span class="chapter-number">09</span> Eliciting preferences from real people</h2>
+    <p>The designed comparison task is not limited to AI evaluators. EDSL Humanize turns the same alternatives, prices, response options, and ordering into a respondent-facing survey. Completed human responses return as EDSL Results and enter the same Zwicky ingestion and choice-model workflow.</p>
+    <figure>
+      <img src="assets/humanize-hot-dog-image-comparison.png" alt="Humanize survey showing two generated hot-dog options side by side with four response choices" style="width:100%;border:1px solid var(--rule);border-radius:8px">
+      <figcaption>The actual hot-dog Humanize survey: native FileStore images, configuration descriptions, Option A, Option B, indifference, and Neither presented in one responsive comparison.</figcaption>
+    </figure>
+    <h3>Let people take the comparison survey</h3>
+    <p><code>preference build</code> also writes <code>humanize.json</code>. It contains the radio-button schema and responsive CSS used to render the Markdown alternatives as two product cards. The same Survey and ScenarioList can therefore be answered by people through EDSL Humanize:</p>
+    <pre><code># Check the schema against the generated Survey.
+edsl humanize schema validate \
+  --survey .zwicky/preference/assessments/preference-a93e421c/human_survey.ep \
+  --schema .zwicky/preference/assessments/preference-a93e421c/humanize.json
+
+# Inspect the layout before publishing.
+edsl humanize preview \
+  --survey .zwicky/preference/assessments/preference-a93e421c/human_survey.ep \
+  --schema .zwicky/preference/assessments/preference-a93e421c/humanize.json
+
+# Publish the expanded respondent survey.
+edsl humanize create \
+  --survey .zwicky/preference/assessments/preference-a93e421c/human_survey.ep \
+  --schema .zwicky/preference/assessments/preference-a93e421c/humanize.json \
+  --name "Hot-dog preference elicitation"</code></pre>
+    <p><code>human_survey.ep</code> is different from the one-question <code>survey.ep</code> used by AI Jobs. Zwicky has already expanded every pair scenario into its own question, so one respondent sees the complete designed sequence. No Humanize scenario-assignment option is needed. <code>humanize create</code> returns JSON containing an <code>admin_url</code>, <code>preview_url</code>, and <code>respondent_url</code>.</p>
+    <pre><code>edsl humanize responses &lt;human-survey-uuid&gt; \
+  --output human-responses.ep
+
+zwicky -C hot-dog preference ingest preference-a93e421c \
+  --results human-responses.ep
+zwicky -C hot-dog preference fit preference-a93e421c</code></pre>
+    <p>Humanize responses are saved as an EDSL Results package, so they enter the same Zwicky ingestion and choice-model path as AI evaluator responses. The scenario columns preserve the exact A/B values and prices shown in every choice.</p>
+
+    <h3>Learn a person, a panel, or both</h3>
+    <table><thead><tr><th>Elicitation goal</th><th>Design</th><th>Result</th></tr></thead><tbody>
+      <tr><td>Population preference model</td><td>Invite many respondents to a balanced set of comparisons.</td><td>A pooled choice model and respondent/segment summaries.</td></tr>
+      <tr><td>Individual preference model</td><td>Give one respondent enough varied comparisons to estimate price and value trade-offs.</td><td>Respondent-specific coefficients, willingness-to-pay estimates, and diagnostics.</td></tr>
+      <tr><td>Behavioral digital twin</td><td>Retain that respondent’s observed choices and fitted preference profile; optionally pair them with separate background or open-text elicitation.</td><td>An Agent definition can use the profile as structured traits or instructions, while the fitted choice model provides a quantitative behavioral twin.</td></tr>
+    </tbody></table>
+    <p>Zwicky groups Humanize rows by respondent identifier when it is present. <code>preference fit</code> reports coefficients and willingness-to-pay separately for each respondent with enough completed choices, as well as for the pooled data. This supports two distinct handoffs: use the fitted coefficients directly to predict the person’s choices, or use their choice profile when constructing an EDSL Agent for later qualitative evaluation.</p>
+
+    <h3>Worked Humanize result: one person, 36 choices, 72 predictions</h3>
+    <p>The hot-dog elicitation was published as a 36-question Humanize survey and completed by one respondent. The response package contained one EDSL Results row with all 36 named answers. Zwicky expanded that row back into its designed pairs:</p>
+    <pre><code>edsl humanize responses \
+  11692194-f4da-4aa6-a9f6-e02a9c52a3b1 \
+  --output human-responses.ep
+
+zwicky -C hot-dog preference ingest preference-a542935b \
+  --results human-responses.ep
+zwicky -C hot-dog preference fit preference-a542935b \
+  --features main-effects --prior-precision 1</code></pre>
+    <table><thead><tr><th>Observed response</th><th>Count</th></tr></thead><tbody>
+      <tr><td>Option A</td><td>17</td></tr><tr><td>Option B</td><td>16</td></tr>
+      <tr><td>They seem about the same</td><td>3</td></tr><tr><td>Neither</td><td>0</td></tr>
+    </tbody></table>
+    <p>Because Neither was offered but never selected, Zwicky fitted the likelihood conditional on A versus B. This estimates price from differences between the two displayed prices; retaining an unchosen outside alternative would confound the absolute price level with the utility required for both offers to beat Neither. The conditional model converged in six iterations, achieved 84.9% in-sample accuracy on non-indifferent choices, and estimated a price coefficient of −0.065.</p>
+    <figure>
+      <object class="chart-embed" style="aspect-ratio:900/650" type="image/svg+xml" data="assets/hot-dog-human-preference.svg" aria-label="Human-elicited hot-dog preference profile">
+        <a href="assets/hot-dog-human-preference.svg">Open the human preference profile</a>
+      </object>
+      <figcaption>The fitted profile favors Pretzel, Chicken, and Premium plated service. Topping effects were small: Slaw and Chili were slightly above Onions.</figcaption>
+    </figure>
+    <p>At a common $8 price, the top predicted configuration was <strong>Pretzel · Chicken · Slaw · Premium plated</strong>, followed by the same configuration with Chili and then Onions. The model predicts all 72 feasible hot dogs by recombining the learned categorical effects, even though the 36 pairs directly exercised 71 configurations.</p>
+    <p>Within-dimension coefficient contrasts imply approximately $4 more for Chicken than Beef and $2 more for Slaw than Onions. Larger estimates—about $22 for Pretzel over Classic and $16 for Premium plated over Street cart—mainly show that morphology dominated the relatively weak price response in this short exercise; the ordering is more stable than those exact dollar magnitudes.</p>
+
+    <h3>The agent pattern for getting structured user input</h3>
+    <ol>
+      <li><strong>Build locally.</strong> Construct the balanced design and run <code>preference build</code>. Report the number of tasks and the attributes being learned.</li>
+      <li><strong>Publish externally.</strong> Run the returned <code>humanize_create_command</code> and parse its JSON response.</li>
+      <li><strong>Hand control to the user.</strong> Present <code>data.respondent_url</code> as a link and ask the user to reply when finished. End the turn while they answer.</li>
+      <li><strong>Resume from evidence.</strong> Download the completed Results with <code>edsl humanize responses</code>; check completion and response counts before fitting.</li>
+      <li><strong>Interpret the model.</strong> Report preference contrasts, price sensitivity, fit diagnostics, and ranked configurations. If more precision is useful, generate a smaller adaptive follow-up survey from the posterior.</li>
+    </ol>
+    <div class="callout blue"><strong>Why use Humanize here?</strong> A long, structured elicitation is easier to complete and audit as one responsive survey than as 36 separate chat turns. The conversation still owns the handoff: it explains the task, provides the link, waits for the user, and interprets the returned evidence.</div>
+
+    <h3>Several human respondents</h3>
+    <p>The same Humanize respondent URL can collect a panel rather than one person. <code>edsl humanize responses</code> returns all completed respondents in one Results package. Zwicky identifies the response rows by their stable human/agent identifier, expands every respondent’s long survey into pair records, and reports:</p>
+    <ul><li>respondent count and choices completed per respondent;</li><li>pooled coefficients and configuration predictions;</li><li>one preference profile per respondent with enough choices; and</li><li>completion against <em>respondents × designed pairs</em>, rather than against a fixed one-person denominator.</li></ul>
+    <p>A pooled model answers what the panel tends to choose. Respondent-level models preserve heterogeneity and can become individual behavioral twins. Named segments can be analyzed by joining respondent metadata or assignment information before fitting a hierarchical extension.</p>
+
+  </section>
+
+  <section id="choice-model">
+    <h2><span class="chapter-number">10</span> Fitting and extending pairwise choice models</h2>
+    <p>Once comparisons have been answered by AI evaluators, real respondents, or both, fit the relative effects of morphological values and price. This chapter also shows how stored visual assets enter image-enabled comparison jobs.</p>
+    <h3>Using stored images in comparison surveys</h3>
+    <p>Chapter 5 creates and registers canonical option descriptions, writeups, and images. For a comparison job, export the selected image run and join its configuration-keyed FileStores onto the designed A/B pairs:</p>
+    <pre><code>zwicky -C hot-dog images export image-run-47871b01 \
+  --output hot-dog/option-images.ep</code></pre>
+    <p>The answer to each image-generation question is an EDSL <code>FileStore</code>. Put the FileStores themselves in the comparison Scenario; there is no separate base64 or image-URL conversion step:</p>
+    <pre><code>pair = Scenario({
+    "config_a": "fafa5014f31f",
+    "description_a": "Pretzel bun, chicken sausage, slaw, premium plated",
+    "image_a": image_a,                 # an EDSL FileStore
+    "config_b": "a2112fa4870c",
+    "description_b": "Classic bun, beef sausage, onions, street cart",
+    "image_b": image_b,                 # an EDSL FileStore
+})
+
+question_text = """## Which option would you choose?
+
+{{ scenario.image_a }}
+
+{{ scenario.description_a }}
+
+{{ scenario.image_b }}
+
+{{ scenario.description_b }}"""</code></pre>
+    <p>The same native representation supports two delivery paths:</p>
+    <table><thead><tr><th>Evaluator</th><th>How images travel</th><th>Question</th></tr></thead><tbody>
+      <tr><td>Vision-capable model</td><td>EDSL recognizes the referenced FileStores and places the files in the model request.</td><td>The multiple-choice question can combine images, text attributes, and prices.</td></tr>
+      <tr><td>Humanize respondent</td><td>Humanize publishes the ScenarioList and renders each referenced FileStore as an <code>.edsl-question-image</code>.</td><td>The long Humanize Survey retains the same A/B/indifferent/Neither answers.</td></tr>
+    </tbody></table>
+    <h4>Making the Humanize images side by side</h4>
+    <p>Humanize separates question text at each FileStore placeholder. In the rendered DOM, the heading, image A, description A, image B, and description B become five sibling blocks. This means raw HTML around the placeholders is escaped, while a Markdown table receives empty cells because the images have been extracted from it. The working layout targets the emitted sibling blocks instead:</p>
+    <pre><code>.edsl-question:has(.edsl-question-image) &gt; div:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 1.25rem;
+}
+
+/* Heading spans both columns. */
+.edsl-question:has(.edsl-question-image)
+  &gt; div:first-child &gt; div:nth-child(1) {
+  grid-column: 1 / -1;
+}
+
+/* Image A and its description occupy the left column. */
+.edsl-question:has(.edsl-question-image)
+  &gt; div:first-child &gt; div:nth-child(2),
+.edsl-question:has(.edsl-question-image)
+  &gt; div:first-child &gt; div:nth-child(3) {
+  grid-column: 1;
+}
+
+/* Image B and its description occupy the right column. */
+.edsl-question:has(.edsl-question-image)
+  &gt; div:first-child &gt; div:nth-child(4),
+.edsl-question:has(.edsl-question-image)
+  &gt; div:first-child &gt; div:nth-child(5) {
+  grid-column: 2;
+}
+
+.edsl-question-image {
+  width: auto;
+  max-width: 100%;
+  max-height: 42vh;
+  margin: 0 auto;
+  object-fit: contain;
+}</code></pre>
+    <p>The production example also assigns explicit grid rows, adds Option A and Option B labels with pseudo-elements, and collapses to one column below 640 pixels. Run it directly:</p>
+    <pre><code>python examples/build_image_preference_humanize.py \
+  --results hot-dog/preference-images-12.ep \
+  --output-dir hot-dog/image-humanize \
+  --publish \
+  --name "Hot-dog image comparisons"</code></pre>
+    <p>The builder passes <code>{"survey": {"custom_css": ...}}</code> as the <code>humanize_schema</code> to <code>Jobs.humanize(..., scenario_list_method="loop")</code>. The full responsive rules live in <code>examples/humanize_image_comparison.css</code>.</p>
+    <p>Images should be keyed by configuration ID, not pair ID. That requires 72 generations for the complete hot-dog box rather than two new generations for every comparison. A text-only control group can measure whether imagery changes the learned preferences; if it does, “presentation style” has become part of the experiment rather than neutral decoration.</p>
+    <div class="flow-row" aria-label="Pairwise preference workflow"><div class="flow-step">Balanced pairs</div><div class="flow-arrow">→</div><div class="flow-step">EDSL choices</div><div class="flow-arrow">→</div><div class="flow-step">Choice model</div><div class="flow-arrow">→</div><div class="flow-step">Trade-offs</div><div class="flow-arrow">→</div><div class="flow-step">Adaptive pairs</div></div>
+
+    <h3>The Bayesian choice model</h3>
+    <p>Each alternative becomes a categorical feature vector <em>x</em> plus numeric price <em>p</em>. Its latent utility is a linear combination of morphological effects and price:</p>
+    <div class="equation">U(A) = x<sub>A</sub><sup>T</sup>β + γp<sub>A</sub> &nbsp;&nbsp;&nbsp; U(B) = x<sub>B</sub><sup>T</sup>β + γp<sub>B</sub></div>
+    <p>With an outside option, its utility is fixed at zero. Choice probabilities use the softmax function:</p>
+    <div class="equation">Pr(A) = exp(U(A)) / [exp(U(A)) + exp(U(B)) + exp(0)]</div>
+    <p>Without Neither, the denominator contains only A and B; this is the Bradley–Terry/logistic form. An indifference answer contributes a fractional likelihood—half A and half B—so it pulls their fitted utilities together without treating the response as rejection. Zwicky places a zero-centered Gaussian prior on the coefficients. The prior regularizes sparse levels and makes uncertainty available for the next comparison round.</p>
+    <pre><code>zwicky -C hot-dog preference fit preference-a93e421c \
+  --features main-effects \
+  --prior-precision 1.0 --human</code></pre>
+    <table><thead><tr><th>Model output</th><th>Interpretation</th></tr></thead><tbody>
+      <tr><td>Price coefficient γ</td><td>Change in latent utility for one currency unit of price. A negative estimate means higher prices reduce choice probability.</td></tr>
+      <tr><td>Morphological coefficients β</td><td>Jointly fitted contributions of buns, sausages, toppings, and service styles.</td></tr>
+      <tr><td>Approximate willingness to pay</td><td>For feature j, −β<sub>j</sub>/γ converts its utility contribution into the price units used in the design.</td></tr>
+      <tr><td>Configuration predictions</td><td>Predicted share for each exercised configuration at the reported median test price.</td></tr>
+      <tr><td>Segment summaries</td><td>Choice count, fitted price coefficient, accuracy, and log loss for each evaluator segment.</td></tr>
+      <tr><td>Posterior covariance</td><td>Remaining uncertainty about features and price, used to select informative follow-up pairs.</td></tr>
+    </tbody></table>
+    <p><code>main-effects</code> is the natural starting point. <code>main-plus-pairwise</code> adds interactions such as Pretzel × Slaw, but needs substantially more varied choices to estimate them.</p>
+
+    <h3>Choose the next comparisons adaptively</h3>
+    <p>After the first fit, adaptive design scores candidate comparisons by posterior information. Pairs receive high priority when the model is uncertain about their utility difference and predicts a choice near 50/50. These are the comparisons most capable of changing what the model has learned.</p>
+    <div class="equation">information(A,B) ≈ Pr(A)[1−Pr(A)] · Var[U(A)−U(B)]</div>
+    <pre><code>zwicky -C hot-dog preference design \
+  --all-configs \
+  --pairs 20 \
+  --price-levels 6,8,10 \
+  --evaluators buyer-panel \
+  --design adaptive \
+  --model preference-model-61b84d2e \
+  --seed 456</code></pre>
+    <p>This begins a new EDSL round; it does not rescore every hot dog. Build, run, ingest, and refit using the same sequence. Direct ratings can continue alongside this workflow for absolute operational, cost, novelty, or safety criteria. Pairwise consumer choice supplies a different outcome: relative preference under explicit prices.</p>
+  </section>
+
   <section id="criteria">
-    <h2><span class="chapter-number">07</span> Multiple criteria</h2>
+    <h2><span class="chapter-number">11</span> Multiple criteria</h2>
     <h3>Dimensions describe; criteria evaluate</h3>
     <p>A morphological <em>dimension</em> is a choice used to construct a configuration: bun, sausage, topping, or service style. A <em>criterion</em> is a question used to evaluate the completed configuration: purchase intent, operational complexity, novelty, margin, accessibility, or deployment time. Dimensions define what a concept <em>is</em>; criteria measure how it <em>performs</em>.</p>
     <p>This separation matters because the same value can help one objective and hurt another. Premium plated service might raise purchase appeal while also increasing operational complexity. Combining those judgments into the morphological box would hide the trade-off. Zwicky instead preserves one score per criterion and configuration.</p>
@@ -420,7 +774,7 @@ zwicky criteria list --human</code></pre>
   </section>
 
   <section id="pareto">
-    <h2><span class="chapter-number">08</span> Pareto reasoning</h2>
+    <h2><span class="chapter-number">12</span> Pareto reasoning</h2>
     <p>Configuration a dominates b when a is at least as good on every selected criterion and strictly better on at least one, respecting each direction. The Pareto frontier contains all nondominated configurations.</p>
     <div class="equation">a ≻ b ⇔ [∀k, a is weakly better than b] ∧ [∃k, a is strictly better]</div>
     <figure>
@@ -456,7 +810,7 @@ zwicky -C hot-dog utility portfolio utility-735de643 \
   </section>
 
   <section id="features">
-    <h2><span class="chapter-number">09</span> Categorical feature models</h2>
+    <h2><span class="chapter-number">13</span> Categorical feature models</h2>
     <div class="callout"><strong>The workflow changes here.</strong> The initial sample was chosen before any outcome scores existed. From this point forward, the search is adaptive: results from completed evaluations influence which configurations are evaluated next.</div>
     <p>Random, coverage, and D-optimal sampling try to represent the feasible box without knowing which hot dogs customers will rate highly. That is the right starting point. Once the first EDSL job has been run and its results ingested, the objective changes from <em>cover the design space</em> to <em>find strong outcomes efficiently while continuing to learn about uncertain parts of the space</em>.</p>
     <figure>
@@ -556,7 +910,7 @@ pair_coverage: 29/53</code></pre>
   </section>
 
   <section id="bayes">
-    <h2><span class="chapter-number">10</span> Bayesian linear surrogate</h2>
+    <h2><span class="chapter-number">14</span> Bayesian linear surrogate</h2>
     <h3>Why fit a surrogate?</h3>
     <p>Suppose 80 of several thousand feasible hot dogs have received purchase-intent scores. We could simply rank those 80, but that says nothing about the unscored configurations. A <em>surrogate</em> is a fast statistical approximation to the expensive evaluator. It learns patterns from scored configurations, predicts scores for new ones, and attaches uncertainty to each prediction.</p>
     <p>The surrogate does not call the digital twins again. It operates on the data already returned by the utility assessment. For one criterion at a time, Zwicky takes each configuration’s mean score as the target <em>y</em> and its categorical feature row as <em>x</em>. With main effects, the prediction is an intercept plus contributions from the selected morphological values:</p>
@@ -618,7 +972,7 @@ pair_coverage: 29/53</code></pre>
   </section>
 
   <section id="acquisition">
-    <h2><span class="chapter-number">11</span> Acquisition policies</h2>
+    <h2><span class="chapter-number">15</span> Acquisition policies</h2>
     <p>An acquisition function prioritizes unscored configurations. Zwicky reverses the orientation for minimize criteria.</p>
     <h3>Upper confidence bound</h3>
     <div class="equation">a<sub>UCB</sub>(x)=s·μ(x)+κσ<sub>e</sub>(x)<span class="sub">s=+1 for maximize and −1 for minimize; κ is --exploration.</span></div>
@@ -647,7 +1001,7 @@ pair_coverage: 29/53</code></pre>
   </section>
 
   <section id="hotdog">
-    <h2><span class="chapter-number">12</span> Worked product example: hot dogs</h2>
+    <h2><span class="chapter-number">16</span> Worked product example: hot dogs</h2>
     <p>This example uses four three-valued dimensions, one hard incompatibility, three twin segments, and three criteria. Its evaluation figures and adaptive-search numbers come from an EDSL run completed with <code>gpt-4.1-mini</code>.</p>
     <table><thead><tr><th>Evaluator panel</th><th>Assigned criteria</th></tr></thead><tbody><tr><td>Consumer twins: Traditionalists, Adventurous diners, Health-conscious diners</td><td>Purchase intent ↑, weight 2<br>Novelty ↑, weight 1</td></tr><tr><td>Food-service operations expert</td><td>Operational cost ↓, weight 1</td></tr></tbody></table>
     <p>The box has 81 theoretical concepts. Veggie with beef-containing Chili removes nine, leaving 72 feasible concepts.</p>
@@ -677,7 +1031,7 @@ zwicky -C hot-dog utility analyze utility-735de643</code></pre>
   </section>
 
   <section id="results">
-    <h2><span class="chapter-number">13</span> Hot-dog results: twins and fitted models</h2>
+    <h2><span class="chapter-number">17</span> Hot-dog results: twins and fitted models</h2>
     <p>The aggregate ranking is only one view of the 504 ratings. The assessment can also show how the consumer perspectives differ, how the expert evaluates cost, which morphological values drive preference, and how well the adaptive surrogate generalizes.</p>
 
     <h3>How each twin used the criteria</h3>
@@ -719,7 +1073,7 @@ zwicky -C hot-dog model fit \
   </section>
 
   <section id="reporting">
-    <h2><span class="chapter-number">14</span> Reporting, judgment, and audit</h2>
+    <h2><span class="chapter-number">18</span> Reporting, judgment, and audit</h2>
     <p>Zwicky does not write the final narrative. It converts the assessment into focused evidence artifacts so a report-writing agent does not have to reverse-engineer raw score rows. The hot-dog assessment below shows the complete handoff.</p>
 
     <h3>1. Preview: document what was actually run</h3>

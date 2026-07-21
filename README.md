@@ -133,6 +133,15 @@ zwicky -C <project-dir> model fit --assessment <utility-id> [<more-utility-ids> 
 zwicky -C <project-dir> model list
 zwicky -C <project-dir> model show <model-id>
 
+zwicky -C <project-dir> images ingest --results <image-results.ep> [--name "Option renders"]
+zwicky -C <project-dir> images list
+zwicky -C <project-dir> images show <image-run-id>
+zwicky -C <project-dir> images export <image-run-id> [--output scenario-list.ep]
+
+zwicky -C <project-dir> presentations ingest --results <writeup-results.ep> [--name "Concept writeups"]
+zwicky -C <project-dir> presentations list
+zwicky -C <project-dir> presentations show <presentation-run-id>
+
 zwicky -C <project-dir> report guide
 zwicky -C <project-dir> report template
 
@@ -149,6 +158,97 @@ zwicky -C <project-dir> utility sensitivity <utility-id> [--criteria a,b,c] [--d
 zwicky -C <project-dir> utility shortlist <utility-id> --criteria a,b,c --size 6 [--output shortlist.json]
 zwicky -C <project-dir> utility plot <utility-id> --type pareto --x <criterion> --y <criterion> --output pareto.svg
 zwicky -C <project-dir> utility portfolio <utility-id> --criteria a,b,c --size 8
+```
+
+## Generated Option Images
+
+EDSL image-generation results can be retained as project evidence instead of
+being left in an ad hoc results file. `images ingest` reads configuration IDs
+and native image `FileStore` answers, validates them against the materialized
+Zwicky configurations, writes each unique image once under the content-addressed
+`images/assets/` directory, indexes its option mapping in `images/images.jsonl`,
+and preserves the original Results package under `images/runs/<image-run-id>/`.
+
+```bash
+zwicky -C hot-dog images ingest \
+  --results hot-dog/preference-images-12.ep \
+  --name "Hot-dog option renders"
+
+zwicky -C hot-dog images list
+zwicky -C hot-dog images show image-run-47871b01
+zwicky -C hot-dog images export image-run-47871b01
+```
+
+The defaults expect `scenario.config_id`, `scenario.description`, and
+`answer.configuration_image`. Use `--config-field`, `--description-field`, and
+`--image-field` when the EDSL Results package uses different column names. The
+registry keeps one row per configuration with its content hash, relative asset
+path, role, variant, description, and originating run. `images export` builds a
+self-contained EDSL `ScenarioList.ep` only when a downstream job needs one.
+
+## Configuration Presentations
+
+Generated concept names, descriptions, and writeups can be stored by
+configuration ID and reused as the exact text shown in later evaluations:
+
+```bash
+zwicky -C hot-dog presentations ingest \
+  --results option-writeups.ep \
+  --name "Hot-dog concept writeups"
+
+zwicky -C hot-dog utility build --sample <sample-id> \
+  --presentation <presentation-run-id>
+
+zwicky -C hot-dog preference build <preference-design-id> \
+  --presentation <presentation-run-id>
+```
+
+The defaults read `scenario.config_id`, `scenario.description`, and
+`answer.concept_writeup`. Custom EDSL layouts can use `--config-field`,
+`--description-field`, `--title-field`, and `--writeup-field`. Zwicky requires
+the selected presentation run to cover every configuration in the evaluation.
+
+## Pairwise Preferences And Price
+
+Ratings answer an absolute question; pairwise choices ask an evaluator to choose
+Option A, Option B, indifference, or (by default) Neither. Indifference means
+the offers seem equivalent; Neither rejects both. Each option is a complete feasible
+configuration with an independently assigned numeric price. This makes price a
+modeled attribute rather than burying it in the persona prompt.
+
+`preference design` constructs a bounded, balanced set of comparisons instead of
+enumerating every possible pair. `--no-outside-option` forces A/B choice. Use
+`--evaluators` to select registered stakeholders. A stakeholder registered with
+`stakeholders add --agent-list panel.ep` contributes the agents from that exact
+EDSL `AgentList`; ordinary persona stakeholders work in the same command.
+`preference build` also writes an expanded `human_survey.ep` plus a Humanize
+schema with responsive product-card CSS. Each designed pair is a question in
+that survey, so a respondent sees the complete sequence. Use the returned
+`edsl humanize preview` and `edsl humanize create`
+commands to collect the same choices from people, then save responses with
+`edsl humanize responses` and ingest that Results package normally.
+
+```bash
+zwicky -C <project-dir> preference design --sample <sample-id> \
+  --pairs 40 --price-levels 6,8,10 --evaluators buyers
+zwicky -C <project-dir> preference build <preference-design-id>
+edsl run <jobs.ep> --output <results.ep>
+zwicky -C <project-dir> preference ingest <preference-id> --results <results.ep>
+zwicky -C <project-dir> preference fit <preference-id>
+```
+
+The fit is a regularized Bayesian multinomial-logit model with categorical
+morphological effects and a linear price coefficient. Its output includes model
+diagnostics, segment summaries, configuration choice shares at a stated
+reference price, and approximate willingness-to-pay values in the same currency
+units supplied to `--price-levels`.
+
+An uncertainty-focused follow-up uses the fitted posterior:
+
+```bash
+zwicky -C <project-dir> preference design --sample <sample-id> \
+  --pairs 20 --price-levels 6,8,10 --evaluators buyers \
+  --design adaptive --model <preference-model-id>
 ```
 
 All commands emit JSON unless `--human` is supplied.

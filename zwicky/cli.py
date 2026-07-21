@@ -51,6 +51,23 @@ from .modeling import (
     fit_bayesian_model,
     model_manifests,
 )
+from .option_images import (
+    export_option_images,
+    find_option_image_set,
+    ingest_option_images,
+    option_image_sets,
+)
+from .preference import (
+    analyze_preference_results,
+    build_preference_assessment,
+    create_preference_design,
+    find_preference_assessment,
+    find_preference_design,
+    find_preference_model,
+    fit_preference_model,
+    ingest_preference_results,
+)
+from .presentations import find_presentation_run, ingest_presentations, presentation_runs
 from .visualization import plot_cca, plot_pareto
 
 
@@ -402,6 +419,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--high-label",
         help="Label for the highest scale point; omit for the direction-aware default.",
     )
+    utility_build.add_argument(
+        "--presentation",
+        help="Presentation run whose stored writeups replace the default configuration text.",
+    )
     utility_build.add_argument("--human", action="store_true")
     utility_analyze = utility_sub.add_parser("analyze")
     utility_analyze.add_argument("assessment_id")
@@ -450,6 +471,78 @@ def build_parser() -> argparse.ArgumentParser:
     utility_shortlist.add_argument("--size", required=True, type=int)
     utility_shortlist.add_argument("--output")
     utility_shortlist.add_argument("--human", action="store_true")
+
+    preference = sub.add_parser("preference")
+    preference_sub = preference.add_subparsers(dest="preference_command", required=True)
+    preference_design = preference_sub.add_parser("design")
+    preference_source = preference_design.add_mutually_exclusive_group(required=True)
+    preference_source.add_argument("--sample")
+    preference_source.add_argument("--all-configs", action="store_true")
+    preference_design.add_argument("--pairs", type=int, required=True)
+    preference_design.add_argument("--price-levels", required=True)
+    preference_design.add_argument("--evaluators")
+    preference_design.add_argument("--design", choices=["balanced", "adaptive"], default="balanced")
+    preference_design.add_argument("--model")
+    preference_design.add_argument("--outside-option", action=argparse.BooleanOptionalAction, default=True)
+    preference_design.add_argument("--seed", type=int)
+    preference_design.add_argument("--candidate-pool", type=int)
+    preference_design.add_argument("--human", action="store_true")
+    preference_build = preference_sub.add_parser("build")
+    preference_build.add_argument("design_id")
+    preference_build.add_argument("--instruction")
+    preference_build.add_argument("--question")
+    preference_build.add_argument("--presentation")
+    preference_build.add_argument("--human", action="store_true")
+    preference_ingest = preference_sub.add_parser("ingest")
+    preference_ingest.add_argument("assessment_id")
+    preference_ingest.add_argument("--results", required=True)
+    preference_ingest.add_argument("--human", action="store_true")
+    preference_analyze = preference_sub.add_parser("analyze")
+    preference_analyze.add_argument("assessment_id")
+    preference_analyze.add_argument("--human", action="store_true")
+    preference_fit = preference_sub.add_parser("fit")
+    preference_fit.add_argument("assessment_id")
+    preference_fit.add_argument("--features", choices=["main-effects", "main-plus-pairwise"], default="main-effects")
+    preference_fit.add_argument("--prior-precision", type=float, default=1.0)
+    preference_fit.add_argument("--human", action="store_true")
+    preference_show = preference_sub.add_parser("show")
+    preference_show.add_argument("artifact_id")
+    preference_show.add_argument("--human", action="store_true")
+
+    images = sub.add_parser("images")
+    images_sub = images.add_subparsers(dest="images_command", required=True)
+    images_ingest = images_sub.add_parser("ingest")
+    images_ingest.add_argument("--results", required=True)
+    images_ingest.add_argument("--name")
+    images_ingest.add_argument("--config-field", default="scenario.config_id")
+    images_ingest.add_argument("--image-field", default="answer.configuration_image")
+    images_ingest.add_argument("--description-field", default="scenario.description")
+    images_ingest.add_argument("--human", action="store_true")
+    images_list = images_sub.add_parser("list")
+    images_list.add_argument("--human", action="store_true")
+    images_show = images_sub.add_parser("show")
+    images_show.add_argument("image_set_id")
+    images_show.add_argument("--human", action="store_true")
+    images_export = images_sub.add_parser("export")
+    images_export.add_argument("image_set_id")
+    images_export.add_argument("--output")
+    images_export.add_argument("--human", action="store_true")
+
+    presentations = sub.add_parser("presentations")
+    presentations_sub = presentations.add_subparsers(dest="presentations_command", required=True)
+    presentations_ingest = presentations_sub.add_parser("ingest")
+    presentations_ingest.add_argument("--results", required=True)
+    presentations_ingest.add_argument("--name")
+    presentations_ingest.add_argument("--config-field", default="scenario.config_id")
+    presentations_ingest.add_argument("--writeup-field", default="answer.concept_writeup")
+    presentations_ingest.add_argument("--title-field")
+    presentations_ingest.add_argument("--description-field", default="scenario.description")
+    presentations_ingest.add_argument("--human", action="store_true")
+    presentations_list = presentations_sub.add_parser("list")
+    presentations_list.add_argument("--human", action="store_true")
+    presentations_show = presentations_sub.add_parser("show")
+    presentations_show.add_argument("presentation_run_id")
+    presentations_show.add_argument("--human", action="store_true")
 
     return parser
 
@@ -673,6 +766,7 @@ def run(args: argparse.Namespace) -> Any:
                 rationale_question=args.rationale_question,
                 low_label=args.low_label,
                 high_label=args.high_label,
+                presentation_ref=args.presentation,
             )
         if args.utility_command == "ingest":
             return ingest_utility_results(store, args.assessment_id, args.results)
@@ -707,6 +801,73 @@ def run(args: argparse.Namespace) -> Any:
                 args.size,
                 args.output,
             )
+    if args.command == "preference":
+        if args.preference_command == "design":
+            try:
+                prices = [float(value.strip()) for value in args.price_levels.split(",") if value.strip()]
+            except ValueError as exc:
+                raise ZwickyError("--price-levels must be comma-separated numbers") from exc
+            return create_preference_design(
+                store,
+                pairs=args.pairs,
+                prices=prices,
+                sample_ref=args.sample,
+                all_configs=args.all_configs,
+                design=args.design,
+                evaluator_refs=values_arg(args.evaluators),
+                outside_option=args.outside_option,
+                seed=args.seed,
+                candidate_pool=args.candidate_pool,
+                model_ref=args.model,
+            )
+        if args.preference_command == "build":
+            return build_preference_assessment(
+                store, args.design_id, args.instruction, args.question, args.presentation
+            )
+        if args.preference_command == "ingest":
+            return ingest_preference_results(store, args.assessment_id, args.results)
+        if args.preference_command == "analyze":
+            return analyze_preference_results(store, args.assessment_id)
+        if args.preference_command == "fit":
+            return fit_preference_model(store, args.assessment_id, args.features, args.prior_precision)
+        if args.preference_command == "show":
+            for finder in (find_preference_design, find_preference_assessment, find_preference_model):
+                try:
+                    return finder(store, args.artifact_id)
+                except ZwickyError:
+                    pass
+            raise ZwickyError(f"Unknown preference artifact: {args.artifact_id}")
+    if args.command == "images":
+        if args.images_command == "ingest":
+            return ingest_option_images(
+                store,
+                args.results,
+                name=args.name,
+                config_field=args.config_field,
+                image_field=args.image_field,
+                description_field=args.description_field or None,
+            )
+        if args.images_command == "list":
+            return option_image_sets(store)
+        if args.images_command == "show":
+            return find_option_image_set(store, args.image_set_id)
+        if args.images_command == "export":
+            return export_option_images(store, args.image_set_id, args.output)
+    if args.command == "presentations":
+        if args.presentations_command == "ingest":
+            return ingest_presentations(
+                store,
+                args.results,
+                name=args.name,
+                config_field=args.config_field,
+                writeup_field=args.writeup_field,
+                title_field=args.title_field,
+                description_field=args.description_field or None,
+            )
+        if args.presentations_command == "list":
+            return presentation_runs(store)
+        if args.presentations_command == "show":
+            return find_presentation_run(store, args.presentation_run_id)
     raise ZwickyError("Unhandled command")
 
 

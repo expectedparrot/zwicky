@@ -347,6 +347,98 @@ Use `--example hot-dog` for a product-design example or `--example shelter` for
 a policy-design example. Their synthetic scores are test fixtures for the
 workflow, not empirical findings and not evidence for real decisions.
 
+## Pairwise Preference And Price
+
+Use pairwise preference when the evidence should be a choice between complete
+configurations rather than independent ratings. Prices are numeric attributes
+of the alternatives. The response options distinguish A, B, indifference, and
+Neither. Indifference is modeled as a fractional 50/50 A/B observation; Neither
+is an outside choice. Pass `--no-outside-option` to remove only the outside choice.
+
+```bash
+zwicky -C <project-dir> preference design --sample <sample-id> \
+  --pairs 40 --price-levels 6,8,10 --evaluators buyer-panel
+zwicky -C <project-dir> preference build <preference-design-id>
+edsl run <jobs.ep> --output <results.ep>
+zwicky -C <project-dir> preference ingest <preference-id> --results <results.ep>
+zwicky -C <project-dir> preference fit <preference-id>
+```
+
+Evaluator ids refer to registered stakeholders. If a stakeholder was registered
+with `--agent-list`, the job uses the agents from that imported EDSL `AgentList`.
+For an uncertainty-focused follow-up, pass `--design adaptive --model
+<preference-model-id>` to `preference design`.
+
+`preference build` also writes an expanded `human_survey.ep`, with one question
+per designed pair, and returns Humanize validation, preview, creation, and
+response-download commands. Human responses are EDSL Results packages and use
+the same `preference ingest` and `preference fit` path. Preserve respondent IDs:
+the fitted output includes respondent-specific coefficients and willingness-to-
+pay profiles when enough choices are available.
+
+### Human input handoff
+
+Treat a Humanize respondent URL as a deliberate user-input boundary:
+
+1. Run the manifest's `humanize_create_command` and parse the JSON response.
+2. Give the user `data.respondent_url`, state how many tasks it contains, and ask
+   them to reply when finished.
+3. End the turn. Do not poll continuously while the person is answering.
+4. On their next message, run `edsl humanize responses <uuid> --output
+   <responses.ep>`.
+5. Run `preference ingest` and `preference fit`, inspect completion and model
+   diagnostics, and explain the learned profile in visible morphological terms.
+6. If the user wants greater precision, use the fitted posterior to design an
+   adaptive follow-up survey and repeat the handoff.
+
+The published Humanize survey is an external interaction surface, not a reason
+to replace the conversation with dozens of one-at-a-time chat questions.
+
+### Illustrated comparisons
+
+When visual appearance matters, images may accompany the morphological values
+and prices. Generate one canonical image per configuration, keyed by config ID,
+rather than regenerating images per pair. EDSL `QuestionImageGeneration` returns
+image `FileStore` answers. Put two FileStores in each comparison Scenario and
+reference them as `{{ scenario.image_a }}` and `{{ scenario.image_b }}`. This
+works for both vision-capable models and Humanize; do not convert them to data
+URLs. Humanize extracts each FileStore placeholder into a sibling image block,
+so raw HTML wrappers and Markdown table cells will not control their layout.
+For a side-by-side survey, keep the question segments in the order heading,
+image A, description A, image B, description B, then apply the responsive grid
+in `examples/humanize_image_comparison.css`. The complete working builder is
+`examples/build_image_preference_humanize.py`. Keep camera, background, scale,
+and prompt template fixed across configurations; retain a text-only version
+when presentation effects need to be measured.
+
+After an image-generation job completes, register its outputs with Zwicky:
+
+```bash
+zwicky -C <project-dir> images ingest --results <image-results.ep> \
+  --name "Option renders"
+zwicky -C <project-dir> images list
+```
+
+This stores unique image bytes under `.zwicky/images/assets/`, option mappings
+in `.zwicky/images/images.jsonl`, and the original EDSL Results under
+`.zwicky/images/runs/<image-run-id>/`. Use `zwicky images export <image-run-id>`
+to create a native `ScenarioList.ep` for downstream work. Exports are derived
+artifacts; do not copy base64 values into project JSON.
+
+Generated names, descriptions, and writeups should also be registered rather
+than left only in an EDSL Results file:
+
+```bash
+zwicky -C <project-dir> presentations ingest \
+  --results <writeup-results.ep> --name "Concept writeups"
+zwicky -C <project-dir> utility build --sample <sample-id> \
+  --presentation <presentation-run-id>
+```
+
+`preference build` accepts the same `--presentation` option. Zwicky validates
+coverage and records the presentation run in the assessment manifest, making
+the exact evaluation stimulus auditable.
+
 ## Report Boundary
 
 Zwicky does not generate final reports. Ask it for structure:

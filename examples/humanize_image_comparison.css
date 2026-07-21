@@ -1,0 +1,91 @@
+.edsl-question-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 42vh;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.edsl-question:has(.edsl-question-image) > div:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 1.25rem;
+  align-items: start;
+}
+
+.edsl-question:has(.edsl-question-image) > div:first-child > div:nth-child(1) {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.edsl-question:has(.edsl-question-image) > div:first-child > div:nth-child(2) {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.edsl-question:has(.edsl-question-image) > div:first-child > div:nth-child(3) {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.edsl-question:has(.edsl-question-image) > div:first-child > div:nth-child(4) {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.edsl-question:has(.edsl-question-image) > div:first-child > div:nth-child(5) {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.edsl-question:has(.edsl-question-image) > div:first-child > div:nth-child(2)::before,
+.edsl-question:has(.edsl-question-image) > div:first-child > div:nth-child(4)::before {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.edsl-question:has(.edsl-question-image) > div:first-child > div:nth-child(2)::before {
+  content: "Option A";
+}
+
+.edsl-question:has(.edsl-question-image) > div:first-child > div:nth-child(4)::before {
+  content: "Option B";
+}
+
+@media (max-width: 640px) {
+  .edsl-question:has(.edsl-question-image) > div:first-child {
+    grid-template-columns: 1fr;
+  }
+
+  .edsl-question:has(.edsl-question-image) > div:first-child > div:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .edsl-question:has(.edsl-question-image) > div:first-child > div:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .edsl-question:has(.edsl-question-image) > div:first-child > div:nth-child(3) {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .edsl-question:has(.edsl-question-image) > div:first-child > div:nth-child(4) {
+    grid-column: 1;
+    grid-row: 4;
+  }
+
+  .edsl-question:has(.edsl-question-image) > div:first-child > div:nth-child(5) {
+    grid-column: 1;
+    grid-row: 5;
+  }
+
+  .edsl-question-image {
+    max-height: 30vh;
+  }
+}

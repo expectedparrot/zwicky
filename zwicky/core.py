@@ -947,6 +947,7 @@ def build_utility_assessment(
     rationale_question: str | None = None,
     low_label: str | None = None,
     high_label: str | None = None,
+    presentation_ref: str | None = None,
 ) -> dict[str, Any]:
     if mode != "rate":
         raise ZwickyError("Only utility mode 'rate' is currently supported")
@@ -979,6 +980,16 @@ def build_utility_assessment(
         raise ZwickyError("No configurations available for utility assessment")
 
     labels = value_name_map(store.dimensions())
+    presentations: dict[str, dict[str, Any]] = {}
+    if presentation_ref:
+        from .presentations import load_presentations
+
+        presentations = load_presentations(store, presentation_ref)
+        missing = [cfg["id"] for cfg in configs if cfg["id"] not in presentations]
+        if missing:
+            raise ZwickyError(
+                f"Presentation run {presentation_ref} does not cover {len(missing)} selected configurations"
+            )
     criteria = selected_criteria(store, criterion_refs)
     all_agents = stakeholder_agent_list(
         store, stakeholders, replicates=replicates, instruction=instruction
@@ -992,7 +1003,20 @@ def build_utility_assessment(
                     "values": [labels.get(value_id, value_id) for value_id in cfg["values"]],
                     "value_ids": cfg["values"],
                     "tensions": cfg.get("tensions", []),
-                    "config_description": config_description(cfg, labels),
+                    "config_description": (
+                        "\n\n".join(
+                            part
+                            for part in [
+                                f"Configuration ID: {cfg['id']}",
+                                presentations[cfg["id"]].get("title"),
+                                presentations[cfg["id"]].get("description"),
+                                presentations[cfg["id"]].get("writeup"),
+                            ]
+                            if part
+                        )
+                        if presentation_ref
+                        else config_description(cfg, labels)
+                    ),
                 }
             )
             for cfg in configs
@@ -1106,6 +1130,7 @@ def build_utility_assessment(
         "high_label": high_label,
         "scale_labels_use_direction_defaults": low_label is None and high_label is None,
         "resolved_criteria": resolved_criterion_prompts,
+        "presentation": presentation_ref,
     }
     assessment_id = utility_assessment_id(
         mode,
@@ -1202,6 +1227,7 @@ def build_utility_assessment(
         "criteria": question_specs,
         "prompt_settings": prompt_settings,
         "source": source,
+        "presentation": presentation_ref,
         "agent_list": agent_save["path"],
         "scenario_list": scenario_save["path"],
         "survey": panel_manifests[0]["survey"] if len(panel_manifests) == 1 else None,
