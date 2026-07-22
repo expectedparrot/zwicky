@@ -96,6 +96,7 @@ class Store:
         write_json(store.project_path, {"name": name, "problem": problem, "status": "draft"})
         write_json(store.dimensions_path, {"dimensions": []})
         store.cca_path.touch()
+        store.rules_path.touch()
         store.configs_path.touch()
         return store
 
@@ -118,6 +119,10 @@ class Store:
     @property
     def configs_path(self) -> Path:
         return self.root / "configs.jsonl"
+
+    @property
+    def rules_path(self) -> Path:
+        return self.root / "rules.jsonl"
 
     @property
     def samples_path(self) -> Path:
@@ -157,6 +162,9 @@ class Store:
 
     def configs(self) -> list[dict[str, Any]]:
         return read_jsonl(self.configs_path)
+
+    def rules(self) -> list[dict[str, Any]]:
+        return read_jsonl(self.rules_path)
 
     def save_configs(self, configs: list[dict[str, Any]]) -> None:
         write_jsonl(self.configs_path, configs)
@@ -287,6 +295,40 @@ def set_cca(store: Store, ref_a: str, ref_b: str, verdict: str, reason: str = ""
     row = {"a": a["id"], "b": b["id"], "verdict": verdict, "reason": reason}
     append_jsonl(store.cca_path, row)
     return row
+
+
+def add_rule(store: Store, refs: list[str], reason: str = "") -> dict[str, Any]:
+    dimensions = store.dimensions()
+    values = [find_value(dimensions, ref) for ref in refs]
+    value_ids = sorted({value["id"] for value in values})
+    if len(value_ids) != len(refs):
+        raise ZwickyError("Rule values must be distinct")
+    if len(value_ids) < 3:
+        raise ZwickyError("Multi-part rules require at least three values; use `cca set` for pairs")
+    dim_ids = {value["dim_id"] for value in values}
+    if len(dim_ids) != len(values):
+        raise ZwickyError("A rule may contain at most one value from each dimension")
+    digest = hashlib.sha1(json.dumps(value_ids, separators=(",", ":")).encode("utf-8")).hexdigest()
+    rule = {
+        "id": f"rule-{digest[:8]}",
+        "values": value_ids,
+        "verdict": "incompatible",
+        "reason": reason,
+    }
+    existing = {item["id"]: item for item in store.rules()}
+    if rule["id"] in existing:
+        raise ZwickyError(f"Rule already exists: {rule['id']}")
+    append_jsonl(store.rules_path, rule)
+    return rule
+
+
+def remove_rule(store: Store, rule_id: str) -> dict[str, Any]:
+    rules = store.rules()
+    matches = [rule for rule in rules if rule["id"] == rule_id]
+    if not matches:
+        raise ZwickyError(f"Unknown rule: {rule_id}")
+    write_jsonl(store.rules_path, [rule for rule in rules if rule["id"] != rule_id])
+    return matches[0]
 
 
 def add_criterion(
@@ -444,6 +486,20 @@ def tension_rows_by_pair(store: Store) -> dict[str, dict[str, Any]]:
     return {key: row for key, row in judgments.items() if row["verdict"] == "tension"}
 
 
+def incompatible_rule_sets(store: Store) -> list[frozenset[str]]:
+    return [frozenset(rule["values"]) for rule in store.rules() if rule["verdict"] == "incompatible"]
+
+
+def violates_constraints(
+    value_ids: list[str], incompatible: set[str], rules: list[frozenset[str]]
+) -> bool:
+    selected = set(value_ids)
+    return any(
+        pair_key(left, right) in incompatible
+        for left, right in itertools.combinations(value_ids, 2)
+    ) or any(rule <= selected for rule in rules)
+
+
 def make_config(value_ids: list[str], tensions: dict[str, dict[str, Any]], promising: bool = False) -> dict[str, Any]:
     pair_keys = {pair_key(a, b) for a, b in itertools.combinations(value_ids, 2)}
     return {
@@ -458,6 +514,7 @@ def iter_feasible_configs(store: Store) -> Any:
     dimensions = validate_config_inputs(store)
     incompatible = incompatible_pair_keys(store)
     tensions = tension_rows_by_pair(store)
+    rules = incompatible_rule_sets(store)
 
     def extend(index: int, chosen: list[str]) -> Any:
         if index == len(dimensions):
@@ -466,7 +523,7 @@ def iter_feasible_configs(store: Store) -> Any:
 
         for value in dimensions[index]["values"]:
             value_id_ = value["id"]
-            if any(pair_key(value_id_, prior) in incompatible for prior in chosen):
+            if violates_constraints(chosen + [value_id_], incompatible, rules):
                 continue
             chosen.append(value_id_)
             yield from extend(index + 1, chosen)
@@ -509,6 +566,7 @@ def configuration_from_index(
     index: int,
     incompatible: set[str],
     tensions: dict[str, dict[str, Any]],
+    rules: list[frozenset[str]] | None = None,
 ) -> dict[str, Any] | None:
     chosen: list[str] = []
     remaining = index
@@ -516,7 +574,7 @@ def configuration_from_index(
         remaining, value_index = divmod(remaining, len(dimension["values"]))
         chosen.append(dimension["values"][value_index]["id"])
     chosen.reverse()
-    if any(pair_key(left, right) in incompatible for left, right in itertools.combinations(chosen, 2)):
+    if violates_constraints(chosen, incompatible, rules or []):
         return None
     return make_config(chosen, tensions)
 
@@ -543,6 +601,7 @@ def implicit_feasible_candidates(
         raise ZwickyError("max-attempts must be at least the requested candidate size")
     incompatible = incompatible_pair_keys(store)
     tensions = tension_rows_by_pair(store)
+    rules = incompatible_rule_sets(store)
     excluded = exclude_ids or set()
     selected: dict[str, dict[str, Any]] = {}
     attempts = 0
@@ -565,7 +624,7 @@ def implicit_feasible_candidates(
             break
         seen_indices.add(index)
         attempts += 1
-        config = configuration_from_index(dimensions, index, incompatible, tensions)
+        config = configuration_from_index(dimensions, index, incompatible, tensions, rules)
         if config is not None and config["id"] not in excluded:
             selected[config["id"]] = config
 
@@ -611,6 +670,7 @@ def config_stats(store: Store) -> dict[str, Any]:
         "values": sum(len(dim["values"]) for dim in dimensions),
         "cca_judgments": len(latest_cca(store.cca())),
         "cca_gaps": len(cca_gaps(store)),
+        "rules": len(store.rules()),
         "total_possible": total_possible if dimensions else 0,
         "surviving": len(configs),
         "surviving_scope": "materialized configurations only; this is not an implicit feasible-space count",
@@ -621,6 +681,170 @@ def config_stats(store: Store) -> dict[str, Any]:
         "models": len(list((store.root / "models").glob("*/manifest.json"))) if (store.root / "models").exists() else 0,
         "utility_assessments": len(utility_assessments),
     }
+
+
+def infer_configurations(
+    store: Store, refs: list[str], max_configs: int = MAX_MATERIALIZED_CONFIGS
+) -> dict[str, Any]:
+    if max_configs < 1 or max_configs > MAX_MATERIALIZED_CONFIGS:
+        raise ZwickyError(
+            f"max-configs must be between 1 and the safety cap {MAX_MATERIALIZED_CONFIGS:,}"
+        )
+    dimensions = validate_config_inputs(store)
+    selected_values = [find_value(dimensions, ref) for ref in refs]
+    selected = [value["id"] for value in selected_values]
+    if len({value["dim_id"] for value in selected_values}) != len(selected_values):
+        raise ZwickyError("Inference input may select at most one value from each dimension")
+    incompatible = incompatible_pair_keys(store)
+    rules = incompatible_rule_sets(store)
+    if violates_constraints(selected, incompatible, rules):
+        return {
+            "selected": selected,
+            "feasible": False,
+            "matching_configurations": 0,
+            "count_exact": True,
+            "value_coverage_complete": True,
+            "max_configurations": max_configs,
+            "compatible_values": {},
+            "forced_values": {},
+            "eliminated_values": {},
+            "examples": [],
+            "multi_part_rules": store.rules(),
+        }
+
+    selected_by_dim = {value["dim_id"]: value["id"] for value in selected_values}
+    matches: list[dict[str, Any]] = []
+    truncated = False
+    for config in iter_feasible_configs(store):
+        if set(selected) <= set(config["values"]):
+            if len(matches) == max_configs:
+                truncated = True
+                break
+            matches.append(config)
+    observed = {value_id for config in matches for value_id in config["values"]}
+    compatible: dict[str, list[str]] = {}
+    eliminated: dict[str, list[str]] = {}
+    forced: dict[str, str] = {}
+    for dimension in dimensions:
+        possible = [value["id"] for value in dimension["values"] if value["id"] in observed]
+        impossible = [value["id"] for value in dimension["values"] if value["id"] not in observed]
+        compatible[dimension["id"]] = possible
+        eliminated[dimension["id"]] = impossible if not truncated else []
+        if not truncated and len(possible) == 1:
+            forced[dimension["id"]] = possible[0]
+        elif dimension["id"] in selected_by_dim:
+            forced[dimension["id"]] = selected_by_dim[dimension["id"]]
+    return {
+        "selected": selected,
+        "feasible": bool(matches),
+        "matching_configurations": len(matches),
+        "count_exact": not truncated,
+        "value_coverage_complete": not truncated,
+        "max_configurations": max_configs,
+        "compatible_values": compatible,
+        "forced_values": forced,
+        "eliminated_values": eliminated,
+        "examples": matches[:10],
+        "multi_part_rules": store.rules(),
+    }
+
+
+def model_diagnostics(store: Store, max_configs: int = MAX_MATERIALIZED_CONFIGS) -> dict[str, Any]:
+    if max_configs < 1 or max_configs > MAX_MATERIALIZED_CONFIGS:
+        raise ZwickyError(
+            f"max-configs must be between 1 and the safety cap {MAX_MATERIALIZED_CONFIGS:,}"
+        )
+    dimensions = validate_config_inputs(store)
+    if len(dimensions) < 2:
+        raise ZwickyError("Add at least two dimensions before diagnosing the model")
+    judgments = latest_cca(store.cca())
+    incompatible = {key: row for key, row in judgments.items() if row["verdict"] == "incompatible"}
+    total_blocks = len(dimensions) * (len(dimensions) - 1) // 2
+    total_cells = sum(
+        len(left["values"]) * len(right["values"])
+        for left, right in itertools.combinations(dimensions, 2)
+    )
+    value_dim = {
+        value["id"]: dimension["id"]
+        for dimension in dimensions
+        for value in dimension["values"]
+    }
+    connected_blocks = {
+        tuple(sorted((value_dim[row["a"]], value_dim[row["b"]])))
+        for row in incompatible.values()
+    }
+    adjacency = {dimension["id"]: set() for dimension in dimensions}
+    for left, right in connected_blocks:
+        adjacency[left].add(right)
+        adjacency[right].add(left)
+
+    activity = {value_id: 0 for value_id in value_dim}
+    feasible_count = 0
+    truncated = False
+    for config in iter_feasible_configs(store):
+        if feasible_count == max_configs:
+            truncated = True
+            break
+        feasible_count += 1
+        for value_id in config["values"]:
+            activity[value_id] += 1
+    theoretical = theoretical_config_count(dimensions)
+    inactive = sorted(value_id for value_id, count in activity.items() if count == 0)
+    return {
+        "formal": {
+            "dimensions": len(dimensions),
+            "values": len(value_dim),
+            "parameter_blocks": total_blocks,
+            "cca_cells": total_cells,
+            "incompatible_cells": len(incompatible),
+            "connectivity_quotient": round(len(connected_blocks) / total_blocks, 6),
+            "constraint_quotient": round(len(incompatible) / total_cells, 6) if total_cells else 0,
+            "theoretical_configurations": theoretical,
+            "feasible_configurations": feasible_count,
+            "feasible_count_exact": not truncated,
+            "solution_quotient": round(feasible_count / theoretical, 6) if theoretical and not truncated else None,
+            "multi_part_rules": len(store.rules()),
+        },
+        "structure": {
+            "connections": {key: sorted(value) for key, value in adjacency.items()},
+            "isolated_dimensions": sorted(key for key, value in adjacency.items() if not value),
+            "connected_as_single_model": _graph_connected(adjacency),
+        },
+        "activity": {
+            "value_occurrences": dict(sorted(activity.items())),
+            "inactive_values": inactive,
+            "single_configuration_values": sorted(
+                value_id for value_id, count in activity.items() if count == 1
+            ) if not truncated else [],
+            "complete": not truncated,
+        },
+        "warnings": [
+            warning
+            for warning in (
+                "One or more dimensions have no pairwise constraint connection."
+                if any(not value for value in adjacency.values()) else None,
+                "The parameter graph is not connected as a single model."
+                if not _graph_connected(adjacency) else None,
+                f"Feasible enumeration reached the {max_configs:,} diagnostic cap; activity and solution quotient are incomplete."
+                if truncated else None,
+            )
+            if warning
+        ],
+    }
+
+
+def _graph_connected(adjacency: dict[str, set[str]]) -> bool:
+    if not adjacency:
+        return False
+    seen: set[str] = set()
+    pending = [next(iter(adjacency))]
+    while pending:
+        node = pending.pop()
+        if node in seen:
+            continue
+        seen.add(node)
+        pending.extend(adjacency[node] - seen)
+    return len(seen) == len(adjacency)
 
 
 def sample_id(method: str, size: int, seed: int | None, strength: int, config_ids: list[str]) -> str:

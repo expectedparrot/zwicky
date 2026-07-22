@@ -5,6 +5,9 @@ Analysis: define a problem, create a morphological box, record cross-consistency
 judgments, and generate the internally consistent product or feature
 configurations that survive.
 
+**Documentation:** [Read the rendered Morphological Analysis tutorial](https://expectedparrot.github.io/zwicky/)
+or browse the [HTML source](docs/index.html).
+
 It is designed to be driven by people or AI agents:
 
 - JSON output by default
@@ -60,9 +63,8 @@ zwicky -C bottle config stats
 ## Complete Examples
 
 For a book-length introduction covering the mathematical logic, CLI workflow,
-adaptive Bayesian sampling, Pareto analysis, and worked examples, open the
-[Read the interactive Morphological Analysis tutorial](https://expectedparrot.github.io/zwicky/),
-or view its [HTML source](docs/index.html) in this repository.
+adaptive Bayesian sampling, Pareto analysis, and worked examples, read the
+[interactive Morphological Analysis tutorial](https://expectedparrot.github.io/zwicky/).
 
 Generate two self-contained demonstration projects with synthetic digital-twin
 scores. No remote jobs or credentials are required; the deterministic scores
@@ -114,11 +116,17 @@ zwicky -C <project-dir> cca list
 zwicky -C <project-dir> cca gaps
 zwicky -C <project-dir> cca plot --output cca.svg [--mode assessment|results]
 
+zwicky -C <project-dir> rule add --values value-a,value-b,value-c --reason "..."
+zwicky -C <project-dir> rule list
+zwicky -C <project-dir> rule rm <rule-id>
+
 zwicky -C <project-dir> config generate [--max-configs 100000]
 zwicky -C <project-dir> config list [--promising]
 zwicky -C <project-dir> config show <cfg_id>
 zwicky -C <project-dir> config promote <cfg_id> [--unpromote]
 zwicky -C <project-dir> config stats
+zwicky -C <project-dir> config infer --select value-a,value-b [--max-configs 100000]
+zwicky -C <project-dir> diagnose [--max-configs 100000]
 
 zwicky -C <project-dir> sample create --method random --size <n> [--seed <seed>]
 zwicky -C <project-dir> sample create --method coverage --size <n> [--strength 2] [--seed <seed>]
@@ -267,6 +275,30 @@ mode emphasizes only incompatibilities and tensions for a cleaner report
 figure. Hovering over a matrix cell shows its values, verdict, and recorded
 reason. Each plot also writes a neighboring `.cca.json` file containing the
 same audit data.
+
+## Conditional Rules, Inference, And Diagnostics
+
+Pairwise CCA remains the primary consistency assessment. When every pair can
+coexist but a particular combination of three or more values cannot, record a
+multi-part rule instead of excluding otherwise valid pairs:
+
+```bash
+zwicky -C study rule add \
+  --values channel.mobile,identity.anonymous,payment.invoice \
+  --reason "Invoice collection requires an accountable identity"
+```
+
+`config infer` treats any partial configuration as input and reports compatible,
+forced, and eliminated values, along with matching configuration counts and
+examples. Counts and eliminations are conclusive only when `count_exact` and
+`value_coverage_complete` are true; both become false when the safety cap is
+reached.
+
+`diagnose` reports Ritchey-style connectivity, constraint, and solution
+quotients; the dimension connection graph; inactive and rare values; and
+warnings for disconnected or capped analyses. Multi-part rules are reported
+separately because a conditional three-way exclusion does not make any of its
+constituent pairs incompatible.
 
 After `zwicky init`, prefer `zwicky -C <project-dir> ...` for later commands.
 This avoids path mistakes in agents that run parallel shell calls from changing

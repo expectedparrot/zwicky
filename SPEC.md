@@ -48,6 +48,7 @@ bookkeeping directory `.zwicky/`:
 - `.zwicky/project.json` — name, problem statement, status (rewritten wholesale)
 - `.zwicky/dimensions.json` — the box: parameters and their values (rewritten wholesale)
 - `.zwicky/cca.jsonl` — one cross-consistency judgment per line (append-mostly)
+- `.zwicky/rules.jsonl` — auditable multi-part incompatibilities involving three or more values
 - `.zwicky/configs.jsonl` — the surviving configurations (rewritten on generate)
 - `.zwicky/samples.jsonl` — reproducible assessment plans sampled from feasible configurations
 - `.zwicky/stakeholders.json` — registered stakeholder names, kinds, descriptions, and optional AgentList references
@@ -74,6 +75,9 @@ Verdicts:
 
 Only cross-dimension pairs matter (values within one dimension are mutually
 exclusive and never combined), which is what `cca gaps` reports against.
+Multi-part rules supplement pairwise CCA when every proper subset is feasible but
+the complete combination is not. They participate in generation and implicit
+sampling without changing pairwise CCA coverage.
 
 ## Command reference
 
@@ -97,11 +101,17 @@ zwicky cca set <valA> <valB> --verdict incompatible|tension|ok --reason "..."
 zwicky cca list
 zwicky cca gaps                   # unjudged cross-dimension pairs
 
+zwicky rule add --values A,B,C --reason "..."
+zwicky rule list
+zwicky rule rm <rule-id>
+
 zwicky config generate [--max-configs <n-at-most-100000>]
 zwicky config list [--promising]
 zwicky config show <cfg_id>
 zwicky config promote <cfg_id> [--unpromote]
 zwicky config stats
+zwicky config infer --select A,B [--max-configs 100000]
+zwicky diagnose [--max-configs 100000]
 
 zwicky sample create --method random --size <n> [--seed <seed>]
 zwicky sample create --method coverage --size <n> [--strength 2] [--seed <seed>]

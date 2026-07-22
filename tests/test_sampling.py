@@ -9,13 +9,16 @@ from pathlib import Path
 
 from zwicky.core import (
     Store,
+    add_rule,
     add_dimension,
     analyze_utility_results,
     build_utility_assessment,
     create_sample,
     generate_configs,
     guide,
+    infer_configurations,
     iter_feasible_configs,
+    model_diagnostics,
     report_template,
     set_cca,
     ZwickyError,
@@ -66,6 +69,80 @@ def test_iter_feasible_configs_matches_generate_configs(tmp_path: Path) -> None:
         not {"mechanism.filter", "form.cap"}.issubset(set(cfg["values"]))
         for cfg in generated
     )
+
+
+def test_multi_part_rules_apply_to_generation_and_implicit_sampling(tmp_path: Path) -> None:
+    _, store = build_small_project(tmp_path)
+    rule = add_rule(
+        store,
+        ["mechanism.reminder", "audience.athletes", "form.built-in"],
+        "This three-way combination overloads the interaction model",
+    )
+
+    assert rule["id"].startswith("rule-")
+    generated = generate_configs(store)
+    forbidden = {"mechanism.reminder", "audience.athletes", "form.built-in"}
+    assert len(generated) == 9
+    assert all(not forbidden <= set(config["values"]) for config in generated)
+
+    sample = create_sample(store, "random", size=9, seed=123, max_attempts=100)
+    assert sample["size"] == 9
+    assert all(not forbidden <= set(config["values"]) for config in sample["configurations"])
+
+
+def test_infer_reports_compatible_forced_and_eliminated_values(tmp_path: Path) -> None:
+    _, store = build_small_project(tmp_path)
+    add_rule(
+        store,
+        ["mechanism.reminder", "audience.athletes", "form.built-in"],
+        "Three-way exclusion",
+    )
+
+    result = infer_configurations(
+        store, ["mechanism.reminder", "audience.athletes"]
+    )
+
+    assert result["feasible"] is True
+    assert result["matching_configurations"] == 1
+    assert result["count_exact"] is True
+    assert result["forced_values"]["form"] == "form.cap"
+    assert result["eliminated_values"]["form"] == ["form.built-in"]
+
+    impossible = infer_configurations(store, ["mechanism.filter", "form.cap"])
+    assert impossible["feasible"] is False
+    assert impossible["matching_configurations"] == 0
+
+
+def test_infer_does_not_claim_eliminations_after_cap(tmp_path: Path) -> None:
+    _, store = build_small_project(tmp_path)
+
+    result = infer_configurations(store, ["audience.athletes"], max_configs=1)
+
+    assert result["count_exact"] is False
+    assert result["value_coverage_complete"] is False
+    assert all(values == [] for values in result["eliminated_values"].values())
+
+
+def test_model_diagnostics_reports_ritchey_quotients_and_activity(tmp_path: Path) -> None:
+    _, store = build_small_project(tmp_path)
+    add_rule(
+        store,
+        ["mechanism.reminder", "audience.athletes", "form.built-in"],
+        "Three-way exclusion",
+    )
+
+    diagnostics = model_diagnostics(store)
+
+    assert diagnostics["formal"]["parameter_blocks"] == 3
+    assert diagnostics["formal"]["cca_cells"] == 16
+    assert diagnostics["formal"]["incompatible_cells"] == 1
+    assert diagnostics["formal"]["connectivity_quotient"] == 0.333333
+    assert diagnostics["formal"]["constraint_quotient"] == 0.0625
+    assert diagnostics["formal"]["theoretical_configurations"] == 12
+    assert diagnostics["formal"]["feasible_configurations"] == 9
+    assert diagnostics["formal"]["solution_quotient"] == 0.75
+    assert diagnostics["formal"]["multi_part_rules"] == 1
+    assert diagnostics["activity"]["inactive_values"] == []
 
 
 def test_cca_plot_writes_triangular_svg_and_data(tmp_path: Path) -> None:

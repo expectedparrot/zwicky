@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zwicky inference examples</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #667085;
+      --paper: #ffffff;
+      --wash: #f4f7fb;
+      --line: #d9e0ea;
+      --accent: #3157d5;
+      --accent-wash: #eef2ff;
+      --code: #111827;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--wash);
+      font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    main { width: min(1040px, calc(100% - 32px)); margin: 0 auto; padding: 64px 0 96px; }
+    header { max-width: 760px; margin-bottom: 48px; }
+    h1 { margin: 0 0 12px; font-size: clamp(2.25rem, 6vw, 4.25rem); line-height: 1.02; letter-spacing: -.045em; }
+    h2 { margin: 0 0 8px; font-size: 1.45rem; letter-spacing: -.02em; }
+    h3 { margin: 24px 0 8px; font-size: 1rem; }
+    p { margin: 0 0 16px; }
+    .lede { color: var(--muted); font-size: 1.2rem; }
+    .eyebrow { color: var(--accent); font-size: .78rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .card { padding: 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 8px 30px rgba(28, 39, 61, .05); }
+    .wide { grid-column: 1 / -1; }
+    pre { overflow-x: auto; margin: 14px 0 0; padding: 18px; border-radius: 10px; background: var(--code); color: #e5e7eb; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    p code { padding: .12em .35em; border-radius: 4px; background: var(--accent-wash); color: #243eaa; }
+    .result { border-left: 4px solid var(--accent); }
+    .result strong { color: var(--accent); }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: 7px 18px; margin: 16px 0 0; }
+    dt { color: var(--muted); }
+    dd { margin: 0; font-weight: 650; }
+    .diagram { min-height: 180px; display: grid; place-items: center; }
+    footer { margin-top: 32px; color: var(--muted); font-size: .9rem; }
+    footer a { color: var(--accent); }
+    @media (max-width: 720px) {
+      main { padding-top: 40px; }
+      .grid { grid-template-columns: 1fr; }
+      .wide { grid-column: auto; }
+      dl { grid-template-columns: 1fr; gap: 0; }
+      dd { margin-bottom: 8px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">General Morphological Analysis</p>
+    <h1>Play with the solution space.</h1>
+    <p class="lede">These examples show how Zwicky moves beyond enumerating configurations: express a genuinely conditional constraint, use a partial design as an inference input, and inspect how the resulting model behaves.</p>
+  </header>
+
+  <section class="grid" aria-label="Zwicky examples">
+    <article class="card wide">
+      <p class="eyebrow">Setup</p>
+      <h2>Build a small checkout morphology</h2>
+      <p>There are three dimensions with two values each, giving eight formal configurations before consistency assessment.</p>
+      <pre><code>zwicky init checkout --problem "Design a checkout and fulfillment flow"
+
+zwicky -C checkout dim add Identity \
+  --values "Guest,Account"
+zwicky -C checkout dim add Payment \
+  --values "Card,Invoice"
+zwicky -C checkout dim add Fulfillment \
+  --values "Instant,Manual"
+
+zwicky -C checkout cca set identity.account fulfillment.manual \
+  --verdict incompatible \
+  --reason "Account purchases are fulfilled automatically"</code></pre>
+    </article>
+
+    <article class="card">
+      <p class="eyebrow">Example 1</p>
+      <h2>Record a multi-part rule</h2>
+      <p>Each pair below is possible. Only the complete three-way combination fails, so three pairwise exclusions would remove valid designs.</p>
+      <pre><code>zwicky -C checkout rule add \
+  --values "identity.guest,payment.invoice,fulfillment.instant" \
+  --reason "Instant invoice fulfillment requires an account"</code></pre>
+      <div class="result">
+        <p><strong>Effect:</strong> Guest + Invoice + Instant is pruned. Guest + Invoice + Manual and Account + Invoice + Instant remain available.</p>
+      </div>
+    </article>
+
+    <article class="card">
+      <p class="eyebrow">Example 2</p>
+      <h2>Ask a what-if question</h2>
+      <p>Treat any partial configuration as the input. Zwicky returns what remains possible on every other dimension.</p>
+      <pre><code>zwicky -C checkout config infer \
+  --select "identity.guest,payment.invoice"</code></pre>
+      <dl>
+        <dt>Matching configurations</dt><dd>1</dd>
+        <dt>Forced value</dt><dd>fulfillment.manual</dd>
+        <dt>Eliminated value</dt><dd>fulfillment.instant</dd>
+        <dt>Exact result</dt><dd>true</dd>
+      </dl>
+    </article>
+
+    <article class="card wide">
+      <p class="eyebrow">Inference view</p>
+      <h2>The partial input propagates through both constraint types</h2>
+      <div class="diagram">
+        <pre class="mermaid">
+flowchart LR
+    G["Input: Guest"]
+    I["Input: Invoice"]
+    R{{"3-way rule"}}
+    X["Instant eliminated"]
+    M["Manual forced"]
+    G --> R
+    I --> R
+    R --> X
+    X -. "only remaining value" .-> M
+        </pre>
+      </div>
+    </article>
+
+    <article class="card wide">
+      <p class="eyebrow">Example 3</p>
+      <h2>Diagnose the morphological model</h2>
+      <p>The diagnostic distinguishes formal pairwise structure from the multi-part rule and checks the activity of every value in the feasible space, following Ritchey’s formal treatment of morphological models.<sup><a href="#ref-ritchey">1</a></sup></p>
+      <pre><code>zwicky -C checkout diagnose</code></pre>
+      <dl>
+        <dt>Theoretical configurations</dt><dd>8</dd>
+        <dt>Feasible configurations</dt><dd>5</dd>
+        <dt>Connectivity quotient</dt><dd>0.333333</dd>
+        <dt>Constraint quotient</dt><dd>0.083333</dd>
+        <dt>Solution quotient</dt><dd>0.625</dd>
+        <dt>Multi-part rules</dt><dd>1</dd>
+        <dt>Inactive values</dt><dd>None</dd>
+      </dl>
+      <p style="margin-top: 18px">The pairwise incompatibility removes two configurations and the three-way rule removes another. Zwicky reports the rule separately because none of its constituent pairs is itself incompatible.</p>
+    </article>
+
+    <article class="card wide">
+      <p class="eyebrow">Decision context</p>
+      <h2>Why inference matters</h2>
+      <p>A conventional decision diagram fixes the direction of analysis in advance. A morphological inference model allows any parameter values to become temporary inputs, so the same model can be explored from the scenario, strategy, implementation, or stakeholder side.</p>
+      <div class="diagram">
+        <pre class="mermaid">
+flowchart LR
+    D[Decision: Launch Product]
+    C1([Chance: Market Demand])
+    C2([Chance: Competitor Response])
+    V{{Value: Profit}}
+    D --> C2
+    D --> V
+    C1 --> V
+    C1 -.-> D
+    C2 --> V
+        </pre>
+      </div>
+    </article>
+  </section>
+
+  <footer>
+    <p>All commands emit JSON by default. Add <code>--human</code> for a readable terminal summary.</p>
+    <p id="ref-ritchey"><strong>1.</strong> Ritchey, T. (2011). <cite>Wicked Problems—Social Messes: Decision Support Modelling with Morphological Analysis</cite>. Risk, Governance and Society, vol. 17. Springer. <a href="https://doi.org/10.1007/978-3-642-19653-9">https://doi.org/10.1007/978-3-642-19653-9</a>.</p>
+  </footer>
+</main>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'strict' });
+</script>
+</body>
+</html>

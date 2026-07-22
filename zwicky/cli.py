@@ -10,6 +10,7 @@ from . import __version__
 from .core import (
     Store,
     ZwickyError,
+    add_rule,
     add_criterion,
     add_dimension,
     add_stakeholder,
@@ -24,12 +25,15 @@ from .core import (
     find_sample,
     generate_configs,
     guide,
+    infer_configurations,
     ingest_utility_results,
     promote_config,
+    model_diagnostics,
     remove_dimension,
     remove_criterion,
     remove_stakeholder,
     remove_value,
+    remove_rule,
     report_guidance,
     report_template,
     sample_stats,
@@ -286,6 +290,18 @@ def build_parser() -> argparse.ArgumentParser:
     cca_plot.add_argument("--cell-size", type=float, default=0.34)
     cca_plot.add_argument("--human", action="store_true")
 
+    rule = sub.add_parser("rule")
+    rule_sub = rule.add_subparsers(dest="rule_command", required=True)
+    rule_add = rule_sub.add_parser("add")
+    rule_add.add_argument("--values", required=True, help="Comma-separated values that are incompatible together.")
+    rule_add.add_argument("--reason", default="")
+    rule_add.add_argument("--human", action="store_true")
+    rule_list = rule_sub.add_parser("list")
+    rule_list.add_argument("--human", action="store_true")
+    rule_rm = rule_sub.add_parser("rm")
+    rule_rm.add_argument("rule_id")
+    rule_rm.add_argument("--human", action="store_true")
+
     config = sub.add_parser("config")
     config_sub = config.add_subparsers(dest="config_command", required=True)
     config_generate = config_sub.add_parser("generate")
@@ -303,6 +319,14 @@ def build_parser() -> argparse.ArgumentParser:
     config_promote.add_argument("--human", action="store_true")
     config_stats_cmd = config_sub.add_parser("stats")
     config_stats_cmd.add_argument("--human", action="store_true")
+    config_infer = config_sub.add_parser("infer")
+    config_infer.add_argument("--select", required=True, help="Comma-separated partial configuration values.")
+    config_infer.add_argument("--max-configs", type=int, default=100_000)
+    config_infer.add_argument("--human", action="store_true")
+
+    diagnose = sub.add_parser("diagnose")
+    diagnose.add_argument("--max-configs", type=int, default=100_000)
+    diagnose.add_argument("--human", action="store_true")
 
     sample = sub.add_parser("sample")
     sample_sub = sample.add_subparsers(dest="sample_command", required=True)
@@ -658,6 +682,13 @@ def run(args: argparse.Namespace) -> Any:
             return cca_gaps(store)
         if args.cca_command == "plot":
             return plot_cca(store, args.output, args.mode, args.cell_size)
+    if args.command == "rule":
+        if args.rule_command == "add":
+            return add_rule(store, values_arg(args.values), args.reason)
+        if args.rule_command == "list":
+            return store.rules()
+        if args.rule_command == "rm":
+            return remove_rule(store, args.rule_id)
     if args.command == "config":
         if args.config_command == "generate":
             return generate_configs(store, args.max_configs)
@@ -675,6 +706,10 @@ def run(args: argparse.Namespace) -> Any:
             return promote_config(store, args.cfg_id, not args.unpromote)
         if args.config_command == "stats":
             return config_stats(store)
+        if args.config_command == "infer":
+            return infer_configurations(store, values_arg(args.select), args.max_configs)
+    if args.command == "diagnose":
+        return model_diagnostics(store, args.max_configs)
     if args.command == "sample":
         if args.sample_command == "create":
             if args.method in {"random", "coverage"}:

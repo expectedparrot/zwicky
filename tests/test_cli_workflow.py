@@ -243,3 +243,29 @@ def test_ambiguous_bare_values_fail(tmp_path: Path) -> None:
     )
     assert result.returncode == 2
     assert "Ambiguous value reference" in result.stderr
+
+
+def test_rule_infer_and_diagnose_cli(tmp_path: Path) -> None:
+    run_cli(tmp_path, "init", "Inference", "--problem", "Explore conditional designs")
+    project = tmp_path / "inference"
+    run_cli(project, "dim", "add", "a", "--values", "a1,a2")
+    run_cli(project, "dim", "add", "b", "--values", "b1,b2")
+    run_cli(project, "dim", "add", "c", "--values", "c1,c2")
+
+    rule = run_cli(
+        project,
+        "rule", "add",
+        "--values", "a.a1,b.b1,c.c1",
+        "--reason", "Only the complete triple is excluded",
+    )
+    assert run_cli(project, "rule", "list") == [rule]
+
+    inferred = run_cli(project, "config", "infer", "--select", "a.a1,b.b1")
+    assert inferred["forced_values"]["c"] == "c.c2"
+    diagnosed = run_cli(project, "diagnose")
+    assert diagnosed["formal"]["multi_part_rules"] == 1
+    assert diagnosed["formal"]["feasible_configurations"] == 7
+
+    removed = run_cli(project, "rule", "rm", rule["id"])
+    assert removed["id"] == rule["id"]
+    assert run_cli(project, "rule", "list") == []
