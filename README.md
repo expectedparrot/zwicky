@@ -1,5 +1,56 @@
 # zwicky
 
+<p align="center">
+  <img src="docs/assets/zwicky-morphological-parrots.png" alt="A morphological grid of colorful parrots representing Zwicky's exploration of design spaces" width="900">
+</p>
+
+## Copy and paste into Codex or Claude Code
+
+```text
+Set up Zwicky and help me explore this design space with General Morphological
+Analysis.
+
+Install the current Zwicky and EDSL `main` branches from GitHub. If `uv` is not
+installed, first run `python -m pip install --upgrade uv`. Then install both
+CLIs as a managed tool:
+
+uv tool install --upgrade --force \
+  --with-executables-from "edsl @ git+https://github.com/expectedparrot/edsl.git@main" \
+  "zwicky @ git+https://github.com/expectedparrot/zwicky.git@main"
+
+Verify that the expected command-line tools are available:
+
+uv tool dir --bin
+command -v zwicky
+command -v ep
+zwicky --help
+ep --help
+
+Confirm that `command -v` resolves both commands inside the directory reported
+by `uv tool dir --bin`. If either command resolves to an older installation,
+do not use it: run `uv tool update-shell`, verify again, or invoke the commands
+by their absolute paths in the uv tool bin directory.
+
+Initialize a Zwicky project for my decision question, then immediately run:
+
+zwicky -C <project-dir> guide
+
+Treat `guide` as the authoritative, state-aware workflow. Follow its current
+phase, next command, quality checks, interaction guidance, and report guidance.
+Rerun `guide` after every material action and continue until the analysis is
+complete or my input or approval is required. Do not edit `.zwicky/` directly.
+
+When Zwicky builds EDSL `.ep` jobs, stop before paid model execution and show me
+the commands, evaluator panels, criteria, scale, estimated job count, and likely
+cost. After I approve, let the EDSL CLI manage authentication: run
+`ep auth status`, use `ep auth login` only if needed, inspect the redacted
+configuration with `ep profiles current`, and run `ep check`. Never display,
+copy, or commit API keys. Run every job command returned by Zwicky, ingest all
+result packages, analyze them, and follow `guide` through the decision handoff.
+Write the final narrative report yourself; Zwicky supplies evidence and report
+guidance but does not write the report.
+```
+
 `zwicky` is an MIT-licensed, offline command-line tool for General Morphological
 Analysis: define a problem, create a morphological box, record cross-consistency
 judgments, and generate the internally consistent product or feature
