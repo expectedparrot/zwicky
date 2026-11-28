@@ -213,7 +213,7 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--problem", required=True)
     init.add_argument("--human", action="store_true")
 
-    for name in ("guide", "status"):
+    for name in ("guide", "next", "status"):
         cmd = sub.add_parser(name)
         cmd.add_argument("--human", action="store_true")
 
@@ -607,15 +607,17 @@ def run(args: argparse.Namespace) -> Any:
             "next_command": f'zwicky -C "{project_dir}" guide',
         }
 
-    if args.command == "guide":
+    if args.command in ("guide", "next"):
         try:
             store = Store.open(Path(args.project) if args.project else None)
         except ZwickyError:
             if args.project:
                 raise
+            setup = {"phase": "define_problem", "next_command": 'zwicky init <name> --problem "..."'}
+            if args.command == "next":
+                return setup
             return {
-                "phase": "define_problem",
-                "next_command": 'zwicky init <name> --problem "..."',
+                **setup,
                 "method": method_brief(),
                 "cli": cli_reference(),
                 "interaction": interaction_guidance(),
@@ -635,7 +637,10 @@ def run(args: argparse.Namespace) -> Any:
                     "utility_assessments": 0,
                 },
             }
-        return guide(store)
+        workflow = guide(store)
+        if args.command == "next":
+            return {key: workflow[key] for key in ("phase", "next_command")}
+        return workflow
 
     store = Store.open(Path(args.project) if args.project else None)
     if args.command == "status":

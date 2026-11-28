@@ -4,6 +4,8 @@
   <img src="docs/assets/zwicky-morphological-parrots.png" alt="A morphological grid of colorful parrots representing Zwicky's exploration of design spaces" width="900">
 </p>
 
+Run `zwicky guide` for the workflow and `zwicky next` in the project directory for the next step. The [workflow guide](AGENTS.md) is also available before installation.
+
 ## Copy and paste into Codex or Claude Code
 
 ```text
